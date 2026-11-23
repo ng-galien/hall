@@ -3,17 +3,17 @@ import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const workerSha256 = "a33cfe728c584fdba4fcc1fd54bcdc2f9f2f13889ddbb5b2bd1d0f8cbe49b84e";
-const source = fileURLToPath(new URL("../../docs/licenses/runtime/pdfjs-dist-6.3.289", import.meta.url));
+const workerSha256 = "b4c8353ded0d88d2e2009574a29eb4e0c3ff7e942ecdf51ef5f71566a9667f31";
+const source = fileURLToPath(new URL("../../docs/licenses/runtime/pdfjs-dist-6.5.438", import.meta.url));
 
 export async function installPdfjsNotice({ componentDirectory, outputDirectory, artifact }) {
   const metadata = JSON.parse(await readFile(join(componentDirectory, "package.json"), "utf8"));
   const digest = createHash("sha256")
     .update(await readFile(join(componentDirectory, "legacy/build/pdf.worker.min.mjs")))
     .digest("hex");
-  if (metadata.name !== "pdfjs-dist" || metadata.version !== "6.3.289" || digest !== workerSha256)
-    throw new Error("The pdf.js notice requires the verified pdfjs-dist@6.3.289 worker implementation.");
-  const noticeDirectory = "licenses/runtime/pdfjs-dist-6.3.289";
+  if (metadata.name !== "pdfjs-dist" || metadata.version !== "6.5.438" || digest !== workerSha256)
+    throw new Error("The pdf.js notice requires the verified pdfjs-dist@6.5.438 worker implementation.");
+  const noticeDirectory = "licenses/runtime/pdfjs-dist-6.5.438";
   await mkdir(join(outputDirectory, noticeDirectory), { recursive: true });
   await cp(source, join(outputDirectory, noticeDirectory), { recursive: true });
   const indexFile = join(outputDirectory, "licenses/runtime-notices.json");
