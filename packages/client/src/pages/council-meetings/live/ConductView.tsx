@@ -170,6 +170,7 @@ export function ConductView({
   const [voteOpen, setVoteOpen] = useState(false);
   const [viewedResourceId, setViewedResourceId] = useState<string | null>(null);
   const [closeConfirming, setCloseConfirming] = useState(false);
+  const [closePending, setClosePending] = useState(false);
   const [now, setNow] = useState(Date.now());
   const [railFolded, setRailFolded] = useState(false);
   const railStacked = usePhoneLayout();
@@ -343,10 +344,15 @@ export function ConductView({
       return;
     }
     void run(async () => {
-      if (!(await notesAutosave.flush())) return false;
-      const closed = await meetingActions.close();
-      if (closed) navigate("/meetings");
-      return closed;
+      setClosePending(true);
+      try {
+        if (!(await notesAutosave.flush())) return false;
+        const closed = await meetingActions.close();
+        if (closed) navigate("/meetings");
+        return closed;
+      } finally {
+        setClosePending(false);
+      }
     });
   };
 
@@ -587,7 +593,7 @@ export function ConductView({
             variant="danger"
             className="conduct-rail-tool"
             disabled={submitting || !meetingActions.can("meeting.close")}
-            pending={submitting && closeConfirming}
+            pending={closePending}
             data-testid="live-meeting-close"
             title={railCollapsed ? t("meeting.action.close") : undefined}
             onClick={closeMeeting}

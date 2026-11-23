@@ -3,9 +3,9 @@ import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const wasmSha256 = "b6e49a5aea2a14d530dbe506c874b576e9b336b2cc749648727cd7cec4492b85";
-const sourceCommit = "68ab5b6cdf4473e60e5cb46aa2711365c2ce86bf";
-const source = fileURLToPath(new URL("../../docs/licenses/runtime/minijinja-js-3.0.5/LICENSE", import.meta.url));
+const wasmSha256 = "ac3c6a43e6123ccc10124fa12933ee4eadf57c97e90118a0cefcb46ca8f7836a";
+const sourceCommit = "92956d06cd6a423a7669e87a2401453d3edeade1";
+const source = fileURLToPath(new URL("../../docs/licenses/runtime/minijinja-js-3.1.0/LICENSE", import.meta.url));
 
 export async function installMinijinjaNotice({ componentDirectory, outputDirectory, artifact }) {
   const metadata = JSON.parse(await readFile(join(componentDirectory, "package.json"), "utf8"));
@@ -13,13 +13,13 @@ export async function installMinijinjaNotice({ componentDirectory, outputDirecto
   const digest = createHash("sha256").update(wasm).digest("hex");
   if (
     metadata.name !== "minijinja-js" ||
-    metadata.version !== "3.0.5" ||
-    wasm.length !== 786445 ||
+    metadata.version !== "3.1.0" ||
+    wasm.length !== 808230 ||
     digest !== wasmSha256
   )
-    throw new Error("The MiniJinja notice requires the verified minijinja-js@3.0.5 WASM implementation.");
-  const noticeFile = "licenses/runtime/minijinja-js-3.0.5/LICENSE";
-  await mkdir(join(outputDirectory, "licenses/runtime/minijinja-js-3.0.5"), { recursive: true });
+    throw new Error("The MiniJinja notice requires the verified minijinja-js@3.1.0 WASM implementation.");
+  const noticeFile = "licenses/runtime/minijinja-js-3.1.0/LICENSE";
+  await mkdir(join(outputDirectory, "licenses/runtime/minijinja-js-3.1.0"), { recursive: true });
   await cp(source, join(outputDirectory, noticeFile));
   const indexFile = join(outputDirectory, "licenses/runtime-notices.json");
   const index = JSON.parse(await readFile(indexFile, "utf8"));

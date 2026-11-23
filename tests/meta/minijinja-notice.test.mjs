@@ -18,11 +18,11 @@ it("ships the primary MiniJinja license for the exact WASM without replacing exi
       artifact: { name: "Hall", version: "1.0.2" },
     });
     expect(await readFile(join(outputDirectory, notice.noticeFile), "utf8")).toBe(
-      await readFile("docs/licenses/runtime/minijinja-js-3.0.5/LICENSE", "utf8"),
+      await readFile("docs/licenses/runtime/minijinja-js-3.1.0/LICENSE", "utf8"),
     );
     const index = JSON.parse(await readFile(join(outputDirectory, "licenses/runtime-notices.json"), "utf8"));
     expect(index.components.map((component) => component.name)).toEqual(["buffers", "minijinja-js"]);
-    expect(notice.wasmSha256).toBe("b6e49a5aea2a14d530dbe506c874b576e9b336b2cc749648727cd7cec4492b85");
+    expect(notice.wasmSha256).toBe("ac3c6a43e6123ccc10124fa12933ee4eadf57c97e90118a0cefcb46ca8f7836a");
   } finally {
     await rm(outputDirectory, { recursive: true, force: true });
   }

@@ -74,8 +74,10 @@ type HtmlElement = {
   type: "element";
   tagName: string;
   properties?: Record<string, unknown>;
+  children?: { type: string; value?: string }[];
 };
 
+const tableContainers = new Set(["table", "thead", "tbody", "tfoot", "tr", "colgroup"]);
 const imageWidth = /^(?:100|[2-9]\d)%$/;
 const tableSpan = /^(?:[1-9]\d{0,2}|1000)$/;
 const tableColwidth = /^(?:[1-9]\d{0,4})(?:,(?:[1-9]\d{0,4}))*$/;
@@ -118,6 +120,11 @@ function safeStyle(tagName: string, value: unknown): string | undefined {
 function rehypeTablePresentationPolicy() {
   return (tree: unknown) => {
     visit(tree as never, "element", (node: HtmlElement) => {
+      if (node.children && tableContainers.has(node.tagName)) {
+        node.children = node.children.filter(
+          (child) => child.type !== "text" || !/^[\t\n\f\r ]*$/.test(child.value ?? ""),
+        );
+      }
       const properties = node.properties ?? {};
       const style = safeStyle(node.tagName, properties.style);
       if (style) properties.style = style;
