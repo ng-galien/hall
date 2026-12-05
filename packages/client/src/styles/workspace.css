@@ -102,6 +102,8 @@
     object-fit: contain;
   }
   .document-embed-expand { position: absolute; top: var(--hall-space-2); right: var(--hall-space-2); }
+  .document-fullscreen-button { color: var(--hall-color-text-subtle); }
+  .document-fullscreen-button:hover { color: var(--hall-color-brand); }
   .document-preview-failure {
     display: grid;
     max-width: var(--hall-size-preview-failure);

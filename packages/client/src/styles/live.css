@@ -522,6 +522,7 @@
   .hall-button.conduct-document-chip .type-icon { width: var(--hall-size-glyph-compact); height: var(--hall-size-glyph-compact); }
   .hall-button.conduct-document-chip .type-icon svg { width: var(--hall-size-glyph-mark-compact); height: var(--hall-size-glyph-mark-compact); }
   .conduct-minutes-link { justify-self: start; text-decoration: none; }
+  .live-shell .conduct-minutes-heading { display: flex; align-items: center; gap: var(--hall-space-1); }
   .live-shell .conduct-minutes-document h2 { margin: 0; }
   .conduct-notes {
     width: 100%;

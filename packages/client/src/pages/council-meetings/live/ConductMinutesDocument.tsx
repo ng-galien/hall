@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { FileIcon, FullscreenIcon } from "../../../components/icons";
+import { FileIcon } from "../../../components/icons";
 import { DocumentObjectViewer } from "../../../features/documents/DocumentObjectViewer";
 import { NativeDocumentFrame } from "../../../features/documents/NativeDocumentFrame";
+import { OpenFullscreenButton } from "../../../features/documents/OpenFullscreenButton";
 import { useI18n } from "../../../i18n/I18nProvider";
 import { minutesContentHref } from "../../../services/minutesApi";
 
@@ -27,20 +28,12 @@ export function ConductMinutesDocument({ minutesId, documentId }: { minutesId: s
   const href = minutesContentHref(minutesId);
   return (
     <section className="conduct-block conduct-minutes-document" data-testid="live-minutes-document">
-      <h2>{title}</h2>
+      <div className="conduct-minutes-heading">
+        <h2>{title}</h2>
+        <OpenFullscreenButton testId="live-minutes-expand" onOpen={() => setExpanded(true)} />
+      </div>
       <div className="document-embed">
         <NativeDocumentFrame url={href} mediaType="application/pdf" title={title} testId="live-minutes-frame" />
-        <Button
-          variant="secondary"
-          size="icon"
-          className="document-embed-expand"
-          data-testid="live-minutes-expand"
-          aria-label={t("common.fullscreen")}
-          title={t("common.fullscreen")}
-          onClick={() => setExpanded(true)}
-        >
-          <FullscreenIcon />
-        </Button>
       </div>
       {expanded ? (
         <DocumentObjectViewer

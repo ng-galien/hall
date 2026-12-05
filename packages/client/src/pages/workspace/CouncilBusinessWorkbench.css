@@ -117,11 +117,6 @@
 /* The full screen command follows the name of the document on its line without making the line taller. */
 .workspace-business-workbench .business-document-tree .business-document-view {
   margin-block: calc((var(--hall-line-height-body-large) - var(--hall-size-control)) / 2);
-  color: var(--hall-color-text-subtle);
-}
-
-.workspace-business-workbench .business-document-tree .business-document-view:hover {
-  color: var(--hall-color-brand);
 }
 
 

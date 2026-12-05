@@ -8,16 +8,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import {
-  DeleteIcon,
-  EditIcon,
-  FolderAddIcon,
-  LinkOffIcon,
-  MoreIcon,
-  MoveIcon,
-  OpenFullscreenIcon,
-  OpenIcon,
-} from "../../components/icons";
+import { DeleteIcon, EditIcon, FolderAddIcon, LinkOffIcon, MoreIcon, MoveIcon, OpenIcon } from "../../components/icons";
 import { Modal, RequestErrorBanner } from "../../components/Ui";
 import { ContextMenuItem } from "../../components/ui/context-menu";
 import { ExplorerTree, ExplorerTreeBranch } from "../../components/ui/explorer-tree";
@@ -28,6 +19,7 @@ import {
   DocumentaryResourceGlyph,
 } from "../../features/documents/DocumentaryResourceGlyph";
 import { FolderGlyph } from "../../features/documents/FolderGlyph";
+import { OpenFullscreenButton } from "../../features/documents/OpenFullscreenButton";
 import { isListedInDocuments } from "../../features/resources/documentaryListing";
 import { InlineResourceContent } from "../../features/resources/InlineResourceContent";
 import { ResourceDeleteDialog } from "../../features/resources/ResourceDeleteDialog";
@@ -439,27 +431,6 @@ function FolderRow({ folder, context }: { folder: FolderSummary; context: TreeCo
   );
 }
 
-function FullscreenButton({ id, onOpen }: { id: string; onOpen(id: string): void }) {
-  const { t } = useI18n();
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          className="business-document-view"
-          variant="plain"
-          size="icon"
-          data-testid={`business-document-view-${id}`}
-          aria-label={t("workspace.openDocumentFullscreen")}
-          onClick={() => onOpen(id)}
-        >
-          <OpenFullscreenIcon />
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{t("workspace.openDocumentFullscreen")}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 // @implements-requirement HALL-FR-WSP-370
 function DocumentRow({
   resource,
@@ -547,7 +518,13 @@ function DocumentRow({
           </span>
         ) : undefined
       }
-      titleAction={<FullscreenButton id={resource.id} onOpen={context.onOpen} />}
+      titleAction={
+        <OpenFullscreenButton
+          className="business-document-view"
+          testId={`business-document-view-${resource.id}`}
+          onOpen={() => context.onOpen(resource.id)}
+        />
+      }
       actions={<RowCommandsButton commands={commands} testId={`business-document-actions-${resource.id}`} />}
       contextMenu={contextMenuItems(commands)}
       lineProps={{

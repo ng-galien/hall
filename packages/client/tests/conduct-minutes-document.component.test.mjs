@@ -11,6 +11,7 @@ vi.mock("../src/i18n/I18nProvider", () => ({
 vi.mock("../src/shell/usePhoneLayout", () => ({ usePhoneLayout: () => false }));
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 
+import { TooltipProvider } from "../src/components/ui/tooltip.tsx";
 import { ConductMinutesDocument } from "../src/pages/council-meetings/live/ConductMinutesDocument.tsx";
 
 let root;
@@ -26,7 +27,7 @@ async function mount(props) {
   const host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  await act(async () => root.render(h(MemoryRouter, null, h(ConductMinutesDocument, props))));
+  await act(async () => root.render(h(MemoryRouter, null, h(TooltipProvider, null, h(ConductMinutesDocument, props)))));
 }
 
 async function click(element) {
