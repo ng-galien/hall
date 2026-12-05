@@ -24,10 +24,12 @@ export function EventCreateSheet({
   initial,
   onClose,
   onFailed,
+  onSwitchToTodo,
 }: {
   initial: EventDocument | null;
   onClose(): void;
   onFailed(): void;
+  onSwitchToTodo?(): void;
 }) {
   const { t } = useI18n();
   const phone = usePhoneLayout();
@@ -93,6 +95,23 @@ export function EventCreateSheet({
         </>
       }
     >
+      {draft && onSwitchToTodo ? (
+        <div className="todo-create-switch" data-testid="create-kind-switch">
+          <Button type="button" variant="secondary" aria-pressed="true" data-testid="create-kind-event">
+            {t("calendar.createSwitchEvent")}
+          </Button>
+          <Button
+            type="button"
+            variant="plain"
+            aria-pressed={false}
+            data-testid="create-kind-todo"
+            disabled={saving}
+            onClick={onSwitchToTodo}
+          >
+            {t("calendar.createSwitchTodo")}
+          </Button>
+        </div>
+      ) : null}
       {draft ? (
         <form
           id={formId}

@@ -98,6 +98,8 @@ export const schemaManifestPaths = [
   "sql/directory/030-contact-representations.sql",
   "sql/mail/010-model.sql",
   "sql/mail/020-api.sql",
+  "sql/todo/010-model.sql",
+  "sql/todo/020-api.sql",
   "sql/900-grants.sql",
 ] as const;
 

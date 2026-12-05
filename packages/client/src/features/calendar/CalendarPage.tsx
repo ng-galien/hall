@@ -4,13 +4,15 @@ import interactionPlugin from "@fullcalendar/react/interaction";
 import frLocale from "@fullcalendar/react/locales/fr";
 import themePlugin from "@fullcalendar/react/themes/monarch";
 import timeGridPlugin from "@fullcalendar/react/timegrid";
-import { type EventDocument, eventDocumentSchema, findSirenAction } from "@hall/api-contract";
-import { useEffect, useRef, useState } from "react";
+import { type AgendaTodo, type EventDocument, eventDocumentSchema, findSirenAction } from "@hall/api-contract";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { LoadingIndicator } from "@/components/ui/loading-indicator";
-import { CalendarIcon } from "../../components/icons";
-import { Modal } from "../../components/Ui";
+import { AddIcon, CalendarIcon, ChecklistIcon } from "../../components/icons";
+import { Modal, RequestErrorBanner } from "../../components/Ui";
 import { Button } from "../../components/ui/button";
-import { CreateButton } from "../../components/ui/create-button";
+import { CollapsibleSection } from "../../components/ui/collapsible-section";
+import { CreateButton, type CreateOption } from "../../components/ui/create-button";
 import { type CalendarDay, calendarDay, dayDate } from "../../components/ui/date-picker";
 import {
   DropdownMenu,
@@ -23,10 +25,14 @@ import { useI18n } from "../../i18n/I18nProvider";
 import { CouncilMeetingPage } from "../../pages/council-meetings/CouncilMeetingPage";
 import { usePhoneLayout } from "../../shell/usePhoneLayout";
 import { useCouncilMeetingsStore } from "../../stores/councilMeetingsStore";
+import { useTodosStore } from "../../stores/todosStore";
 import { useWorkspaceResourcesStore } from "../../stores/workspaceResourcesStore";
 import { formatMeetingLabel } from "../council-meetings/meetingPresentation";
 import { ResourcePreview } from "../documents/ResourcePreview";
-import { CalendarHeader, type CalendarView } from "./CalendarHeader";
+import { TodoCreateSheet } from "../todos/TodoCreateSheet";
+import { TodoSection } from "../todos/TodoSection";
+import { TodoSheet } from "../todos/TodoSheet";
+import { CalendarHeader, type CalendarView, type ProgrammeLayout } from "./CalendarHeader";
 import { CalendarList, type CalendarOccurrence } from "./CalendarList";
 import { openCatalogAppointments } from "./calendarAppointments";
 import { EventCreateSheet } from "./EventCreateSheet";
@@ -87,6 +93,7 @@ function usePeriodTitle() {
 // @implements-requirement HALL-FR-CAL-220
 // @implements-requirement HALL-FR-CAL-230
 // @implements-requirement HALL-FR-CAL-240
+// @implements-requirement HALL-FR-CAL-280
 /**
  * Council calendar. On a phone the day view opens half an hour before the current hour, a swipe changes the period,
  * a touch on a day or an hour opens the creation sheet and an appointment opens in a sheet from the bottom. The list
@@ -101,36 +108,67 @@ export function CalendarPage() {
   const contextMenuListeners = useRef(new WeakMap<HTMLElement, EventListener>());
   const resources = useWorkspaceResourcesStore();
   const meetings = useCouncilMeetingsStore((state) => state.meetings);
+  const todos = useTodosStore((state) => state.todos);
+  const todoRepresentations = useTodosStore((state) => state.representations);
+  const canCreateTodo = useTodosStore((state) => state.canCreate);
+  const completeTodo = useTodosStore((state) => state.complete);
+  const reopenTodo = useTodosStore((state) => state.reopen);
+  const todoError = useTodosStore((state) => state.error);
+  const clearTodoError = useTodosStore((state) => state.clearError);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState("");
   const [creation, setCreation] = useState<EventDocument | null>(null);
+  const [todoCreation, setTodoCreation] = useState<{ dueDate: string | null } | null>(null);
   const [selectedResourceId, setSelectedResourceId] = useState<string | null>(null);
   const [selectedMeetingReference, setSelectedMeetingReference] = useState<string | null>(null);
+  const [selectedTodoId, setSelectedTodoId] = useState<string | null>(null);
+  const [programmeLayout, setProgrammeLayout] = useState<ProgrammeLayout>("stacked");
+  const [eventsSectionOpen, setEventsSectionOpen] = useState(true);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleteStep, setDeleteStep] = useState<1 | 2>(1);
   const [contextTarget, setContextTarget] = useState<{
     resourceId?: string;
     meetingReference?: string;
+    todoId?: string;
     x: number;
     y: number;
   } | null>(null);
+  const [searchParams] = useSearchParams();
+  const initialViewParam = searchParams.get("view");
   const phone = usePhoneLayout();
   const [phoneWidth] = useState(phone);
   const [phoneScrollTime] = useState(() => `${String(Math.max(new Date().getHours() - 1, 0)).padStart(2, "0")}:30:00`);
-  const [view, setView] = useState<CalendarView>(phoneWidth ? "timeGridDay" : "dayGridMonth");
   const [anchor, setAnchor] = useState<CalendarDay>(() => calendarDay(new Date()));
+  const [view, setView] = useState<CalendarView>(() => {
+    if (initialViewParam === "programme" || initialViewParam === "list") return "list";
+    return phoneWidth ? "timeGridDay" : "dayGridMonth";
+  });
   const [range, setRange] = useState<{ start: Date; end: Date } | null>(null);
+  useEffect(() => {
+    if (view === "list" && !title) {
+      setTitle(periodTitle("dayGridMonth", dayDate(anchor), dayDate(anchor)));
+    }
+  }, [view, title, anchor, periodTitle]);
   useEffect(() => {
     let active = true;
     void (async () => {
       const store = useWorkspaceResourcesStore.getState();
-      await Promise.all([store.loadCatalog(), useCouncilMeetingsStore.getState().load()]);
+      await Promise.all([
+        store.loadCatalog(),
+        useCouncilMeetingsStore.getState().load(),
+        useTodosStore.getState().load(),
+      ]);
       const opened = await openCatalogAppointments();
       if (active) {
         setError(
-          !opened || Boolean(useWorkspaceResourcesStore.getState().error || useCouncilMeetingsStore.getState().error),
+          !opened ||
+            Boolean(
+              useWorkspaceResourcesStore.getState().error ||
+                useCouncilMeetingsStore.getState().error ||
+                useTodosStore.getState().error,
+            ),
         );
         setLoading(false);
       }
@@ -139,7 +177,11 @@ export function CalendarPage() {
       active = false;
     };
   }, []);
-  useWorkspaceReread(openCatalogAppointments);
+  const reloadCalendarData = useCallback(
+    () => Promise.all([openCatalogAppointments(), useTodosStore.getState().load()]),
+    [],
+  );
+  useWorkspaceReread(reloadCalendarData);
   const api = () => calendar.current?.getApi();
   const acceptTap = useCalendarSwipe(
     grid,
@@ -168,45 +210,106 @@ export function CalendarPage() {
         meetingReference: entry.reference,
       })),
   ];
-  const events = occurrences.map((occurrence) => ({
-    id: occurrence.id,
-    title: occurrence.title,
-    start: occurrence.start,
-    end: occurrence.end,
-    allDay: occurrence.allDay,
-    className: occurrence.resourceId ? "hall-calendar-appointment" : "hall-calendar-council",
-    editable: Boolean(
-      occurrence.resourceId &&
-        resources.representations[occurrence.resourceId] &&
-        findSirenAction(resources.representations[occurrence.resourceId], "resource.update-content"),
-    ),
-    extendedProps: { resourceId: occurrence.resourceId, meetingReference: occurrence.meetingReference },
-  }));
-  const marked = new Set(
-    occurrences.map((occurrence) =>
+  const todoEvents = todos
+    .filter((todo): todo is AgendaTodo & { dueDate: string } => todo.dueDate !== null)
+    .map((todo) => ({
+      id: `todo-${todo.id}`,
+      title: todo.title,
+      start: todo.dueDate,
+      end: nextDate(todo.dueDate),
+      allDay: true,
+      className: todo.status === "completed" ? "hall-calendar-todo hall-calendar-todo-completed" : "hall-calendar-todo",
+      editable: false,
+      extendedProps: { todoId: todo.id },
+    }));
+  const events = [
+    ...occurrences.map((occurrence) => ({
+      id: occurrence.id,
+      title: occurrence.title,
+      start: occurrence.start,
+      end: occurrence.end,
+      allDay: occurrence.allDay,
+      className: occurrence.resourceId ? "hall-calendar-appointment" : "hall-calendar-council",
+      editable: Boolean(
+        occurrence.resourceId &&
+          resources.representations[occurrence.resourceId] &&
+          findSirenAction(resources.representations[occurrence.resourceId], "resource.update-content"),
+      ),
+      extendedProps: { resourceId: occurrence.resourceId, meetingReference: occurrence.meetingReference },
+    })),
+    ...todoEvents,
+  ];
+  const marked = new Set([
+    ...occurrences.map((occurrence) =>
       occurrence.allDay ? occurrence.start.slice(0, 10) : calendarDay(new Date(occurrence.start)),
     ),
-  );
+    ...todos.flatMap((todo) => (todo.dueDate ? [todo.dueDate as CalendarDay] : [])),
+  ]);
   const allDayShown =
     range !== null &&
-    occurrences.some((occurrence) => {
+    (occurrences.some((occurrence) => {
       if (!occurrence.allDay) return false;
       const first = occurrence.start.slice(0, 10);
       const end = occurrence.end ? occurrence.end.slice(0, 10) : nextDate(first);
       return first < calendarDay(range.end) && end > calendarDay(range.start);
-    });
+    }) ||
+      todos.some((todo) => {
+        if (!todo.dueDate) return false;
+        return todo.dueDate < calendarDay(range.end) && nextDate(todo.dueDate) > calendarDay(range.start);
+      }));
   const contextResource = contextTarget?.resourceId ? resources.details[contextTarget.resourceId] : null;
   const contextEvent = contextResource?.kind === "event" ? contextResource : null;
   const canCreate = resources.collectionCapabilities.createEvent;
-  const open = (target: { resourceId?: string; meetingReference?: string }) => {
-    if (target.meetingReference) setSelectedMeetingReference(target.meetingReference);
+  const open = (target: { resourceId?: string; meetingReference?: string; todoId?: string }) => {
+    if (target.todoId) setSelectedTodoId(target.todoId);
+    else if (target.meetingReference) setSelectedMeetingReference(target.meetingReference);
     else if (target.resourceId && resources.details[target.resourceId]) setSelectedResourceId(target.resourceId);
   };
-  const startEvent = () => {
+  const defaultCreationDay = () => {
     const today = calendarDay(new Date());
     const shown = range && calendarDay(range.start) <= today && today < calendarDay(range.end) ? today : anchor;
-    setCreation(emptyEventDocument(view === "list" ? today : shown));
+    return view === "list" ? today : shown;
   };
+  const startEvent = (day?: CalendarDay) => {
+    setTodoCreation(null);
+    setCreation(emptyEventDocument(day ?? defaultCreationDay()));
+  };
+  const startTodo = (dueDate?: string | null) => {
+    setCreation(null);
+    setTodoCreation({ dueDate: dueDate === undefined ? null : dueDate });
+  };
+  const handleToggleTodo = async (todo: AgendaTodo) => {
+    if (todo.status === "open") await completeTodo(todo.id);
+    else await reopenTodo(todo.id);
+  };
+  const createOptions: CreateOption[] = [
+    ...(canCreate
+      ? [
+          {
+            id: "event",
+            testId: "calendar-new-event",
+            label: t("workspace.createEvent"),
+            Icon: CalendarIcon,
+            nature: "council" as const,
+            common: true,
+            onSelect: () => startEvent(),
+          },
+        ]
+      : []),
+    ...(canCreateTodo
+      ? [
+          {
+            id: "todo",
+            testId: "calendar-new-todo",
+            label: t("todos.createAction"),
+            Icon: ChecklistIcon,
+            nature: "council" as const,
+            common: true,
+            onSelect: () => startTodo(null),
+          },
+        ]
+      : []),
+  ];
   const changeView = (next: CalendarView) => {
     setView(next);
     if (next === "list") {
@@ -227,28 +330,15 @@ export function CalendarPage() {
   };
   return (
     <div className="hall-calendar" data-testid="calendar-page" data-view={view}>
-      <CreateButton
-        testId="calendar-new"
-        options={
-          canCreate
-            ? [
-                {
-                  id: "event",
-                  label: t("workspace.createEvent"),
-                  Icon: CalendarIcon,
-                  nature: "council",
-                  onSelect: startEvent,
-                },
-              ]
-            : []
-        }
-      />
+      <CreateButton testId="calendar-new" options={createOptions} />
       <CalendarHeader
         phone={phone}
         view={view}
         title={title}
         anchor={anchor}
         marked={marked}
+        programmeLayout={programmeLayout}
+        onProgrammeLayout={setProgrammeLayout}
         onView={changeView}
         onGoTo={goTo}
         onToday={() => goTo(calendarDay(new Date()))}
@@ -257,7 +347,48 @@ export function CalendarPage() {
       />
       {loading && <LoadingIndicator size="zone" label={t("calendar.loading")} />}
       {error && <p role="alert">{t("calendar.error")}</p>}
-      {view === "list" ? <CalendarList occurrences={occurrences} from={anchor} onOpen={open} /> : null}
+      <RequestErrorBanner error={todoError} onDismiss={clearTodoError} />
+      {view === "list" ? (
+        <div
+          className="calendar-programme"
+          data-testid="calendar-programme"
+          data-layout={phone ? "stacked" : programmeLayout}
+        >
+          <TodoSection
+            title={t("todos.sectionTitle")}
+            testId="calendar-todos"
+            className="calendar-programme-section calendar-programme-todos"
+            todos={todos}
+            representations={todoRepresentations}
+            canCreate={canCreateTodo}
+            onCreate={() => startTodo(null)}
+            onSelect={setSelectedTodoId}
+            onToggle={handleToggleTodo}
+          />
+          <CollapsibleSection
+            className="calendar-programme-section calendar-programme-events"
+            testId="calendar-events-section"
+            title={t("calendar.eventsAndMeetings")}
+            open={eventsSectionOpen}
+            onOpenChange={setEventsSectionOpen}
+            actions={
+              canCreate ? (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  data-testid="calendar-events-add"
+                  onClick={() => startEvent()}
+                >
+                  <AddIcon aria-hidden="true" />
+                  {t("workspace.createEvent")}
+                </Button>
+              ) : undefined
+            }
+          >
+            <CalendarList occurrences={occurrences} from={anchor} onOpen={open} />
+          </CollapsibleSection>
+        </div>
+      ) : null}
       <div className="hall-calendar-grid" ref={grid} hidden={view === "list"}>
         <FullCalendar
           ref={calendar}
@@ -363,6 +494,7 @@ export function CalendarPage() {
               setContextTarget({
                 resourceId: info.event.extendedProps.resourceId,
                 meetingReference: info.event.extendedProps.meetingReference,
+                todoId: info.event.extendedProps.todoId,
                 x: event.clientX,
                 y: event.clientY,
               });
@@ -521,7 +653,32 @@ export function CalendarPage() {
       >
         {selectedMeetingReference ? <CouncilMeetingPage meetingReference={selectedMeetingReference} /> : null}
       </Modal>
-      <EventCreateSheet initial={creation} onClose={() => setCreation(null)} onFailed={() => setError(true)} />
+      <EventCreateSheet
+        initial={creation}
+        onClose={() => setCreation(null)}
+        onFailed={() => setError(true)}
+        onSwitchToTodo={
+          canCreateTodo && creation
+            ? () =>
+                startTodo(
+                  creation.schedule.kind === "allDay"
+                    ? creation.schedule.start
+                    : localDate(new Date(creation.schedule.start)),
+                )
+            : undefined
+        }
+      />
+      <TodoCreateSheet
+        open={todoCreation !== null}
+        defaults={{ dueDate: todoCreation?.dueDate ?? null }}
+        onClose={() => setTodoCreation(null)}
+        onSwitchToEvent={
+          canCreate && todoCreation
+            ? () => startEvent((todoCreation.dueDate as CalendarDay | null) ?? defaultCreationDay())
+            : undefined
+        }
+      />
+      <TodoSheet todoId={selectedTodoId} onClose={() => setSelectedTodoId(null)} />
     </div>
   );
 }

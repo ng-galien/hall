@@ -1,0 +1,170 @@
+.todo-section {
+  display: grid;
+  gap: var(--hall-space-2);
+  align-content: start;
+}
+
+.todo-section-empty {
+  color: var(--hall-color-text-muted);
+  font-size: var(--hall-font-size-body);
+}
+
+.todo-check-glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--hall-size-glyph-intermediate);
+  height: var(--hall-size-glyph-intermediate);
+  border-radius: var(--hall-radius-small);
+  border: var(--hall-stroke-thick) solid var(--hall-color-border-strong);
+  color: var(--hall-color-transparent);
+  background: var(--hall-color-surface);
+}
+
+.todo-check-glyph[data-checked="true"] {
+  border-color: var(--hall-color-success);
+  background: var(--hall-color-success);
+  color: var(--hall-color-on-brand);
+}
+
+.todo-row-completed .list-row-title {
+  text-decoration: line-through;
+  color: var(--hall-color-text-muted);
+}
+
+.todo-completed-group {
+  display: grid;
+  gap: var(--hall-space-1);
+  margin-top: var(--hall-space-1);
+}
+
+.todo-completed-toggle {
+  justify-self: start;
+}
+
+.todo-create-switch {
+  display: flex;
+  gap: var(--hall-space-1);
+  padding-bottom: var(--hall-space-3);
+  border-bottom: var(--hall-stroke-thin) solid var(--hall-color-border);
+  margin-bottom: var(--hall-space-3);
+}
+
+.todo-fields {
+  display: grid;
+  gap: var(--hall-space-3);
+}
+
+.todo-date-shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hall-space-1);
+}
+
+.todo-notes {
+  display: grid;
+  gap: var(--hall-space-2);
+}
+
+.todo-notes h3 {
+  font-size: var(--hall-font-size-title);
+  font-weight: var(--hall-font-weight-bold);
+}
+
+.todo-completed-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--hall-space-2);
+  padding: var(--hall-space-2) var(--hall-space-3);
+  border-radius: var(--hall-radius-small);
+  background: var(--hall-color-surface-subtle);
+  border: var(--hall-stroke-thin) solid var(--hall-color-border);
+  margin-bottom: var(--hall-space-3);
+  font-size: var(--hall-font-size-body);
+}
+
+.todo-delete-confirm-box {
+  display: grid;
+  gap: var(--hall-space-2);
+  padding: var(--hall-space-3);
+  border-radius: var(--hall-radius-small);
+  background: var(--hall-color-surface-subtle);
+  border: var(--hall-stroke-thin) solid var(--hall-color-danger);
+  margin-top: var(--hall-space-3);
+}
+
+.todo-delete-confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--hall-space-2);
+}
+
+.todo-sheet-delete.todo-sheet-delete {
+  color: var(--hall-color-danger);
+}
+
+.calendar-programme {
+  display: grid;
+  align-content: start;
+  gap: var(--hall-space-5);
+  overflow-y: auto;
+  min-height: 0;
+  flex: 1;
+  padding-bottom: var(--hall-space-10);
+}
+
+.calendar-programme-section {
+  min-width: 0;
+}
+
+.calendar-programme[data-layout="split"] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--hall-space-5);
+}
+
+.calendar-programme[data-layout="split"] .calendar-programme-events {
+  order: 1;
+}
+
+.calendar-programme[data-layout="split"] .calendar-programme-todos {
+  order: 2;
+}
+
+.calendar-programme-layout-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hall-space-0-5);
+}
+
+@media (max-width: 1000px) {
+  .calendar-programme[data-layout="split"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .calendar-programme[data-layout="split"] .calendar-programme-events,
+  .calendar-programme[data-layout="split"] .calendar-programme-todos {
+    order: 0;
+  }
+  .calendar-programme-layout-toggle {
+    display: none;
+  }
+}
+
+.calendar-legend .calendar-legend-todo::before {
+  background: var(--hall-color-success);
+}
+
+.hall-calendar .hall-calendar-todo {
+  cursor: pointer;
+  --fc-event-bg-color: var(--hall-color-success);
+  --fc-event-border-color: var(--hall-color-success);
+  --fc-monarch-event: var(--hall-color-success);
+}
+
+.hall-calendar .hall-calendar-todo-completed {
+  opacity: var(--hall-opacity-pulse);
+  text-decoration: line-through;
+}

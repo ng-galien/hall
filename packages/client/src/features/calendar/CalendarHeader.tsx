@@ -3,8 +3,10 @@ import {
   CalendarIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  ColumnIcon,
   DayViewIcon,
   ListBulletedIcon,
+  ListViewIcon,
   MonthViewIcon,
   TodayIcon,
   WeekViewIcon,
@@ -16,6 +18,7 @@ import { useI18n } from "../../i18n/I18nProvider";
 import { ScreenTitleCommands } from "../../shell/headerTrail";
 
 export type CalendarView = "list" | "timeGridDay" | "timeGridWeek" | "dayGridMonth";
+export type ProgrammeLayout = "stacked" | "split";
 
 const views = [
   { id: "list", label: "calendar.list", Icon: ListBulletedIcon },
@@ -37,6 +40,8 @@ export function CalendarHeader({
   title,
   anchor,
   marked,
+  programmeLayout,
+  onProgrammeLayout,
   onView,
   onGoTo,
   onToday,
@@ -48,6 +53,8 @@ export function CalendarHeader({
   title: string;
   anchor: CalendarDay;
   marked: ReadonlySet<CalendarDay>;
+  programmeLayout: ProgrammeLayout;
+  onProgrammeLayout(layout: ProgrammeLayout): void;
   onView(view: CalendarView): void;
   onGoTo(day: CalendarDay): void;
   onToday(): void;
@@ -139,9 +146,36 @@ export function CalendarHeader({
           </Button>
           <div className="calendar-period-group">
             {period}
+            {view === "list" ? (
+              <div className="calendar-programme-layout-toggle" data-testid="programme-layout-toggle">
+                <Button
+                  variant={programmeLayout === "stacked" ? "secondary" : "plain"}
+                  size="icon"
+                  aria-pressed={programmeLayout === "stacked"}
+                  aria-label={t("calendar.layoutStacked")}
+                  title={t("calendar.layoutStacked")}
+                  data-testid="programme-layout-stacked"
+                  onClick={() => onProgrammeLayout("stacked")}
+                >
+                  <ListViewIcon />
+                </Button>
+                <Button
+                  variant={programmeLayout === "split" ? "secondary" : "plain"}
+                  size="icon"
+                  aria-pressed={programmeLayout === "split"}
+                  aria-label={t("calendar.layoutSplit")}
+                  title={t("calendar.layoutSplit")}
+                  data-testid="programme-layout-split"
+                  onClick={() => onProgrammeLayout("split")}
+                >
+                  <ColumnIcon />
+                </Button>
+              </div>
+            ) : null}
             <div className="calendar-legend">
               <span className="calendar-legend-event">{t("workspace.type.event")}</span>
               <span className="calendar-legend-council">{t("navigation.meetings")}</span>
+              <span className="calendar-legend-todo">{t("todos.legendLabel")}</span>
             </div>
           </div>
         </>

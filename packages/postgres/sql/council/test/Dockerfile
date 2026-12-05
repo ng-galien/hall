@@ -1,4 +1,4 @@
-FROM postgres:17-bookworm
+FROM postgres:17.12-bookworm
 
 RUN apt-get update \
   && apt-get install --yes --no-install-recommends \

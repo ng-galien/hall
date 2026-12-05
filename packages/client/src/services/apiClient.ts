@@ -129,7 +129,10 @@ export type ApiErrorCode =
   | "route_not_found"
   | "attendance_not_found"
   | "council_business_has_dependencies"
-  | "council_business_not_found";
+  | "council_business_not_found"
+  | "todo_changed"
+  | "todo_not_found"
+  | "todo_state_conflict";
 
 export class ApiError extends Error {
   constructor(
@@ -278,6 +281,9 @@ const apiErrorCodes = new Set<ApiErrorCode>([
   "attendance_not_found",
   "council_business_has_dependencies",
   "council_business_not_found",
+  "todo_changed",
+  "todo_not_found",
+  "todo_state_conflict",
 ]);
 
 export function apiErrorCode(error: unknown): ApiErrorCode {

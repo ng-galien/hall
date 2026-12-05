@@ -5,6 +5,7 @@ import { ListRow, ListRowAvatar, ListRows } from "../../components/ui/list-row";
 import { MeetingDocumentsSection } from "../../features/council-meetings/MeetingDocumentsSection";
 import { formatMeetingLabel } from "../../features/council-meetings/meetingPresentation";
 import { useDomainRowStatus } from "../../features/status/DomainStatusBadge";
+import { ScopedTodosSection } from "../../features/todos/ScopedTodosSection";
 import type { useCouncilMeeting } from "../../hooks/useCouncilMeeting";
 import { useI18n } from "../../i18n/I18nProvider";
 import type { LiveMeetingPresentation } from "../../models/liveMeeting";
@@ -134,6 +135,11 @@ export function MeetingReport({
         <div className="meeting-report-layout">
           <div className="meeting-report-documents">
             <MeetingDocumentsSection meetingActions={meetingActions} aggregate={aggregate} />
+            <ScopedTodosSection
+              title={t("todos.meetingSectionTitle")}
+              testId="meeting-todos"
+              councilMeetingId={meeting.id}
+            />
           </div>
           <div className="meeting-report-proceedings">
             <MeetingProceedings aggregate={aggregate} />

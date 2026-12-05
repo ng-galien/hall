@@ -299,6 +299,9 @@ export const errorTranslationKeys: Record<ApiErrorCode, TranslationKey> = {
   attendance_not_found: "error.attendance_not_found",
   csrf_validation_failed: "error.csrf_validation_failed",
   route_not_found: "error.route_not_found",
+  todo_changed: "error.todo_changed",
+  todo_not_found: "error.todo_not_found",
+  todo_state_conflict: "error.todo_state_conflict",
   too_many_login_attempts: "error.too_many_login_attempts",
 };
 

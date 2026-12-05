@@ -2659,6 +2659,119 @@
         }
       ]
     },
+    "HALL-FR-CAL-250": {
+      "name": "SHARED_AGENDA_TODOS_STORAGE_AND_FILTERING",
+      "nature": "functional",
+      "lifecycle": {
+        "state": "accepted",
+        "since": "2026-12-05"
+      },
+      "statement": "Hall enregistre les tâches partagées de la mairie avec un titre obligatoire, une échéance calendaire optionnelle, un responsable optionnel, un rattachement optionnel à une affaire du conseil et/ou une séance et des notes Markdown, filtrables et triées par urgence et échéance.",
+      "acceptanceCriteria": [
+        "Chaque tâche partagée possède un titre non vide, une échéance calendaire optionnelle (AAAA-MM-JJ), un responsable optionnel issu des contacts Hall, un rattachement optionnel à une affaire du conseil et/ou à une séance et des notes Markdown.",
+        "La suppression d’une affaire, d’une séance ou d’un contact détache la référence correspondante sans supprimer la tâche.",
+        "La consultation des tâches accepte les filtres statut (ouvertes, terminées, en retard), plage de dates, affaire, séance et responsable, et retourne les tâches ouvertes triées par échéance croissante avec les tâches sans date en fin de liste, suivies des tâches terminées.",
+        "Les mutations de tâches diffusent une notification temps réel afin que les écrans ouverts se rafraîchissent automatiquement."
+      ],
+      "clauses": [
+        {
+          "key": "owner-scope",
+          "origin": "product",
+          "statement": "Arbitrages du propriétaire des 4 et 5 décembre 2026 : tâches partagées de la mairie uniquement en v1, champ Responsable optionnel, rattachement affaire/séance et stockage dédié dans hall.agenda_todo.",
+          "sourceIds": []
+        }
+      ]
+    },
+    "HALL-FR-CAL-260": {
+      "name": "SHARED_AGENDA_TODO_LIFECYCLE_AND_CONCURRENCY",
+      "nature": "functional",
+      "lifecycle": {
+        "state": "accepted",
+        "since": "2026-12-05"
+      },
+      "statement": "Clôturer une tâche enregistre la date serveur et l’identité du compte acteur, la rouvrir efface ces faits, la supprimer la retire définitivement après confirmation, et chaque mutation vérifie la version courante pour prévenir les écrasements concurrents.",
+      "acceptanceCriteria": [
+        "La clôture horodate completedAt côté serveur et renseigne completedBy avec l’identité du compte acteur tout en incrémentant la version.",
+        "La réouverture remet completedAt et completedBy à null tout en incrémentant la version.",
+        "Une mise à jour, clôture, réouverture ou suppression avec une version obsolète est refusée avec une erreur de conflit (409).",
+        "La suppression retire définitivement la tâche sans corbeille ni archivage réversible."
+      ],
+      "clauses": [
+        {
+          "key": "permanent-deletion",
+          "origin": "product",
+          "statement": "Arbitrage du propriétaire du 4 décembre 2026 : suppression définitive avec confirmation en deux temps, alignée sur les rendez-vous.",
+          "sourceIds": []
+        }
+      ]
+    },
+    "HALL-FR-CAL-270": {
+      "name": "SHARED_AGENDA_TODO_CONFIGURABLE_AUTHORIZATION",
+      "nature": "functional",
+      "lifecycle": {
+        "state": "accepted",
+        "since": "2026-12-05"
+      },
+      "statement": "La lecture des tâches partagées relève du droit global de lecture ; la création relève de todo.create et la modification, clôture, réouverture et suppression relèvent de todo.manage, avec la condition configurable todoAuthorOrAssignee attribuée par défaut aux conseillers et contributeurs.",
+      "acceptanceCriteria": [
+        "Les rôles Administrateur et Secrétariat disposent par défaut de todo.create et todo.manage sans restriction ; les rôles Conseiller et Contributeur disposent de todo.create et de todo.manage sous la condition todoAuthorOrAssignee.",
+        "Un conseiller ou contributeur gère les tâches dont il est l’auteur ou le responsable assigné, et reçoit un refus 403 sur les tâches d’autres personnes ; les actions Siren reflètent exactement ces droits.",
+        "Les mutations de tâches exigent une session authentifiée et la protection same-origin ; la migration de données installe ces droits par défaut une fois sur les installations existantes sans écraser les choix de l’administrateur."
+      ],
+      "clauses": [
+        {
+          "key": "rbac-policy",
+          "origin": "product",
+          "statement": "Validation du propriétaire du 5 décembre 2026 : lecture sous le droit global read, droits configurables todo.create et todo.manage avec condition unique todoAuthorOrAssignee.",
+          "sourceIds": []
+        }
+      ]
+    },
+    "HALL-FR-CAL-280": {
+      "name": "SHARED_AGENDA_TODO_WORKSPACE_VIEWS",
+      "nature": "functional",
+      "lifecycle": {
+        "state": "accepted",
+        "since": "2026-12-05"
+      },
+      "statement": "La vue Programme de l’agenda présente les tâches partagées aux côtés des rendez-vous et séances (empilées par défaut avec bascule côte à côte sur grand écran), les vues Jour, Semaine et Mois affichent les tâches datées, et l’accueil, les fiches affaire et les fiches séance exposent leurs tâches liées avec création pré-rattachée et panneau latéral de détail guidé par les actions Siren.",
+      "acceptanceCriteria": [
+        "Dans l’agenda, l’onglet Programme remplace Liste, affiche la section Tâches et la section Rendez-vous et séances, et propose sur grand écran une bascule Empilé / Côte à côte ; les tâches datées apparaissent dans les vues Jour, Semaine et Mois.",
+        "Le bouton + Nouveau de l’agenda permet de créer un rendez-vous ou une tâche, et la bascule Rendez-vous / Tâche dans le panneau de création permet de changer d’objet avant enregistrement.",
+        "Le panneau latéral de détail permet de modifier, cocher, rouvrir ou supprimer définitivement une tâche (avec confirmation en deux temps) uniquement lorsque les actions Siren correspondantes sont annoncées.",
+        "L’accueil expose les tâches à faire (en retard puis prochaines échéances), et les fiches affaire et séance affichent leurs tâches rattachées avec création pré-rattachée."
+      ],
+      "clauses": [
+        {
+          "key": "programme-layout",
+          "origin": "product",
+          "statement": "Validation du propriétaire du 5 décembre 2026 : renommage de Liste en Programme, disposition empilée par défaut avec bascule Empilé / Côte à côte sur grand écran, et panneau latéral aligné sur les rendez-vous.",
+          "sourceIds": []
+        }
+      ]
+    },
+    "HALL-FR-CAL-290": {
+      "name": "SHARED_AGENDA_TODO_MCP_TOOLS_AND_GUIDE",
+      "nature": "functional",
+      "lifecycle": {
+        "state": "accepted",
+        "since": "2026-12-05"
+      },
+      "statement": "Le serveur MCP Hall documente les tâches partagées dans hall_learn et expose les outils hall_list_todos, hall_get_todo, hall_create_todo, hall_update_todo, hall_complete_todo, hall_reopen_todo et hall_delete_todo sous la session et le contrôle d’accès du compte connecté, accompagnés du guide utilisateur français illustré.",
+      "acceptanceCriteria": [
+        "hall_learn expose le sujet todos et référence les sept outils hall_*_todo dans overview.tools.",
+        "Les outils hall_*_todo transitent exclusivement par les routes /api/todos et les actions Siren annoncées pour la session courante, en appliquant le contrôle d’accès todo.create / todo.manage / todoAuthorOrAssignee et le verrouillage optimiste sans aucun contournement.",
+        "Le guide utilisateur français workflows/taches-agenda.mdx, l’écran ecrans/calendrier.mdx, l’index workflows/index.mdx et assistant-ia.mdx documentent les tâches partagées et sont illustrés par des captures produites sur l’instance réelle."
+      ],
+      "clauses": [
+        {
+          "key": "mcp-no-bypass",
+          "origin": "product",
+          "statement": "Cadrage validé : les outils MCP réutilisent intégralement la session Hall et le contrat Siren sans contourner les autorisations RBAC ni le verrouillage optimiste.",
+          "sourceIds": []
+        }
+      ]
+    },
     "HALL-FR-DIR-010": {
       "name": "CONTACT_EXISTS_INDEPENDENTLY",
       "nature": "functional",
@@ -12286,6 +12399,28 @@
           "key": "behaviour-only-catalogue",
           "origin": "product",
           "statement": "Décision du propriétaire du 12 novembre 2026 : le catalogue porte le comportement ; les valeurs et formes d’affichage sont portées par l’outil de vérification des écrans.",
+          "sourceIds": []
+        }
+      ]
+    },
+    "HALL-FR-LAY-190": {
+      "name": "PUBLIC_SITE_SCENE_LOAD_STATUS",
+      "nature": "functional",
+      "lifecycle": {
+        "state": "accepted",
+        "since": "2026-11-22"
+      },
+      "statement": "Sur l’accueil du site public de Hall, le visiteur voit l’état de chargement de la scène 3D.",
+      "acceptanceCriteria": [
+        "Pendant le chargement, le titre et le message de la scène sont lisibles sur un téléphone et le visiteur peut utiliser la navigation du site.",
+        "Le message d’attente disparaît après le premier rendu de la scène. Si la 3D est indisponible, un message l’indique et la page reste utilisable.",
+        "Le témoin reste compréhensible quand le visiteur préfère réduire les animations."
+      ],
+      "clauses": [
+        {
+          "key": "scene-load-status",
+          "origin": "product",
+          "statement": "Demande du propriétaire du 22 novembre 2026 : « site mobile, tu mets un truc pour charger parce qu'aujourd'hui on voit pas si ça charge, on comprend pas ce qui se passe. »",
           "sourceIds": []
         }
       ]

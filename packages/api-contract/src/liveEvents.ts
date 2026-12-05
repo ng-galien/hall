@@ -15,6 +15,14 @@ const workspaceChange = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("resource"), resource: changedResource, councilBusinessId: id.optional() }).strict(),
   z.object({ kind: z.literal("removed"), resourceId: id }).strict(),
   z.object({ kind: z.literal("business"), councilBusinessId: id }).strict(),
+  z
+    .object({
+      kind: z.literal("todo"),
+      todoId: id.optional(),
+      councilBusinessId: id.optional(),
+      councilMeetingId: id.optional(),
+    })
+    .strict(),
 ]);
 
 /** Request header carrying the client session that issued a command. */

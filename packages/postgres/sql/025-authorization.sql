@@ -32,6 +32,8 @@ CREATE VIEW hall.access AS
       ('personal-workspace.manage', 'Dossier personnel (le dossier lui-même)', 'créer, renommer, déplacer, supprimer'),
       ('appointment.create', 'Rendez-vous de l’agenda', 'créer'),
       ('appointment.manage', 'Rendez-vous de l’agenda', 'modifier et supprimer'),
+      ('todo.create', 'Tâche de l’agenda', 'créer'),
+      ('todo.manage', 'Tâche de l’agenda', 'modifier, clôturer et supprimer'),
       ('template.write', 'Modèle de document', 'créer et modifier'),
       ('template.delete', 'Modèle de document', 'supprimer'),
       ('meeting.prepare', 'Séance', 'préparer (créer, convoquer, arrêter et rouvrir l’ordre du jour, désigner les officiers)'),
@@ -119,11 +121,17 @@ CREATE VIEW hall.authorization_default_grant AS
       ('clerk', 'settings.manage', 'always'),
       ('administrator', 'audit.read', 'always'),
       ('clerk', 'audit.read', 'always'),
+      ('administrator', 'todo.create', 'always'),
+      ('administrator', 'todo.manage', 'always'),
+      ('clerk', 'todo.create', 'always'),
+      ('clerk', 'todo.manage', 'always'),
       ('contributor', 'session', 'always'),
       ('contributor', 'read', 'always'),
       ('contributor', 'export', 'always'),
       ('contributor', 'council-business.write', 'always'),
       ('contributor', 'common-resource.write', 'always'),
+      ('contributor', 'todo.create', 'always'),
+      ('contributor', 'todo.manage', 'todoAuthorOrAssignee'),
       ('contributor', 'agenda-item.conduct', 'meetingOfficer'),
       ('contributor', 'ballot.record', 'meetingOfficer'),
       ('contributor', 'meeting.conduct', 'meetingOfficer'),
@@ -134,6 +142,8 @@ CREATE VIEW hall.authorization_default_grant AS
       ('councillor', 'personal-resource.delete', 'ownPersonalWorkspace'),
       ('councillor', 'appointment.create', 'always'),
       ('councillor', 'appointment.manage', 'appointmentAuthor'),
+      ('councillor', 'todo.create', 'always'),
+      ('councillor', 'todo.manage', 'todoAuthorOrAssignee'),
       ('councillor', 'agenda-item.conduct', 'meetingOfficer'),
       ('councillor', 'ballot.record', 'meetingOfficer'),
       ('councillor', 'meeting.conduct', 'meetingOfficer'),
@@ -149,7 +159,7 @@ CREATE TABLE hall.authorization_role (
 CREATE TABLE hall.authorization_grant (
   role TEXT NOT NULL REFERENCES hall.authorization_role(id) ON DELETE CASCADE,
   access TEXT NOT NULL,
-  condition TEXT NOT NULL CONSTRAINT authorization_grant_condition CHECK (condition = ANY (ARRAY['always'::text, 'meetingOfficer'::text, 'ownPersonalWorkspace'::text, 'appointmentAuthor'::text, 'minutesSecretary'::text])),
+  condition TEXT NOT NULL CONSTRAINT authorization_grant_condition CHECK (condition = ANY (ARRAY['always'::text, 'meetingOfficer'::text, 'ownPersonalWorkspace'::text, 'appointmentAuthor'::text, 'minutesSecretary'::text, 'todoAuthorOrAssignee'::text])),
   PRIMARY KEY (role, access)
 );
 CREATE VIEW hall.role_access AS
@@ -176,6 +186,11 @@ CREATE VIEW hall.action_access AS
       ('mail-group.create', 'mail-group.manage'),
       ('mail-group.update', 'mail-group.manage'),
       ('mail-group.delete', 'mail-group.manage'),
+      ('todo.create', 'todo.create'),
+      ('todo.update', 'todo.manage'),
+      ('todo.complete', 'todo.manage'),
+      ('todo.reopen', 'todo.manage'),
+      ('todo.delete', 'todo.manage'),
       ('resource.search-legal-references', 'read'),
       ('template.preview', 'read'),
       ('template.preview-pdf', 'read'),
@@ -374,6 +389,20 @@ BEGIN
         -- @implements-requirement HALL-FR-MIN-300
         WHEN 'minutesSecretary' THEN jsonb_typeof(scope -> 'minutesId') = 'string'
           AND hall.is_minutes_secretary(scope ->> 'minutesId')
+        -- @implements-requirement HALL-FR-CAL-270
+        WHEN 'todoAuthorOrAssignee' THEN jsonb_typeof(scope -> 'todoId') = 'string'
+          AND (
+            (caller_actor IS NOT NULL AND EXISTS (
+              SELECT FROM hall.agenda_todo AS todo
+              WHERE todo.id::TEXT = lower(scope ->> 'todoId')
+                AND todo.created_by_actor_id = caller_actor
+            ))
+            OR (caller_contact IS NOT NULL AND EXISTS (
+              SELECT FROM hall.agenda_todo AS todo
+              WHERE todo.id::TEXT = lower(scope ->> 'todoId')
+                AND todo.assignee_contact_id::TEXT = caller_contact
+            ))
+          )
         ELSE FALSE
       END
   );
@@ -497,6 +526,7 @@ BEGIN
   INSERT INTO hall_meta.data_migration(name) VALUES ('mail-authorization-defaults') ON CONFLICT DO NOTHING;
   INSERT INTO hall_meta.data_migration(name) VALUES ('appointment-authorization-defaults') ON CONFLICT DO NOTHING;
   INSERT INTO hall_meta.data_migration(name) VALUES ('minutes-secretary-authorization-defaults') ON CONFLICT DO NOTHING;
+  INSERT INTO hall_meta.data_migration(name) VALUES ('todo-authorization-defaults') ON CONFLICT DO NOTHING;
 END;
 $$;
 ALTER FUNCTION hall.initialize_authorization_defaults() OWNER TO hall_owner;

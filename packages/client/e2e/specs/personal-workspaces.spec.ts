@@ -774,6 +774,7 @@ test("the calendar of another account shows an appointment created, moved, renam
 
     await admin.goto("/app/calendar");
     await admin.getByTestId("calendar-new").click();
+    await admin.getByTestId("calendar-new-event").click();
     await admin.getByTestId("calendar-name").fill("Réunion de chantier");
     const creation = admin.waitForResponse(
       (response) => response.url().endsWith("/api/resources/events") && response.request().method() === "POST",
@@ -896,6 +897,7 @@ test("a councillor creates, changes and deletes their own appointment and only o
     await alice.goto("/app/calendar");
     await expect(alice.getByTestId(`calendar-event-${others.id}`)).toBeVisible();
     await alice.getByTestId("calendar-new").click();
+    await alice.getByTestId("calendar-new-event").click();
     await alice.getByTestId("calendar-name").fill("Permanence de quartier");
     await expect(alice.getByTestId("event-council-business")).toHaveCount(0);
     const creation = alice.waitForResponse(

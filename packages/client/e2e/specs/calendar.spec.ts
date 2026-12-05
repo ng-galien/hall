@@ -19,6 +19,7 @@ test("calendar creates a workspace appointment and opens council sessions", asyn
   await expect(councilMeeting).toBeVisible();
   await expect(councilMeeting).toHaveCSS("cursor", "pointer");
   await page.getByTestId("calendar-new").click();
+  await page.getByTestId("calendar-new-event").click();
   const name = `Calendar acceptance ${Date.now()}`;
   await page.getByTestId("calendar-name").fill(name);
   await page.getByTestId("event-location").fill("Meeting room");
@@ -130,6 +131,7 @@ test("calendar creates a workspace appointment and opens council sessions", asyn
 test("calendar preserves timed appointments after creation and editing", async ({ appPage: page }) => {
   await page.getByTestId("navigation-calendar").click();
   await page.getByTestId("calendar-new").click();
+  await page.getByTestId("calendar-new-event").click();
   await page.getByTestId("calendar-name").fill(`Timed appointment ${Date.now()}`);
   await page.getByTestId("event-all-day").uncheck();
   const day = (await page.getByTestId("event-start-date").getAttribute("data-value"))!;
@@ -178,6 +180,7 @@ test("calendar completes every appointment field and changes schedule modes", as
   await page.clock.setFixedTime(new Date("2026-09-12T12:00:00Z"));
   await page.getByTestId("navigation-calendar").click();
   await page.getByTestId("calendar-new").click();
+  await page.getByTestId("calendar-new-event").click();
   await expect(page.getByTestId("event-all-day")).toBeChecked();
   await expect(page.getByTestId("calendar-create")).toBeDisabled();
   const name = `Complete appointment ${Date.now()}`;
@@ -291,6 +294,7 @@ test("calendar cancels appointment creation without saving", async ({ appPage: p
   });
   for (const close of ["calendar-cancel", "dialog-close", "escape"]) {
     await page.getByTestId("calendar-new").click();
+    await page.getByTestId("calendar-new-event").click();
     await page.getByTestId("calendar-name").fill("Cancelled appointment");
     await page.getByTestId("event-all-day").uncheck();
     if (close === "escape") await page.getByTestId("calendar-name").press("Escape");
@@ -312,6 +316,7 @@ test("calendar recalculates invalid timed ends up to local midnight", async ({ a
     ["2026-09-17T23:30", "2026-09-18T00:00"],
   ]) {
     await page.getByTestId("calendar-new").click();
+    await page.getByTestId("calendar-new-event").click();
     await page.getByTestId("calendar-name").fill(`Late appointment ${start}`);
     await page.getByTestId("event-all-day").uncheck();
     await chooseAppointmentBound(page, "start", start);
@@ -433,6 +438,7 @@ test("calendar adjusts the end after the hour is chosen with the keyboard", asyn
   await page.clock.setFixedTime(new Date("2026-09-12T12:00:00Z"));
   await page.getByTestId("navigation-calendar").click();
   await page.getByTestId("calendar-new").click();
+  await page.getByTestId("calendar-new-event").click();
   await page.getByTestId("calendar-name").fill(`Keyboard hour entry ${Date.now()}`);
   await chooseAppointmentBound(page, "start", "2026-09-17");
   await page.getByTestId("event-all-day").uncheck();
@@ -594,6 +600,7 @@ test("calendar uses one complete form for business, quarter hours and participan
   await page.reload();
   await page.getByTestId("navigation-calendar").click();
   await page.getByTestId("calendar-new").click();
+  await page.getByTestId("calendar-new-event").click();
   await expect(page.getByTestId("calendar-folder")).not.toBeVisible();
   await page.getByTestId("calendar-name").fill(`Complete linked appointment ${Date.now()}`);
   await page.getByTestId("event-council-business").click();
@@ -700,6 +707,7 @@ test("calendar lists the coming appointments by day and reaches a period through
   const id = (await response.json()).properties.id as string;
   await page.getByTestId("navigation-calendar").click();
   await page.getByTestId("calendar-new").click();
+  await page.getByTestId("calendar-new-event").click();
   await expect(page.getByTestId("calendar-create-sheet")).toBeVisible();
   await expect(
     page

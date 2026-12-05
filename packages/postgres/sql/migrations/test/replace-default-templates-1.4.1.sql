@@ -466,7 +466,7 @@ Passations en séance :
 Huis clos :
 
 {% for session in minutes.conduct.closedSessions %}
-- {{ session.observedAt | datetime }}, huis clos décidé sans débat sur demande de {% for requester in session.requesters %}{{ requester.name | text }}{% if not loop.last %}, {% endif %}{% endfor %}, par {{ session.approvals }} voix sur {{ session.presentOrRepresented }} membres présents ou représentés, {% if session.wholeMeeting %}pour la suite de la séance{% else %}pour les points {% for point in minutes.points if point.id in session.agendaItemIds %}{{ point.number }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}.
+- {{ session.observedAt | datetime }}, huis clos décidé sans débat sur demande de {% for requester in session.requesters %}{{ requester.name | text }}{% if not loop.last %}, {% endif %}{% endfor %}, par {{ session.approvals }} voix sur {{ session.presentOrRepresented }} membres présents ou représentés, {% if session.wholeMeeting %}pour la suite de la séance{% else %}pour {{ ''le point'' if session.agendaItemIds | length == 1 else ''les points'' }} {% for point in minutes.points if point.id in session.agendaItemIds %}{{ point.number }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}.
 {% endfor %}
 
 {% endif %}
@@ -519,7 +519,7 @@ Quorum constaté le {{ observation.observedAt | datetime }} : {{ observation.fac
 {% endif %}
 > **Scrutin {{ ''public'' if point.ballot.mode == ''public'' else ''secret'' }} : {{ outcome }}**
 >
-> Pour : {{ point.ballot.totals.approve }} · Contre : {{ point.ballot.totals.reject }} · Abstentions : {{ point.ballot.totals.abstain }}{% if point.ballot.mode == ''secret'' %} · Blancs : {{ point.ballot.totals.blank }} · Nuls : {{ point.ballot.totals.invalid }}{% endif %} · Non-participations : {{ point.ballot.totals.nonParticipation }}
+> Pour : {{ point.ballot.totals.approve }} · Contre : {{ point.ballot.totals.reject }} · Abstentions : {{ point.ballot.totals.abstain }}{% if point.ballot.mode == ''secret'' %} · Blancs : {{ point.ballot.totals.blank }} · Nuls : {{ point.ballot.totals.invalid }}{% endif %} · Non-participations : {{ point.ballot.totals.nonParticipation }}{% if point.ballot.tieBreakApplied %} · Voix prépondérante du président{% endif %}
 
 {% elif point.kind == ''minutesApproval'' %}
 Non arrêté.
@@ -795,7 +795,7 @@ Secrétariat de séance
 Date de convocation : {{ facts.noticeDate | date if facts.noticeDate else ''Non renseignée'' }}  
 Date d’affichage : {{ decision.documentDate | date if decision.documentDate else ''Non renseignée'' }}
 
-Le {{ facts.meeting.startedAt | datetime }}, le conseil municipal s’est réuni {{ (''à '' ~ facts.meeting.location if facts.meeting.location else ''en un lieu non renseigné'') | text }}, sous la présidence de {{ (facts.meeting.chair.name if facts.meeting.chair else ''une présidence non renseignée'') | text }}{% if facts.meeting.chairRole %}, {{ {''mayor'': ''maire'', ''deputyMayor'': ''adjoint au maire'', ''councillor'': ''membre du conseil municipal''}[facts.meeting.chairRole] }}{% endif %}.
+Le {{ facts.meeting.startedAt | datetime }}, le conseil municipal s’est réuni {{ (''dans le lieu suivant : '' ~ facts.meeting.location if facts.meeting.location else ''en un lieu non renseigné'') | text }}, sous la présidence de {{ (facts.meeting.chair.name if facts.meeting.chair else ''une présidence non renseignée'') | text }}{% if facts.meeting.chairRole %}, {{ {''mayor'': ''maire'', ''deputyMayor'': ''adjoint au maire'', ''councillor'': ''membre du conseil municipal''}[facts.meeting.chairRole] }}{% endif %}.
 
 {% if facts.opening %}
 {{ {''met'': ''Le quorum a été constaté à l’ouverture.'', ''notMet'': ''Le quorum n’était pas atteint à l’ouverture.'', ''exempt'': ''L’ouverture relève du régime de seconde convocation.''}[facts.opening.quorum.verdict] }}

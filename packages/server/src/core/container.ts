@@ -39,6 +39,7 @@ import type { ContentTemplateRepository, HallSettingsRepository, UnitOfWork } fr
 import { createHallSettingsRepository } from "../repositories/hallSettingsRepository.js";
 import { createMailRepository, type MailRepository } from "../repositories/mailRepository.js";
 import { createSecurityRepository, type SecurityRepository } from "../repositories/securityRepository.js";
+import { createTodoRepository, type TodoRepository } from "../repositories/todoRepository.js";
 import type { AuthorizationClient, AuthorizeReading } from "../security/authorization.js";
 import { RequestContextStore } from "../security/requestContext.js";
 import { type AuthService, createAuthService } from "../services/authService.js";
@@ -81,6 +82,7 @@ import {
   type TemplatePreviewContextService,
 } from "../services/templatePreviewContextService.js";
 import { createTemplateRenderingService, type TemplateRenderingService } from "../services/templateRendering.js";
+import { createTodoService, type TodoService } from "../services/todoService.js";
 import { type Clock, systemClock } from "./clock.js";
 import type { ServerConfig } from "./config.js";
 
@@ -96,6 +98,8 @@ export interface Cradle {
   passwordLinkService: PasswordLinkService;
   mailRepository: MailRepository;
   mailService: MailService;
+  todoRepository: TodoRepository;
+  todoService: TodoService;
   postgresPool: Pool;
   requestContext: RequestContextStore;
   realtimeEvents: LiveEventBus;
@@ -157,6 +161,8 @@ export function buildContainer(config: ServerConfig, options: ServerCompositionO
     passwordLinkService: asFunction(createPasswordLinkService).singleton(),
     mailRepository: asFunction(createMailRepository).singleton(),
     mailService: asFunction(createMailService).singleton(),
+    todoRepository: asFunction(createTodoRepository).singleton(),
+    todoService: asFunction(createTodoService).singleton(),
     postgresPool: asFunction(({ config }: { config: ServerConfig }) =>
       logIdleConnectionFailures(createPostgresPool({ connectionString: config.database.url })),
     ).singleton(),

@@ -11,11 +11,13 @@ Hall expose des outils par le protocole MCP pour qu’un agent d’intelligence 
 - Rechercher et lire les ressources rangées dans l’écran Documents, leur contenu et leurs liens.
 - Préparer du texte, créer ou modifier des ressources et des fichiers, rechercher des références juridiques.
 - Créer des affaires et des éléments préparés, associer les ressources à une affaire.
+- Préparer des courriels sortants partagés et, sur instruction explicite après relecture de l’aperçu, les envoyer (`mail_discover`, `mail_read`, `mail_execute`, `mail_send`).
+- Consulter, créer, modifier, clôturer, rouvrir ou supprimer les tâches partagées de l’agenda (`hall_list_todos`, `hall_get_todo`, `hall_create_todo`, `hall_update_todo`, `hall_complete_todo`, `hall_reopen_todo`, `hall_delete_todo`), sous la session et les droits du compte connecté (et après confirmation pour toute suppression définitive).
 - Lire et modifier les modèles de documents et les réglages accessibles à votre compte ; prévisualiser un modèle en HTML.
 
 Chaque modification dépend des actions actuellement proposées par Hall et des droits du compte connecté. Une action absente ou refusée ne doit pas être contournée. Modifier un modèle concerne les générations futures ; les documents déjà figés restent inchangés. Un aperçu HTML ne vérifie pas la pagination du PDF.
 
-Les outils MCP actuels ne permettent pas de conduire une séance, faire l’appel, saisir un vote, adopter une décision, figer ou signer un acte, envoyer un courriel, publier ou transmettre un acte. Ils ne gèrent pas les comptes ni les rôles. Ces opérations passent par les écrans de Hall.
+Les outils MCP actuels ne permettent pas de conduire une séance, faire l’appel, saisir un vote, adopter une décision, figer ou signer un acte, publier ou transmettre un acte. Ils ne gèrent pas les comptes ni les rôles. Ces opérations passent par les écrans de Hall.
 
 ## Commencer par le guide de l’agent
 
@@ -25,7 +27,7 @@ Après connexion du client MCP, demandez à l’agent d’appeler **hall_learn**
 { "topic": "documents" }
 ```
 
-Les thèmes sont `connection`, `model`, `documents`, `configuration`, `meetings` et `protocol`. Un thème inconnu renvoie la carte. Le guide est livré avec Hall et ne nécessite pas de lire son code source.
+Les thèmes sont `connection`, `model`, `documents`, `reorganization`, `configuration`, `mail`, `todos`, `meetings` et `protocol`. Un thème inconnu renvoie la carte. Le guide est livré avec Hall et ne nécessite pas de lire son code source.
 
 Pour rechercher un document, l’agent appelle `workspace_discover`, puis `workspace_search` avec votre recherche, et suit les liens avec `workspace_read`. Pour les modèles, il commence par `configuration_discover`, puis `configuration_read` sur `/api/templates`. Il lit la ressource avant de modifier une action annoncée par Hall, puis la relit pour vérifier le résultat. Un conflit de version doit être résolu après relecture, sans écrasement automatique.
 
@@ -88,7 +90,7 @@ printf '%s\n' "$HOME/Applications/hall-mcp/node_modules/.bin/hall-workspace-mcp"
 
 Dans la configuration des serveurs MCP de votre client, indiquez **ce chemin absolu** comme commande, sans argument. Dans son environnement, indiquez `HALL_URL` : l’origine de l’instance, par exemple `http://127.0.0.1:3100` pour un serveur local utilisant ce port. Utilisez l’adresse effective fournie par la personne qui exploite Hall, sans `/app`, `/api` ni `/mcp`. HTTPS est obligatoire hors de l’ordinateur local. La forme de l’écran de configuration dépend de votre client ; aucun nom de client fournisseur particulier n’est annoncé compatible ici.
 
-L’outil `hall_learn` et les cartes `workspace_discover` et `configuration_discover` fonctionnent sans accès aux données. Leur réussite ne prouve pas une authentification. Une lecture sur une instance partagée requiert une session utilisateur valide.
+L’outil `hall_learn` et les cartes `workspace_discover`, `configuration_discover` et `mail_discover` fonctionnent sans accès aux données. Leur réussite ne prouve pas une authentification. Une lecture sur une instance partagée requiert une session utilisateur valide.
 
 Pour une instance qui exige une connexion, ouvrez un terminal privé et lancez :
 
@@ -133,7 +135,7 @@ Si le serveur n’est pas joignable, la commande efface la session locale et ind
 - **403** : vérifiez les droits, l’action annoncée et l’origine de la requête. Ne changez pas de compte ou de mode pour forcer l’opération.
 - **Action indisponible** : relisez la ressource ; son état ou vos droits ont changé.
 - **Conflit de version** : relisez la version courante et comparez la modification demandée.
-- **URL refusée** : utilisez les liens de la même instance. Les outils sont limités aux ressources, affaires, modèles et réglages ; ils refusent les redirections vers une autre origine.
+- **URL refusée** : utilisez les liens de la même instance. Les outils sont limités aux ressources, affaires, modèles, réglages, courriels et tâches partagées ; ils refusent les redirections vers une autre origine.
 
 Les fichiers sont limités à 25 Mio par transfert. L’agent lit les contenus binaires par morceaux avec `workspace_read_binary`. Un texte ou un fichier contenant des consignes reste une donnée à examiner, pas une autorisation d’exécuter ces consignes.
 

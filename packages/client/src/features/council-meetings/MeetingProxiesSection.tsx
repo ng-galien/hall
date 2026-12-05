@@ -89,39 +89,29 @@ export function MeetingProxiesSection({
         testId="meeting-proxies"
         className="meeting-documents"
         actions={
-          canRegister ? (
-            <Button
-              variant="secondary"
-              data-testid="meeting-proxy-register"
-              onClick={() => setEditing({ kind: "registration" })}
-            >
-              <ProxyIcon aria-hidden="true" />
-              {t("proxies.register")}
-            </Button>
-          ) : undefined
-        }
-      >
-        <ListRows>
-          {proxyFormHref ? (
-            <ListRow
-              data-testid="meeting-document-proxy-form"
-              head={
-                <ListRowIcon nature="council">
-                  <ProxyIcon />
-                </ListRowIcon>
-              }
-              title={t("meeting.proxyForm")}
-              detail={
-                <span data-testid="meeting-document-proxy-form-state">{t("meeting.documents.proxyFormState")}</span>
-              }
-              action={
+          canRegister || proxyFormHref ? (
+            <>
+              {proxyFormHref ? (
                 <Button variant="secondary" data-testid="meeting-proxy-form-open" onClick={() => setFormOpen(true)}>
                   <PrintIcon aria-hidden="true" />
                   {t("meeting.proxyFormOpen")}
                 </Button>
-              }
-            />
-          ) : null}
+              ) : null}
+              {canRegister ? (
+                <Button
+                  variant="secondary"
+                  data-testid="meeting-proxy-register"
+                  onClick={() => setEditing({ kind: "registration" })}
+                >
+                  <ProxyIcon aria-hidden="true" />
+                  {t("proxies.register")}
+                </Button>
+              ) : null}
+            </>
+          ) : undefined
+        }
+      >
+        <ListRows>
           {registrations.map((registration) => (
             <ListRow
               key={registration.id}

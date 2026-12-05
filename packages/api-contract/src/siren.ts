@@ -16,6 +16,11 @@ export const apiActionNames = [
   "mail-group.create",
   "mail-group.update",
   "mail-group.delete",
+  "todo.create",
+  "todo.update",
+  "todo.complete",
+  "todo.reopen",
+  "todo.delete",
 
   "session.bootstrap",
   "session.login",

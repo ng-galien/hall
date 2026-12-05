@@ -43,6 +43,7 @@ import { createMeetingNoticesRouter } from "./routes/meetingNoticesRoutes.js";
 import { createMinutesRouter } from "./routes/minutesRoutes.js";
 import { createRolesRouter } from "./routes/rolesRoutes.js";
 import { createSettingsRouter } from "./routes/settingsRoutes.js";
+import { createTodoRouter } from "./routes/todoRoutes.js";
 import { apiRootRepresentation, sirenResponses } from "./sirenRepresentation.js";
 
 export const API_JSON_BODY_LIMIT_BYTES = 12 * 1024 * 1024;
@@ -112,11 +113,12 @@ export function createHttpApplication(container: AwilixContainer<Cradle>) {
   app.use("/api/users", createUsersRouter(container.cradle));
   app.use("/api/audit-events", createAuditRouter(container.cradle));
   app.use("/api", requireApplicationReading);
-  app.use(["/api/council-business", "/api/resources"], publishWorkspaceChanges(container.cradle));
+  app.use(["/api/council-business", "/api/resources", "/api/todos"], publishWorkspaceChanges(container.cradle));
   app.use("/api/ballot-previews", createBallotPreviewsRouter(container.cradle));
   app.use("/api/ballots", createBallotsRouter(container.cradle));
   app.use("/api/mail", createMailRouter(container.cradle));
   app.use("/api/mail-recipient-groups", createMailGroupsRouter(container.cradle));
+  app.use("/api/todos", createTodoRouter(container.cradle));
   app.use("/api/contacts", createContactsRouter(container.cradle));
   app.use("/api/council-members", createCouncilMembersRouter(container.cradle));
   app.use("/api/council-terms", createCouncilTermsRouter(container.cradle));

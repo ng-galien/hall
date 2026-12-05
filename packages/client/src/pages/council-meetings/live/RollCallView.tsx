@@ -18,6 +18,7 @@ import {
   UploadIcon,
   WarningIcon,
 } from "../../../components/icons";
+import { ResourceSearchField } from "../../../components/search/ResourceSearchField";
 import { Modal, RequestErrorBanner } from "../../../components/Ui";
 import { MeetingAttendingPersons } from "../../../features/council-meetings/MeetingAttendingPersons";
 import { MeetingEntryBlockers } from "../../../features/council-meetings/MeetingEntryBlockers";
@@ -25,6 +26,12 @@ import { MeetingReconvocationForm } from "../../../features/council-meetings/Mee
 import { type ProxyDocument, uploadProxyDocument } from "../../../features/council-meetings/proxyDocumentUpload";
 import { withRegisteredProxies } from "../../../features/council-meetings/proxyRegistrationRollCall";
 import { quorumFailureAwaitingReconvocation } from "../../../features/council-meetings/reconvocationPolicy";
+import {
+  clearRollCallDraft,
+  loadRollCallDraft,
+  mergeRollCallDraftAttendance,
+  saveRollCallDraft,
+} from "../../../features/council-meetings/rollCallDraft";
 import type { useCouncilMeeting } from "../../../hooks/useCouncilMeeting";
 import { useSubmitting } from "../../../hooks/useSubmitting";
 import { useI18n } from "../../../i18n/I18nProvider";
@@ -58,51 +65,85 @@ export function RollCallView({
   const { t, formatNumber } = useI18n();
   const { submitting, run } = useSubmitting();
   const [proxyDocuments, setProxyDocuments] = useState<ProxyDocument[]>([]);
+  const [knownDocumentNames, setKnownDocumentNames] = useState<ReadonlyMap<string, string>>(new Map());
   const [uploadError, setUploadError] = useState<ApiErrorCode | null>(null);
   const [proxyMemberId, setProxyMemberId] = useState<string | null>(null);
   const conduct = meetingActions.workspace?.conduct;
-  const [proxyExceptions, setProxyExceptions] = useState<ReadonlyMap<string, ProxyLimitException>>(
-    () => new Map((conduct?.proxyExceptions ?? []).map((entry) => [entry.proxyDocumentId, entry.basis])),
+  const activeMemberIds = useMemo(() => new Set(members.map((member) => member.id)), [members]);
+  const savedDraft = useMemo(
+    () => (mode === "opening" ? loadRollCallDraft(aggregate.meeting.id) : null),
+    [mode, aggregate.meeting.id],
   );
+  const [proxyExceptions, setProxyExceptions] = useState<ReadonlyMap<string, ProxyLimitException>>(() => {
+    const map = new Map((conduct?.proxyExceptions ?? []).map((entry) => [entry.proxyDocumentId, entry.basis]));
+    for (const [docId, basis] of savedDraft?.proxyExceptions ?? []) map.set(docId, basis);
+    return map;
+  });
   const persistedExceptions = JSON.stringify(conduct?.proxyExceptions ?? []);
   useEffect(() => {
     const entries: { proxyDocumentId: string; basis: ProxyLimitException }[] = JSON.parse(persistedExceptions);
-    setProxyExceptions(new Map(entries.map((entry) => [entry.proxyDocumentId, entry.basis])));
-  }, [persistedExceptions]);
+    setProxyExceptions((current) => {
+      const next = new Map(mode === "opening" ? current : []);
+      for (const entry of entries) next.set(entry.proxyDocumentId, entry.basis);
+      return next;
+    });
+  }, [persistedExceptions, mode]);
   const proxyException = (documentId: string | null) => (documentId ? (proxyExceptions.get(documentId) ?? null) : null);
   const openingObservation = conduct?.quorumObservations
     .filter((observation) => observation.agendaItemId === null)
     .at(-1);
   const failedObservation = quorumFailureAwaitingReconvocation(conduct);
   const [draftOfficers, setDraftOfficers] = useState({
-    chairMemberId: aggregate.meeting.chairMemberId,
-    secretaryMemberId: aggregate.meeting.secretaryMemberId,
+    chairMemberId: savedDraft?.officers.chairMemberId ?? aggregate.meeting.chairMemberId,
+    secretaryMemberId: savedDraft?.officers.secretaryMemberId ?? aggregate.meeting.secretaryMemberId,
   });
   const meeting = { ...aggregate.meeting, ...draftOfficers };
   const registrations = mode === "opening" ? (conduct?.proxyRegistrations ?? []) : [];
   const startingAttendance = withRegisteredProxies(aggregate.attendance, registrations, aggregate.meeting.id);
-  const [draftAttendance, setDraftAttendance] = useState<Attendance[]>(startingAttendance);
+  const [draftAttendance, setDraftAttendance] = useState<Attendance[]>(() =>
+    mode === "opening"
+      ? mergeRollCallDraftAttendance(startingAttendance, savedDraft, activeMemberIds)
+      : startingAttendance,
+  );
   const startingSnapshot = JSON.stringify(startingAttendance);
   const persistedAttendance = useRef(startingSnapshot);
   useEffect(() => {
     if (startingSnapshot !== persistedAttendance.current) {
       persistedAttendance.current = startingSnapshot;
-      setDraftAttendance(JSON.parse(startingSnapshot));
+      const serverEntries: Attendance[] = JSON.parse(startingSnapshot);
+      setDraftAttendance((current) => {
+        if (mode !== "opening") return serverEntries;
+        const merged = new Map(current.map((entry) => [entry.memberId, entry]));
+        for (const entry of serverEntries) {
+          if (!merged.has(entry.memberId)) merged.set(entry.memberId, entry);
+        }
+        return [...merged.values()];
+      });
     }
-  }, [startingSnapshot]);
+  }, [startingSnapshot, mode]);
+  useEffect(() => {
+    if (mode !== "opening") return;
+    saveRollCallDraft(aggregate.meeting.id, {
+      attendance: draftAttendance,
+      officers: draftOfficers,
+      proxyExceptions: [...proxyExceptions.entries()],
+    });
+  }, [mode, aggregate.meeting.id, draftAttendance, draftOfficers, proxyExceptions]);
   const attendanceByMember = useMemo(
     () => new Map(draftAttendance.map((attendance) => [attendance.memberId, attendance])),
     [draftAttendance],
   );
+  const referencedDocumentIds = useMemo(
+    () =>
+      [...new Set(draftAttendance.flatMap((entry) => (entry.proxyDocumentId ? [entry.proxyDocumentId] : [])))].join(
+        ",",
+      ),
+    [draftAttendance],
+  );
   useEffect(() => {
     let cancelled = false;
-    const ids = [
-      ...new Set(
-        (JSON.parse(startingSnapshot) as Attendance[]).flatMap((entry) =>
-          entry.proxyDocumentId ? [entry.proxyDocumentId] : [],
-        ),
-      ),
-    ];
+    const ids = referencedDocumentIds ? referencedDocumentIds.split(",") : [];
+    if (ids.length === 0) return;
     void Promise.all(ids.map(openDocumentaryResource))
       .then((results) => {
         if (cancelled) return;
@@ -112,6 +153,11 @@ export function RollCallView({
             data.kind === "document" && !current.some((document) => document.id === data.id) ? [data] : [],
           ),
         ]);
+        setKnownDocumentNames((current) => {
+          const next = new Map(current);
+          for (const { data } of results) next.set(data.id, data.name);
+          return next;
+        });
       })
       .catch((error) => {
         if (!cancelled) setUploadError(apiErrorCode(error));
@@ -119,7 +165,7 @@ export function RollCallView({
     return () => {
       cancelled = true;
     };
-  }, [startingSnapshot]);
+  }, [referencedDocumentIds]);
   const openingBlock = meetingOpeningBlock({
     ...aggregate,
     meeting,
@@ -227,7 +273,10 @@ export function RollCallView({
             : { councilMemberId: entry.memberId, status: entry.status },
         ),
       });
-      if (result?.meeting.startedAt) onDone();
+      if (result?.meeting.startedAt) {
+        clearRollCallDraft(aggregate.meeting.id);
+        onDone();
+      }
       return result !== null;
     });
 
@@ -499,13 +548,22 @@ export function RollCallView({
               (attendance) => attendance.proxyHolderMemberId === candidate.id && attendance.memberId !== proxyMember.id,
             ),
           }));
+        const documentsOfOtherMembers = new Set(
+          [...attendanceByMember.values()]
+            .filter((attendance) => attendance.memberId !== proxyMember.id)
+            .map((attendance) => attendance.proxyDocumentId),
+        );
+        const unassignedDocuments = proxyDocuments.filter((document) => !documentsOfOtherMembers.has(document.id));
         return (
           <ProxyModal
             member={proxyMember}
+            onlyUnassignedDocumentId={unassignedDocuments.length === 1 ? (unassignedDocuments[0]?.id ?? null) : null}
             current={attendanceByMember.get(proxyMember.id)}
             currentException={proxyException(attendanceByMember.get(proxyMember.id)?.proxyDocumentId ?? null)}
             holderCandidates={holderCandidates}
             proxyDocuments={proxyDocuments}
+            knownDocumentNames={knownDocumentNames}
+            onDocumentPicked={(id, name) => setKnownDocumentNames((current) => new Map(current).set(id, name))}
             submitting={submitting}
             uploadError={uploadError}
             onDismissError={() => setUploadError(null)}
@@ -527,8 +585,11 @@ function ProxyModal({
   currentException,
   holderCandidates,
   proxyDocuments,
+  knownDocumentNames,
+  onlyUnassignedDocumentId,
   submitting,
   onUploadFile,
+  onDocumentPicked,
   uploadError,
   onDismissError,
   onSubmit,
@@ -539,18 +600,42 @@ function ProxyModal({
   currentException: ProxyLimitException | null;
   holderCandidates: { member: CouncilMemberView; alreadyHolding: boolean }[];
   proxyDocuments: ProxyDocument[];
+  knownDocumentNames: ReadonlyMap<string, string>;
+  onlyUnassignedDocumentId: string | null;
   uploadError: ApiErrorCode | null;
   onDismissError(): void;
   submitting: boolean;
   onUploadFile?: (file: File) => Promise<ProxyDocument | null | undefined>;
+  onDocumentPicked(id: string, name: string): void;
   onSubmit(holderId: string, documentId: string, exception: ProxyLimitException | null): void;
   onClose(): void;
 }) {
   const { t, formatFileSize } = useI18n();
   const [holderId, setHolderId] = useState<string | null>(current?.proxyHolderMemberId ?? null);
-  const [documentId, setDocumentId] = useState<string | null>(current?.proxyDocumentId ?? null);
+  const [documentId, setDocumentId] = useState<string | null>(current?.proxyDocumentId ?? onlyUnassignedDocumentId);
+  const [pickedLabel, setPickedLabel] = useState<string | null>(null);
+  const [dragActive, setDragActive] = useState(false);
   const [exception, setException] = useState<ProxyLimitException | null>(currentException);
   const fileInput = useRef<HTMLInputElement | null>(null);
+  const selectedProxyDocument = documentId
+    ? (proxyDocuments.find((document) => document.id === documentId) ?? null)
+    : null;
+  const selectedDocumentLabel =
+    selectedProxyDocument?.name ??
+    pickedLabel ??
+    (documentId ? knownDocumentNames.get(documentId) : null) ??
+    t("meeting.proxyDocument");
+
+  const handleFile = (file: File | undefined) => {
+    if (!file || !onUploadFile) return;
+    void onUploadFile(file).then((document) => {
+      if (document) {
+        setDocumentId(document.id);
+        setPickedLabel(document.name);
+        onDocumentPicked(document.id, document.name);
+      }
+    });
+  };
 
   return (
     <Modal
@@ -603,56 +688,132 @@ function ProxyModal({
             </h3>
             <HelpHint text={t("live.uploadProxyHint")} testId="live-proxy-document-hint" />
           </div>
-          <div className="picker-grid">
-            {proxyDocuments.map((document) => (
+          {onUploadFile ? (
+            <input
+              data-testid="live-proxy-file"
+              disabled={submitting}
+              ref={fileInput}
+              type="file"
+              aria-label={t("documents.file")}
+              className="visually-hidden-input"
+              onChange={(event) => {
+                handleFile(event.currentTarget.files?.[0]);
+                event.currentTarget.value = "";
+              }}
+            />
+          ) : null}
+          {documentId ? (
+            <div
+              className="picker-card picker-card-active proxy-selected-document"
+              data-testid={`live-proxy-document-${documentId}`}
+              data-selected="true"
+            >
+              <FileIcon aria-hidden="true" />
+              <span className="picker-card-copy">
+                <strong>{selectedDocumentLabel}</strong>
+                {selectedProxyDocument ? <span>{formatFileSize(selectedProxyDocument.binary.byteSize)}</span> : null}
+              </span>
               <Button
-                variant="plain"
-                className={`picker-card${documentId === document.id ? " picker-card-active" : ""}`}
-                aria-pressed={documentId === document.id}
-                data-testid={`live-proxy-document-${document.id}`}
-                onClick={() => setDocumentId(document.id)}
-                key={document.id}
+                type="button"
+                variant="secondary"
+                disabled={submitting}
+                data-testid="live-proxy-document-clear"
+                onClick={() => {
+                  setDocumentId(null);
+                  setPickedLabel(null);
+                }}
               >
-                <FileIcon aria-hidden="true" />
-                <span className="picker-card-copy">
-                  <strong>{document.name}</strong>
-                  <span>{formatFileSize(document.binary.byteSize)}</span>
-                </span>
+                {t("proxies.withdraw")}
               </Button>
-            ))}
-            {onUploadFile ? (
-              <>
-                <Button
-                  variant="plain"
-                  data-testid="live-proxy-upload"
-                  disabled={submitting}
-                  className="picker-card picker-card-upload"
-                  onClick={() => fileInput.current?.click()}
+            </div>
+          ) : (
+            <div className="proxy-document-picker">
+              {onUploadFile ? (
+                <section
+                  className={`proxy-dropzone${dragActive ? " proxy-dropzone-active" : ""}`}
+                  aria-label={t("live.proxyDropzone")}
+                  data-testid="live-proxy-dropzone"
+                  onDragEnter={(event) => {
+                    event.preventDefault();
+                    if (!submitting) setDragActive(true);
+                  }}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    if (!submitting) setDragActive(true);
+                  }}
+                  onDragLeave={(event) => {
+                    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragActive(false);
+                  }}
+                  onDrop={(event) => {
+                    event.preventDefault();
+                    setDragActive(false);
+                    if (!submitting) handleFile(event.dataTransfer.files?.[0]);
+                  }}
                 >
                   <UploadIcon aria-hidden="true" />
-                  <span className="picker-card-copy">
-                    <strong>{t("live.uploadProxy")}</strong>
-                  </span>
-                </Button>
-                <input
-                  data-testid="live-proxy-file"
+                  <span className="proxy-dropzone-copy">{t("live.proxyDropzone")}</span>
+                  <div className="proxy-dropzone-actions">
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      data-testid="live-proxy-upload"
+                      disabled={submitting}
+                      onClick={() => fileInput.current?.click()}
+                    >
+                      <UploadIcon aria-hidden="true" />
+                      {t("live.uploadProxy")}
+                    </Button>
+                    <ResourceSearchField
+                      testId="live-proxy-document-search"
+                      label={t("proxies.chooseDocument")}
+                      scope={{ types: ["document"] }}
+                      disabled={submitting}
+                      onPick={({ id, label }) => {
+                        setDocumentId(id);
+                        setPickedLabel(label);
+                        onDocumentPicked(id, label);
+                      }}
+                    />
+                  </div>
+                </section>
+              ) : (
+                <ResourceSearchField
+                  testId="live-proxy-document-search"
+                  label={t("proxies.chooseDocument")}
+                  scope={{ types: ["document"] }}
                   disabled={submitting}
-                  ref={fileInput}
-                  type="file"
-                  aria-label={t("documents.file")}
-                  className="visually-hidden-input"
-                  onChange={(event) => {
-                    const file = event.currentTarget.files?.[0];
-                    if (file)
-                      void onUploadFile(file).then((document) => {
-                        if (document) setDocumentId(document.id);
-                      });
-                    event.currentTarget.value = "";
+                  onPick={({ id, label }) => {
+                    setDocumentId(id);
+                    setPickedLabel(label);
+                    onDocumentPicked(id, label);
                   }}
                 />
-              </>
-            ) : null}
-          </div>
+              )}
+              {proxyDocuments.length > 0 ? (
+                <div className="picker-grid">
+                  {proxyDocuments.map((document) => (
+                    <Button
+                      variant="plain"
+                      className="picker-card"
+                      aria-pressed="false"
+                      data-testid={`live-proxy-document-${document.id}`}
+                      onClick={() => {
+                        setDocumentId(document.id);
+                        setPickedLabel(document.name);
+                      }}
+                      key={document.id}
+                    >
+                      <FileIcon aria-hidden="true" />
+                      <span className="picker-card-copy">
+                        <strong>{document.name}</strong>
+                        <span>{formatFileSize(document.binary.byteSize)}</span>
+                      </span>
+                    </Button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          )}
         </section>
 
         <fieldset className="grid gap-2" data-testid="live-proxy-exception">

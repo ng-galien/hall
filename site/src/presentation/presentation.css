@@ -197,6 +197,45 @@ html[data-scene="ready"] :is(.p-phone, .p-board, .p-watermark, .p-gutter) {
   color: var(--text-2);
 }
 
+.p-scene-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  color: var(--text-2);
+  font-size: var(--fs-md);
+}
+
+html[data-scene="ready"] .p-scene-status {
+  display: none;
+}
+
+html[data-scene="unavailable"] :is(.p-scenario-cue, .p-track) {
+  display: none;
+}
+
+html:not([data-scene]) .p-scene-status::before {
+  content: "";
+  box-sizing: border-box;
+  flex: 0 0 var(--ic-sm);
+  height: var(--ic-sm);
+  border: 2px solid var(--border);
+  border-top-color: var(--accent-text);
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-scene]) .p-scene-status::before {
+    animation: scene-status-spin 0.9s linear infinite;
+  }
+}
+
+@keyframes scene-status-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 .p-end {
   display: flex;
   flex-direction: column;

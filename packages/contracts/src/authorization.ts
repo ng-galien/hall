@@ -11,6 +11,7 @@ export const authorizationConditions = [
   "ownPersonalWorkspace",
   "appointmentAuthor",
   "minutesSecretary",
+  "todoAuthorOrAssignee",
 ] as const;
 export const authorizationConditionSchema = z.enum(authorizationConditions);
 export const authorizationGrantSchema = z

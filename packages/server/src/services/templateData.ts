@@ -148,19 +148,30 @@ export function minutesTemplateData(
         recusals: minutes.facts.recusals.filter((entry) => entry.agendaItemId === item.id),
         closedSession: minutes.facts.conduct.closedSessions.some((entry) => entry.agendaItemIds.includes(item.id)),
         ballot: ballot
-          ? {
-              mode: ballot.mode,
-              result: ballot.result,
-              completedAt: ballot.completedAt,
-              totals: {
-                approve: total("approve"),
-                reject: total("reject"),
-                abstain: total("abstain"),
-                blank: total("blank"),
-                invalid: total("invalid"),
-                nonParticipation: ballot.nonParticipations.reduce((sum, entry) => sum + entry.count, 0),
-              },
-            }
+          ? (() => {
+              const approve = total("approve");
+              const reject = total("reject");
+              return {
+                mode: ballot.mode,
+                result: ballot.result,
+                completedAt: ballot.completedAt,
+                tieBreakApplied:
+                  ballot.tieBreakApplied ??
+                  (ballot.mode === "public" &&
+                    ballot.completedAt !== null &&
+                    ballot.result !== null &&
+                    approve > 0 &&
+                    approve === reject),
+                totals: {
+                  approve,
+                  reject,
+                  abstain: total("abstain"),
+                  blank: total("blank"),
+                  invalid: total("invalid"),
+                  nonParticipation: ballot.nonParticipations.reduce((sum, entry) => sum + entry.count, 0),
+                },
+              };
+            })()
           : null,
       };
     }),

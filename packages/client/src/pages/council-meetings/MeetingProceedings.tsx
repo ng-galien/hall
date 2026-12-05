@@ -100,6 +100,12 @@ export function BallotOutcome({
               <span>{t("ballot.abstentions")}</span>
               <strong>{formatNumber(ballot.abstentions)}</strong>
             </span>
+            {ballot.method === "secret" ? (
+              <span className="report-ballot-count" data-testid={`report-ballot-blank-${ballot.id}`}>
+                <span>{t("ballot.blank")}</span>
+                <strong>{formatNumber(ballot.blankVotes)}</strong>
+              </span>
+            ) : null}
             <span className="report-ballot-count">
               <span>{t("ballot.notVoting")}</span>
               <strong>{formatNumber(ballot.notVoting)}</strong>
@@ -215,6 +221,7 @@ function ReportBallotLine({ ballot, isMinutes }: { ballot: Ballot; isMinutes: bo
     [t("ballot.votesFor"), ballot.votesFor],
     [t("ballot.votesAgainst"), ballot.votesAgainst],
     [t("ballot.abstentions"), ballot.abstentions],
+    ...(ballot.method === "secret" ? ([[t("ballot.blank"), ballot.blankVotes]] as Array<[string, number]>) : []),
     [t("ballot.notVoting"), ballot.notVoting],
   ];
   return (

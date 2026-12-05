@@ -318,7 +318,10 @@ export function ConductView({
         ? blockers?.reviewBallot
         : blockers?.complete
       : [];
-  const remainingCount = orderedItems.filter((item) => !item.completedAt).length;
+  const unexaminedCount = orderedItems.filter(
+    (item) => item.status === "scheduled" || item.status === "inProgress",
+  ).length;
+  const adjournedCount = orderedItems.filter((item) => item.status === "adjourned").length;
 
   const completeItem = (status: Extract<LiveAgendaItemStatus, "examined">) =>
     run(async () => {
@@ -369,7 +372,7 @@ export function ConductView({
             <>
               <span className="live-eyebrow">{t("meeting.agenda")}</span>
               <span className="conduct-rail-progress">
-                {formatNumber(orderedItems.length - remainingCount)} / {formatNumber(orderedItems.length)}
+                {formatNumber(orderedItems.length - unexaminedCount)} / {formatNumber(orderedItems.length)}
               </span>
             </>
           ) : null}
@@ -603,9 +606,11 @@ export function ConductView({
             {railCollapsed
               ? null
               : closeConfirming
-                ? remainingCount > 0
-                  ? t("live.confirmCloseRemaining", { count: formatNumber(remainingCount) })
-                  : t("live.confirmClose")
+                ? unexaminedCount > 0
+                  ? t("live.confirmCloseRemaining", { count: formatNumber(unexaminedCount) })
+                  : adjournedCount > 0
+                    ? t("live.confirmCloseAdjourned", { count: formatNumber(adjournedCount) })
+                    : t("live.confirmClose")
                 : t("meeting.action.close")}
           </Button>
           <ConductActionBlockers
@@ -926,7 +931,7 @@ export function ConductView({
                 aggregate={aggregate}
                 members={members}
                 pointLabel={selectedPointLabel}
-                decisionTitle={selectedDecision?.title ?? null}
+                decisionTitle={selectedDecision ? selectedTitle : null}
                 recusedMemberNames={ballotParticipants.recusals.map((entry) => entry.memberName)}
                 eligibleAttendanceIds={ballotParticipants.eligibleParticipantAttendanceIds}
                 departedAttendanceIds={ballotParticipants.departedParticipantAttendanceIds}

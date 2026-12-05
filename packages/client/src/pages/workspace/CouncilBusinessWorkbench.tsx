@@ -20,6 +20,7 @@ import { ResourceChangesControl } from "../../features/resources/ResourceChanges
 import { resourceCapabilities } from "../../features/resources/resourceCapabilities";
 import type { ResourceSession } from "../../features/resources/useResourceSession";
 import { useTextWriting } from "../../features/resources/useTextWriting";
+import { ScopedTodosSection } from "../../features/todos/ScopedTodosSection";
 import { ReferenceBusinessContext, useReferenceMentionables } from "../../hooks/useReferenceMentionables";
 import { useSubmitting } from "../../hooks/useSubmitting";
 import { useI18n } from "../../i18n/I18nProvider";
@@ -358,6 +359,12 @@ export function CouncilBusinessWorkbench({
           ) : null}
         </section>
         <CouncilBusinessSubjects businessId={business.id} />
+        <ScopedTodosSection
+          title={t("todos.businessSectionTitle")}
+          testId="business-todos"
+          councilBusinessId={business.id}
+          className="business-content-section"
+        />
         <CollapsibleSection
           className="business-content-section"
           testId="business-category-documents"

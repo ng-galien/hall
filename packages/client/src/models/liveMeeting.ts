@@ -63,6 +63,8 @@ export interface LiveMeetingBallot {
   votesFor: number;
   votesAgainst: number;
   abstentions: number;
+  blankVotes: number;
+  invalidVotes: number;
   notVoting: number;
   votesCast: number;
   /** False while the votes of the ballot are still loading: its counts are not known yet. */
@@ -224,6 +226,8 @@ export function presentLiveMeeting(
       votesFor: preview?.calculation.totals.approve ?? total("approve"),
       votesAgainst: preview?.calculation.totals.reject ?? total("reject"),
       abstentions: preview?.calculation.totals.abstain ?? total("abstain"),
+      blankVotes: preview?.calculation.totals.blank ?? total("blank"),
+      invalidVotes: preview?.calculation.totals.invalid ?? total("invalid"),
       notVoting: preview?.calculation.totals.nonParticipation ?? 0,
       votesCast: preview?.calculation.expressedCount ?? total("approve") + total("reject"),
       countsLoaded: ballotVotes.has(ballot.id),
@@ -263,8 +267,12 @@ export function presentLiveMeeting(
       startsAt: workspace.meeting.scheduledAt ?? new Date(0).toISOString(),
       status: workspace.meeting.phase,
       openedAt: workspace.meeting.startedAt,
-      chairMemberId: workspace.meeting.chairMemberId,
-      secretaryMemberId: workspace.meeting.secretaryMemberId,
+      chairMemberId:
+        workspace.conduct.officerChanges.filter((change) => change.office === "chair").at(-1)?.councilMemberId ??
+        workspace.meeting.chairMemberId,
+      secretaryMemberId:
+        workspace.conduct.officerChanges.filter((change) => change.office === "secretary").at(-1)?.councilMemberId ??
+        workspace.meeting.secretaryMemberId,
       isReconvenedMeeting: workspace.meeting.reconvocationId !== null,
       quorumFailure: null,
     },

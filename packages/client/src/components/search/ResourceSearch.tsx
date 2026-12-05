@@ -211,14 +211,22 @@ export const ResourceSearch = forwardRef<ResourceSearchHandle, ResourceSearchPro
         (!hideResultsWhenEmpty || isSearchBoxActive(effective)) && (
           <>
             <div className="shared-search-toolbar">
-              <Button
-                variant="plain"
-                data-testid={`${testId}-browse-folders`}
-                aria-expanded={browsing}
-                onClick={() => setBrowsing(!browsing)}
-              >
-                {t("search.browseFolders")}
-              </Button>
+              {folderNodes.length > 0 ? (
+                <Button
+                  variant="plain"
+                  data-testid={`${testId}-browse-folders`}
+                  aria-expanded={browsing}
+                  onClick={() => setBrowsing(!browsing)}
+                >
+                  {t("search.browseFolders")}
+                </Button>
+              ) : (
+                <span className="shared-search-toolbar-title">
+                  {scope?.types?.length === 1
+                    ? (search.options.types.find((option) => option.value === scope.types?.[0])?.label ?? null)
+                    : null}
+                </span>
+              )}
               <span data-testid={`${testId}-count`}>{search.total}</span>
             </div>
             {browsing ? (

@@ -31,6 +31,76 @@ test("la page se charge et se lit sur téléphone", async ({ page }, testInfo) =
   await expect(page.getByTestId("step-panel-title")).not.toHaveText("", { timeout: 15_000 });
 });
 
+test.describe("chargement de la scène d’accueil", () => {
+  test.skip(({ viewport }) => viewport?.width !== 390, "Parcours téléphone.");
+
+  // @verifies-requirement HALL-FR-LAY-190
+  test("signale l’attente du terrain, laisse naviguer et retire le témoin au premier rendu", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    let markTerrainRequested: () => void = () => {};
+    let releaseTerrain: () => void = () => {};
+    const terrainRequested = new Promise<void>((resolve) => {
+      markTerrainRequested = resolve;
+    });
+    const terrainReleased = new Promise<void>((resolve) => {
+      releaseTerrain = resolve;
+    });
+    await page.route(/\/terrain\/terrain\.bin\.gz(?:\?|$)/, async (route) => {
+      markTerrainRequested();
+      await terrainReleased;
+      await route.continue();
+    });
+    try {
+      await page.goto("./");
+      await terrainRequested;
+      const status = page.getByTestId("scene-status");
+      await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+      await expect(status).toHaveText("Chargement de la scène 3D…");
+      await expect(status).toBeInViewport();
+      await expect(page.locator("body")).toHaveCSS("opacity", "1");
+      expect(await status.evaluate((node) => getComputedStyle(node, "::before").animationName)).toBe("none");
+      await expect(page.locator(".p-canvas canvas")).toHaveCount(0);
+      await page.getByTestId("nav-fonctionnalites").click();
+      await expect(page).toHaveURL(/#en-savoir-plus$/);
+      await page.getByTestId("nav-parcours").click();
+      await expect(status).toBeInViewport();
+      releaseTerrain();
+
+      await expect(page.locator("html")).toHaveAttribute("data-scene", "ready", { timeout: 30_000 });
+      await expect(status).toBeHidden();
+      await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+    } finally {
+      releaseTerrain();
+    }
+  });
+
+  test("explique le repli après une erreur de chargement du terrain", async ({ page }) => {
+    await page.route(/\/terrain\/terrain\.bin\.gz(?:\?|$)/, (route) => route.fulfill({ status: 503 }));
+    await page.goto("./");
+    await expect(page.getByTestId("scene-status")).toHaveText("Scène 3D indisponible.");
+    await expect(page.getByTestId("scene-status")).toBeInViewport();
+    await expect(page.getByTestId("story-start")).toBeHidden();
+    await expect(page.locator(".p-track")).toBeHidden();
+    await page.getByTestId("nav-fonctionnalites").click();
+    await expect(page).toHaveURL(/#en-savoir-plus$/);
+  });
+
+  test("explique le repli quand WebGL est absent", async ({ page }) => {
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+        if (type.startsWith("webgl")) return null;
+        return (original as (...args: unknown[]) => RenderingContext | null).call(this, type, ...rest);
+      } as typeof HTMLCanvasElement.prototype.getContext;
+    });
+    await page.goto("./");
+    await expect(page.getByTestId("scene-status")).toHaveText("Scène 3D indisponible.");
+    await expect(page.getByTestId("scene-status")).toBeInViewport();
+    await expect(page.getByTestId("story-start")).toBeHidden();
+    await expect(page.locator(".p-canvas canvas")).toHaveCount(0);
+  });
+});
+
 /* Premier écran : le scénario de l'animation, ses cinq étapes et le bouton qui lance le parcours. */
 test("le premier écran présente le scénario et le bouton qui lance le parcours", async ({ page }) => {
   await page.goto("./");

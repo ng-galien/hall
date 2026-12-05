@@ -17,6 +17,7 @@ test("réunion de commission : membres, rendez-vous, invitation", async ({ docsP
   await page.goto("/app/calendar");
   await expect(page.getByTestId("calendar-page")).toBeVisible();
   await page.getByTestId("calendar-new").click();
+  await page.getByTestId("calendar-new-event").click();
   await page.getByTestId("calendar-name").fill("Commission défense et soutien : seconde ligne");
   const allDay = page.getByTestId("event-all-day");
   if (await allDay.isChecked()) await allDay.uncheck();

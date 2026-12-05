@@ -55,6 +55,7 @@ RETURNS JSONB LANGUAGE sql STABLE SET search_path = pg_catalog, hall AS $$
     'ballots', coalesce((SELECT jsonb_agg(jsonb_build_object(
       'id', ballot->>'id', 'agendaItemId', ballot->>'council_agenda_item',
       'mode', ballot->>'mode', 'result', ballot->>'result', 'completedAt', ballot->>'completed_at',
+      'tieBreakApplied', coalesce((SELECT (preview.calculation->>'tieBreakApplied')::boolean FROM hall.ballot_result_preview preview WHERE preview.id = (ballot->>'result_preview')::uuid), false),
       'nonParticipations', coalesce((SELECT jsonb_agg(jsonb_build_object(
         'count',(n->>'count')::integer,'reason',n->>'reason',
         'member',CASE WHEN n->>'mode'='public' THEN (

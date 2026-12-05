@@ -47,8 +47,8 @@ BEGIN
     'decisionNumber',(SELECT count(*)+1 FROM hall.council_decision_facts WHERE facts#>>'{meeting,id}'=meeting.id::text),
     'confirmedAt',NEW.completed_at,
     'meeting',jsonb_build_object('id',meeting.id,'number',meeting.number,'scheduledAt',meeting.scheduled_at,'startedAt',meeting.started_at,
-      'chairRole',(SELECT role FROM hall.council_member WHERE id=meeting.chair_member),
-      'location',meeting.location,'chair',hall.minutes_member_identity(meeting.chair_member),'secretary',hall.minutes_member_identity(meeting.secretary_member)),
+      'chairRole',(SELECT role FROM hall.council_member WHERE id=hall.current_meeting_officer(meeting.id, 'chair')),
+      'location',meeting.location,'chair',hall.minutes_member_identity(hall.current_meeting_officer(meeting.id, 'chair')),'secretary',hall.minutes_member_identity(hall.current_meeting_officer(meeting.id, 'secretary'))),
     'attendance',coalesce((SELECT jsonb_agg(jsonb_build_object('member',hall.minutes_member_identity(a.council_member),
       'status',a.status,'proxyHolder',hall.minutes_member_identity(holder.council_member)) ORDER BY a.id)
       FROM hall.current_meeting_attendance(meeting.id) a LEFT JOIN hall.meeting_attendance holder ON holder.id=a.proxy_holder),'[]'::jsonb),

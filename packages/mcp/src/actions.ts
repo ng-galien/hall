@@ -91,7 +91,16 @@ export const mailActions = {
   ...mailPreparationActions,
   "mail.send": { schema: contract.sendMailSchema, fileRequired: false },
 };
-export const hallActions = { ...workspaceActions, ...configurationActions, ...mailActions };
+export const todoActions = {
+  "todo.create": { schema: contract.createAgendaTodoSchema, fileRequired: false },
+  "todo.update": { schema: contract.updateAgendaTodoSchema, fileRequired: false },
+  "todo.complete": { schema: contract.agendaTodoVersionSchema, fileRequired: false },
+  "todo.reopen": { schema: contract.agendaTodoVersionSchema, fileRequired: false },
+  "todo.delete": { schema: contract.agendaTodoVersionSchema, fileRequired: false },
+} satisfies Partial<Record<contract.ApiActionName, { schema: z.ZodType; fileRequired: boolean }>>;
+export type TodoAction = keyof typeof todoActions;
+export const todoActionSchema = z.enum(Object.keys(todoActions) as [TodoAction, ...TodoAction[]]);
+export const hallActions = { ...workspaceActions, ...configurationActions, ...mailActions, ...todoActions };
 
 export type HallAction = keyof typeof hallActions;
 export function describeAction(name: HallAction) {

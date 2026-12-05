@@ -10,6 +10,7 @@ import { PostgresMail } from "./mail.js";
 import { PostgresMinutes } from "./minutes.js";
 import { createPostgresPool } from "./pool.js";
 import { PostgresResources } from "./resources.js";
+import { PostgresTodo } from "./todo.js";
 import { PostgresTransactionManager } from "./transaction.js";
 
 export class PostgresClient {
@@ -17,6 +18,7 @@ export class PostgresClient {
   readonly transactions: PostgresTransactionManager;
   readonly administration: PostgresAdministration;
   readonly mail: PostgresMail;
+  readonly todo: PostgresTodo;
   readonly authorization: PostgresAuthorization;
   readonly council: PostgresCouncil;
   readonly directory: PostgresDirectory;
@@ -33,6 +35,7 @@ export class PostgresClient {
     this.transactions = new PostgresTransactionManager(pool);
     this.administration = new PostgresAdministration(pool);
     this.mail = new PostgresMail(pool);
+    this.todo = new PostgresTodo(pool);
     this.authorization = new PostgresAuthorization(pool);
     this.council = new PostgresCouncil(pool);
     this.directory = new PostgresDirectory(pool);

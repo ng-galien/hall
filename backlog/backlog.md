@@ -26,6 +26,28 @@ The user decides business rules, data-model changes, product behavior, UI design
 - [x] `[BACK]` Bound every API read with a statement timeout so that a runaway query cannot fill the server disk; `meeting_documents` ran for five minutes and wrote 8.9 GB of temporary files before a manual `pg_cancel_backend`. Done: `HALL_STATEMENT_TIMEOUT_MS` (15 s) and `HALL_DOCUMENT_STATEMENT_TIMEOUT_MS` (2 min), answered as `database_statement_timeout` (`HALL-TR-DST-040`).
 - [x] `[BACK]` Keep a ballot result preview valid while the notes of its agenda item are saved. `hall.ballot_preview_context` included the whole agenda item row, `discussion_summary` included, so a notes save between the preview and its confirmation made it stale (`HV422`, `ballot_preview_stale`), probable cause of the confirmations refused at items 4 and 5 on 2026-11-06. Done: the fingerprint excludes `discussion_summary` and keeps the item, meeting, attendance, conduct evidence and recusals (`HALL-FR-BAL-350`).
 - [ ] `[BACK]` Model evidence of delivery and publication.
+
+Observed on 2026-12-04 during a complete rehearsal of meeting 9 on a local copy of release 1.5.1 loaded with the municipal database of that day (attendance call, opening, public and secret ballots, recusal, closed session, secretary handover, question added during the meeting, closure, minutes, freezing of one deliberation). The rehearsal met no error; majority, quorum after recusal, blank ballot and the president's casting vote on a 4-4 tie were computed correctly. Recorded at the user's request; no item below is decided.
+
+- [ ] `[FULL]` Keep the attendance call entered before the meeting is opened. Attendance, excuses and a proxy entered before "Ouvrir la séance" are not recorded: reloading the page erases all of them.
+- [ ] `[FULL]` Decide whether a proxy can be recorded without its file. A proxy is accepted only with an uploaded file (photo or scan of the written proxy).
+- [x] `[FRONT]` Make the selection of the written proxy visible in the proxy dialog. "Valider le pouvoir" stays disabled until a holder and a document are selected (`RollCallView.tsx`, `disabled={submitting || !holderId || !documentId}`). A document uploaded in the dialog is selected at once; when the dialog is opened again, the document already uploaded is listed but not selected, and nothing says that it must be clicked. Met by the user on 2026-12-04 on the local copy. Done in the source, not released: when exactly one written proxy of the meeting is not attached to another member, the dialog selects it (`onlyUnassignedDocumentId`); with several unattached documents the choice stays manual. Client typecheck and lint pass; the proxy browser tests were not run.
+- [ ] `[FULL]` Choose the written proxy among the documents already in Hall. Asked by the user on 2026-12-04: the proxy dialog only uploads a file from the computer. The attendance already references a document resource (`hall.meeting_attendance.proxy_document` references `hall.document_resource`); not verified: whether a server rule restricts the proxy to the documents uploaded for the meeting. To settle with the user before coding: whether the chosen document is used in place or copied among the proxies of the meeting.
+- [ ] `[FULL]` Decide whether a meeting can be opened before its scheduled time. The opening is refused before that time.
+- [ ] `[FULL]` Decide whether the text of a deliberation proposal can be changed or amended during the meeting before the ballot. During the meeting the text is read-only and only the discussion notes are written; amounts left blank are completed after the meeting in the deliberation editor, before the document is frozen.
+- [ ] `[FULL]` Decide whether an open question can be put to a vote during the meeting. An open question has no ballot stage (scheduled, discussion, completed); an agreement in principle asked under an open question cannot be voted.
+- [ ] `[FULL]` Report arrivals and departures in the minutes and in each deliberation. The minutes list attendance at the opening only: a member who arrived during the meeting stays "Excusé(e)" although she votes, and a departure does not appear. The deliberation extract shows the opening list (8 present) beside "9 votants". Related to the late-arrival item above.
+- [ ] `[FULL]` Name the same meeting secretary everywhere after a handover. After the secretariat is handed over during the meeting, the minutes name the new secretary; the meeting page and the deliberation of an item voted after the handover still name the previous one.
+- [ ] `[BACK]` State the president's casting vote in the minutes. On a tie the ballot confirmation states it; the generated minutes give the counts only.
+- [ ] `[FULL]` Decide whether the minutes carry the text of the deliberations. The generated minutes carry titles and results only.
+- [ ] `[FULL]` Decide the numbering order of deliberations and whether a rejected deliberation takes a number. The number is assigned when the document is frozen, in freezing order and not in agenda order; before freezing every draft shows the same next number; a rejected deliberation is listed with a number.
+- [ ] `[FULL]` Keep preparation content out of the deliberation document. The deliberation PDF reproduces the prepared text as is: preparation notes with checkboxes and the sentence "Il est proposé au conseil municipal de décider". It prints "Date de convocation : Non renseignée" when the summons is not established, and breaks the page after one line of text on page 1.
+- [ ] `[FULL]` Decide what the conducted meeting shows as "Rapport présenté au conseil". It shows the report of the business, which can be unrelated to the item or outdated (2026 budget report for a write-off of unrecoverable debts, a 2021 meeting report for the village safety item, a previous tariff for the water price).
+- [ ] `[FRONT]` Show the item title under "Texte soumis au vote" in the ballot confirmation; it shows the business name.
+- [ ] `[FRONT]` Title the member pickers of recusal and of the meeting officers; they are titled "Explorer les dossiers".
+- [ ] `[FRONT]` Count adjourned items in the agenda progress counter (13/15 at the end of a meeting with two adjourned items) and name them adjourned in the closing confirmation, which says "non examinés".
+- [ ] `[FRONT]` Decide what the screen shows while a secret ballot is counted: the pointing stays nominative on screen. Show blank ballots in the secret-ballot summary of the meeting page.
+- [ ] `[BACK]` Correct generated wording: "réuni à salle du châlet" in the deliberation extract, "pour les points 5." in the minutes.
 - [ ] `[BACK]` Add population and urgency variants only after legal validation.
 
 ## Council businesses and workspace
@@ -55,6 +77,8 @@ The user decides business rules, data-model changes, product behavior, UI design
 - [ ] `[FRONT]` Make image opening visible and accessible in the compact editor.
 - [ ] `[FRONT]` Adjust Markdown editor density and height. @tracks-requirement HALL-FR-DOC-270
 - [ ] `[FULL]` Verify consistent images, tables, line breaks, pagination, headers, and footers across the editor, HTML preview, and PDF.
+- [ ] `[FULL]` Let the user compress PDF documents. Asked by the user on 2026-12-04: « permettre de compresser les pdf ».
+- [ ] `[FRONT]` Length of links. Noted by the user on 2026-12-04: « longueur des liens ». To clarify with the user: which links and where they are too long.
 
 ## Specialized resources
 

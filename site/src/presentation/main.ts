@@ -8,6 +8,7 @@ import { revealText } from "../arrival";
 import "./presentation.css";
 import "../downloads.css";
 import { followInstallSteps, renderHomeDownloads } from "../sections";
+import { supportsWebGL } from "../webgl";
 import { renderFeatures } from "./features";
 import { glyphTint, type PieceKind, photoThumb, svgIcon } from "./icons";
 import { compactStoryQuery } from "./layout";
@@ -740,5 +741,21 @@ if (__HALL_STUDIO__) {
   };
 }
 
-/* La scène 3D se charge après le texte, dans un module à part */
-void import("./scene").then((scene) => scene.start());
+// @implements-requirement HALL-FR-LAY-190
+function showSceneFallback() {
+  const status = document.querySelector(".p-scene-status");
+  if (status) status.textContent = "Scène 3D indisponible.";
+  document.documentElement.dataset.scene = "unavailable";
+  const update = () => {
+    showStep(scrollProgress());
+    markPast();
+  };
+  update();
+  window.addEventListener("scroll", update, { passive: true });
+}
+
+if (supportsWebGL()) {
+  void import("./scene").then((scene) => scene.start()).catch(showSceneFallback);
+} else {
+  showSceneFallback();
+}

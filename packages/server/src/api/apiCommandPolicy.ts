@@ -3,6 +3,7 @@ import type { ApiActionName } from "@hall/api-contract";
 export const auditTargetTypes = [
   "mail-message",
   "mail-recipient-group",
+  "agenda-todo",
   "session",
   "contact",
   "council-member",
@@ -47,6 +48,11 @@ export const apiCommandPolicies = {
   "mail-group.create": { auditTargetType: "mail-recipient-group" },
   "mail-group.update": { auditTargetType: "mail-recipient-group" },
   "mail-group.delete": { auditTargetType: "mail-recipient-group" },
+  "todo.create": { auditTargetType: "agenda-todo" },
+  "todo.update": { auditTargetType: "agenda-todo" },
+  "todo.complete": { auditTargetType: "agenda-todo" },
+  "todo.reopen": { auditTargetType: "agenda-todo" },
+  "todo.delete": { auditTargetType: "agenda-todo" },
 
   "session.bootstrap": { auditTargetType: "user" },
   "session.login": { auditTargetType: "session" },

@@ -408,3 +408,14 @@ GRANT EXECUTE ON FUNCTION hall_api.save_mail_recipient_group(UUID,INTEGER,JSONB)
 GRANT EXECUTE ON FUNCTION hall_api.delete_mail_recipient_group(UUID,INTEGER) TO hall_api_authenticated;
 
 GRANT EXECUTE ON FUNCTION hall_api.read_mail_submission(UUID), hall_api.read_mail_submission_attachment(UUID,UUID) TO hall_api_authenticated;
+
+-- @implements-requirement HALL-FR-CAL-250
+-- @implements-requirement HALL-FR-CAL-270
+GRANT EXECUTE ON FUNCTION hall_api.list_agenda_todos(JSONB),
+  hall_api.open_agenda_todo(UUID),
+  hall_api.create_agenda_todo(JSONB, TEXT),
+  hall_api.update_agenda_todo(UUID, INTEGER, JSONB),
+  hall_api.complete_agenda_todo(UUID, INTEGER, TEXT),
+  hall_api.reopen_agenda_todo(UUID, INTEGER),
+  hall_api.delete_agenda_todo(UUID, INTEGER)
+  TO hall_api_authenticated;

@@ -50,10 +50,11 @@ interface TouchedWorkspace {
   resources: Map<string, ChangedResource>;
   removed: Set<string>;
   businesses: Set<string>;
+  todos: boolean;
 }
 
 function nothingTouched(): TouchedWorkspace {
-  return { saved: new Map(), resources: new Map(), removed: new Set(), businesses: new Set() };
+  return { saved: new Map(), resources: new Map(), removed: new Set(), businesses: new Set(), todos: false };
 }
 
 /** Adds one announced scope to a group; false when the write did not say what it touched. */
@@ -67,6 +68,9 @@ function touch(touched: TouchedWorkspace, change: WorkspaceChange | undefined): 
     },
     removed: ({ resourceId }) => touched.removed.add(resourceId),
     business: ({ councilBusinessId }) => touched.businesses.add(councilBusinessId),
+    todo: () => {
+      touched.todos = true;
+    },
   });
   return true;
 }
@@ -113,7 +117,7 @@ export async function rereadTouched(touched: TouchedWorkspace, selectedBusinessI
     ),
     businesses.rereadBusinesses([...touched.businesses], selectedBusinessId),
   ]);
-  if ([...changed, ...previous].some((resource) => resource.kind === "event")) {
+  if (touched.todos || [...changed, ...previous].some((resource) => resource.kind === "event")) {
     await Promise.all([...screenRereads].map((reread) => reread()));
   }
 }

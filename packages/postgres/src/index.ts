@@ -142,6 +142,7 @@ export {
   type HallSchemaUpgradeStatementKind,
   planHallSchemaUpgrade,
 } from "./schemaUpgrade.js";
+export { PostgresTodo } from "./todo.js";
 export {
   defaultStatementTimeouts,
   documentStatementActions,

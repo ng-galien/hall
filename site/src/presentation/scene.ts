@@ -16,7 +16,6 @@ import {
 import { Player } from "../story/playback";
 import { TimeBase } from "../story/timebase";
 import { ACCENT, ACCENT_STRONG, dark, look, themeNetworks, themeRelief, themeSkirt } from "../theme";
-import { supportsWebGL } from "../webgl";
 import { buildCar, buildCharacter } from "./actors";
 import { type BoardState, createBoard, type Face, type FolderItem, type Point } from "./board";
 import { discCanvas, glyphs, indexCanvas, type PieceKind, sheetCanvas } from "./icons";
@@ -105,15 +104,6 @@ function gutterWords(): HTMLElement[] {
 export async function start() {
   const host = document.querySelector(".p-canvas") as HTMLElement;
   const labels = document.querySelector(".p-labels") as HTMLElement;
-  if (!supportsWebGL()) {
-    const update = () => {
-      showStep(scrollProgress());
-      markPast();
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    return;
-  }
   const ground = await loadGround();
   markCommune(ground, communeCode);
   const light = softwareRenderer();

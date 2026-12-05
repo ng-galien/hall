@@ -68,6 +68,7 @@ export const minutesFactsSchema = z
           mode: z.enum(["public", "secret"]),
           result: z.enum(["approve", "reject"]).nullable(),
           completedAt: time.nullable(),
+          tieBreakApplied: z.boolean().optional(),
           nonParticipations: z.array(
             z
               .object({

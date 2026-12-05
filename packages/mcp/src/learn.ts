@@ -1,3 +1,4 @@
+// @implements-requirement HALL-FR-CAL-290
 // @implements-requirement HALL-FR-WSP-470
 // @implements-requirement HALL-FR-WSP-480
 const topics = {
@@ -76,6 +77,20 @@ const topics = {
       "Transport acceptance is not proof of delivery or of a legal notification. There is no incoming mail, synchronization, scheduling or automatic send.",
     ],
   },
+  todos: {
+    purpose: "Read and manage shared municipal agenda tasks under Hall permissions.",
+    nextCalls: [
+      { tool: "hall_list_todos", arguments: { status: "open" } },
+      { tool: "hall_create_todo", arguments: { title: "Prepare council notice" } },
+    ],
+    guidance: [
+      "Agenda tasks are shared across the municipality (no private personal tasks in v1). Each task has a required title, an optional calendar dueDate (YYYY-MM-DD), an optional assigneeContactId, optional links to a councilBusinessId and/or councilMeetingId, and optional Markdown notes.",
+      "Read tasks with hall_list_todos (filters: status open/completed/overdue, omit status to list all tasks, plus from, to, today in YYYY-MM-DD, businessId, meetingId and assigneeId) and inspect one task with hall_get_todo before mutating it.",
+      "Every mutation (hall_update_todo, hall_complete_todo, hall_reopen_todo, hall_delete_todo) requires the current expectedVersion and rechecks the advertised Siren action on /api/todos/:id. hall_update_todo performs a full replacement: read the task first and preserve unchanged fields (dueDate, assigneeContactId, councilBusinessId, councilMeetingId, notesMarkdown) so omitted fields are not cleared. Never overwrite a 409 conflict automatically; reload first.",
+      "Permissions follow the connected Hall session strictly: reading uses global read, creating uses todo.create, and editing/completing/reopening/deleting uses todo.manage (by default unrestricted for administrator/clerk and scoped by todoAuthorOrAssignee for councillor/contributor). On 403 or missing Siren action, stop and inform the user.",
+      "Deletion (hall_delete_todo) is permanent with no trash or undo. Confirm with the user before deleting a task.",
+    ],
+  },
   meetings: {
     purpose: "Understand the human and tool boundaries for meetings and official records.",
     guidance: [
@@ -87,7 +102,7 @@ const topics = {
   protocol: {
     purpose: "Use the existing API safely and diagnose refusals without inventing a second contract.",
     guidance: [
-      "Use only the configured origin and allowed workspace/configuration/mail links. Redirects and foreign-origin links are rejected. Read/discover tools do not grant permission to mutate.",
+      "Use only the configured origin and allowed workspace/configuration/mail/todos links. Redirects and foreign-origin links are rejected. Read/discover tools do not grant permission to mutate.",
       "Siren actions describe current availability; discover provides exact input schemas. Contextual hidden fields are supplied by the representation. Do not override them or invent an action absent from that representation.",
       "Preserve expectedVersion from the content being edited. On conflict, reload, compare and resolve the requested change; do not silently replace newer content. On 401 reconnect through the approved session mechanism; on 403 inspect permissions and current capabilities.",
       "Files must be canonical base64 and at most 25 MiB. workspace_read_binary returns bounded base64 chunks with nextOffset and etag; compare etag between chunks. Do not place secrets or unnecessary personal data into prompts or logs.",
@@ -119,9 +134,18 @@ export function hallLearn(topic = "overview") {
       ],
       configuration: ["configuration_discover", "configuration_read", "configuration_execute"],
       mail: ["mail_discover", "mail_read", "mail_execute", "mail_send"],
+      todos: [
+        "hall_list_todos",
+        "hall_get_todo",
+        "hall_create_todo",
+        "hall_update_todo",
+        "hall_complete_todo",
+        "hall_reopen_todo",
+        "hall_delete_todo",
+      ],
     },
     limits:
-      "Workspace resources, affairs/prepared subjects, templates, settings and outgoing mail. No meeting-conduct, voting, signature, official-record freeze/publication, account or role-management tools. Local stdio login uses the existing Hall user session; Windows private storage and interoperable HTTP login are not supplied.",
+      "Workspace resources, affairs/prepared subjects, templates, settings, outgoing mail and shared agenda tasks. No meeting-conduct, voting, signature, official-record freeze/publication, account or role-management tools. Local stdio login uses the existing Hall user session; Windows private storage and interoperable HTTP login are not supplied.",
     topics: map,
     nextCall: { tool: "hall_learn", arguments: { topic: "connection" } },
   };

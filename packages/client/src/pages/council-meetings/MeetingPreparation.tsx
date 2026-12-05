@@ -20,6 +20,7 @@ import {
   meetingScheduleInputValue,
   meetingScheduleInstant,
 } from "../../features/council-meetings/meetingPresentation";
+import { ScopedTodosSection } from "../../features/todos/ScopedTodosSection";
 import type { useCouncilMeeting } from "../../hooks/useCouncilMeeting";
 import { useMeetingSettings } from "../../hooks/useMeetingSettings";
 import { useSubmitting } from "../../hooks/useSubmitting";
@@ -343,6 +344,11 @@ export function MeetingPreparation({ meetingActions }: { meetingActions: ReturnT
         </div>
         <MeetingDocumentsSection meetingActions={meetingActions} aggregate={aggregate} />
         <MeetingProxiesSection meetingActions={meetingActions} aggregate={aggregate} />
+        <ScopedTodosSection
+          title={t("todos.meetingSectionTitle")}
+          testId="meeting-todos"
+          councilMeetingId={meeting.id}
+        />
       </div>
     </div>
   );

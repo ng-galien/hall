@@ -41,7 +41,8 @@ start verifies the installed schema and refuses an absent or incompatible schema
 migrate explicitly installs or upgrades the schema without starting HTTP.
 migrate-data runs one named, tracked data migration on the matching schema.
 Names: mail-authorization-defaults, contact-phone-numbers,
-appointment-authorization-defaults, minutes-secretary-authorization-defaults.
+appointment-authorization-defaults, minutes-secretary-authorization-defaults,
+todo-authorization-defaults.
 Stop application writers and verify a backup before migrate on an existing database.
 schema-check only verifies the installed schema fingerprint; it does not migrate.
 backup writes a dated pg_dump archive, its SHA-256 manifest with the Hall version,

@@ -1,6 +1,13 @@
+// @implements-requirement HALL-FR-CAL-290
 // @implements-requirement HALL-FR-EML-080
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { resourceSearchCriteriaSchema } from "@hall/api-contract";
+import {
+  agendaTodoListFilterSchema,
+  agendaTodoVersionSchema,
+  createAgendaTodoSchema,
+  resourceSearchCriteriaSchema,
+  updateAgendaTodoSchema,
+} from "@hall/api-contract";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
@@ -221,6 +228,87 @@ export function createWorkspaceMcp(client: WorkspaceAccess) {
       annotations: { readOnlyHint: true },
     },
     ({ href, offset, length }) => report(() => client.binary(href, offset, length)),
+  );
+  server.registerTool(
+    "hall_list_todos",
+    {
+      description:
+        "List shared municipal agenda tasks under the connected account's Hall permissions. Filter by status (open, completed, overdue; omit status for all tasks), due date range (from/to/today YYYY-MM-DD), businessId, meetingId or assigneeId.",
+      inputSchema: agendaTodoListFilterSchema.shape,
+      annotations: { readOnlyHint: true },
+    },
+    (filters) =>
+      report(() => {
+        const query = new URLSearchParams();
+        for (const [key, value] of Object.entries(filters)) {
+          if (value !== undefined) query.set(key, String(value));
+        }
+        const suffix = query.size > 0 ? `?${query}` : "";
+        return client.read(`/api/todos${suffix}`);
+      }),
+  );
+  server.registerTool(
+    "hall_get_todo",
+    {
+      description:
+        "Read a single shared agenda task by id, including its version, links and currently allowed Siren actions for the connected Hall account.",
+      inputSchema: { id: z.uuid() },
+      annotations: { readOnlyHint: true },
+    },
+    ({ id }) => report(() => client.read(`/api/todos/${id.toLowerCase()}`)),
+  );
+  server.registerTool(
+    "hall_create_todo",
+    {
+      description:
+        "Create a shared municipal agenda task through the advertised todo.create Siren action under the connected account's Hall permissions.",
+      inputSchema: createAgendaTodoSchema.shape,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    (input) => report(() => client.execute("/api/todos", "todo.create", input)),
+  );
+  server.registerTool(
+    "hall_update_todo",
+    {
+      description:
+        "Replace a shared agenda task's editable fields through its advertised todo.update Siren action. Read the task first with hall_get_todo, preserve every unchanged field (omitted optional fields are cleared), and supply the current expectedVersion; version conflicts are refused without overwriting.",
+      inputSchema: { id: z.uuid(), ...updateAgendaTodoSchema.shape },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    ({ id, ...input }) => report(() => client.execute(`/api/todos/${id.toLowerCase()}`, "todo.update", input)),
+  );
+  server.registerTool(
+    "hall_complete_todo",
+    {
+      description:
+        "Mark an open shared agenda task completed through its advertised todo.complete Siren action. Records server completedAt and completedBy and increments version.",
+      inputSchema: { id: z.uuid(), ...agendaTodoVersionSchema.shape },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    ({ id, expectedVersion }) =>
+      report(() => client.execute(`/api/todos/${id.toLowerCase()}`, "todo.complete", { expectedVersion })),
+  );
+  server.registerTool(
+    "hall_reopen_todo",
+    {
+      description:
+        "Reopen a completed shared agenda task through its advertised todo.reopen Siren action. Clears completedAt and completedBy and increments version.",
+      inputSchema: { id: z.uuid(), ...agendaTodoVersionSchema.shape },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    ({ id, expectedVersion }) =>
+      report(() => client.execute(`/api/todos/${id.toLowerCase()}`, "todo.reopen", { expectedVersion })),
+  );
+  server.registerTool(
+    "hall_delete_todo",
+    {
+      description:
+        "Permanently delete a shared agenda task through its advertised todo.delete Siren action. Irreversible: confirm with the user and pass the current expectedVersion.",
+      inputSchema: { id: z.uuid(), ...agendaTodoVersionSchema.shape },
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+    },
+    ({ id, expectedVersion }) =>
+      report(() => client.execute(`/api/todos/${id.toLowerCase()}`, "todo.delete", { expectedVersion })),
   );
   return server;
 }

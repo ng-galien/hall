@@ -33,7 +33,7 @@ export type ListRowProps = Omit<ComponentPropsWithoutRef<"li">, "title" | "child
   ListRowSize & {
     head?: ReactNode;
     /** Makes the head a button of its own beside the open zone, such as the folder icon that unfolds a tree folder. */
-    headButton?: Omit<ComponentPropsWithoutRef<"button">, "children">;
+    headButton?: Omit<ComponentPropsWithoutRef<"button">, "children"> & { "data-testid"?: string };
     /** Short line above the title of a prominent row, such as « Prochaine séance ». */
     overline?: ReactNode;
     title: ReactNode;

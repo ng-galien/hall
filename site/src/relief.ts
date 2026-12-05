@@ -68,6 +68,7 @@ const riverNames: Record<string, [number, number]> = {
 /** Fichier embarqué compressé en gzip ; un serveur qui l'a déjà décompressé le livre tel quel. */
 async function inflate(url: string): Promise<ArrayBuffer> {
   const response = await fetch(url);
+  if (!response.ok) throw new Error(`Terrain request failed: ${response.status} ${url}`);
   const bytes = new Uint8Array(await response.arrayBuffer());
   if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return bytes.buffer;
   const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));

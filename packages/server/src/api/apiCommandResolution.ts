@@ -58,6 +58,13 @@ export function resolveAuditIntent(request: AuditRequest): AuditIntent | null {
     if (method === "PUT" && id && !child) return auditIntent("mail-group.update", id);
     if (method === "POST" && id && child === "delete" && !childId) return auditIntent("mail-group.delete", id);
   }
+  if (root === "todos") {
+    if (method === "POST" && !id) return auditIntent("todo.create");
+    if (method === "PUT" && id && !child) return auditIntent("todo.update", id);
+    if (method === "POST" && id && child === "complete" && !childId) return auditIntent("todo.complete", id);
+    if (method === "POST" && id && child === "reopen" && !childId) return auditIntent("todo.reopen", id);
+    if (method === "POST" && id && child === "delete" && !childId) return auditIntent("todo.delete", id);
+  }
   if (root === "council-meetings") {
     if (method === "POST" && !id) return auditIntent("meeting.provision-initial");
     if (method === "PUT" && id && child === "schedule" && !childId) return auditIntent("meeting.schedule", id);
