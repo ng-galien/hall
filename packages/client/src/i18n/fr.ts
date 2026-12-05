@@ -2063,7 +2063,6 @@ export const fr: Messages = {
   "live.eyebrow": "Séance du conseil municipal",
   "live.exit": "Quitter le mode séance",
   "live.previousMinutes": "Procès-verbal de la séance précédente",
-  "live.openMinutesFull": "Ouvrir en grand",
   "live.backToMeetings": "Retour aux séances",
   "live.quorumCompact": "Quorum : {present} / {required}",
   "live.quorumCompactExempt": "Seconde convocation : {present} présents, sans condition de quorum",

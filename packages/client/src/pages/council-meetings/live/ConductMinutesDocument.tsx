@@ -27,15 +27,20 @@ export function ConductMinutesDocument({ minutesId, documentId }: { minutesId: s
   const href = minutesContentHref(minutesId);
   return (
     <section className="conduct-block conduct-minutes-document" data-testid="live-minutes-document">
-      <div className="conduct-minutes-document-header">
-        <h2>{title}</h2>
-        <Button variant="secondary" data-testid="live-minutes-expand" onClick={() => setExpanded(true)}>
-          <FullscreenIcon aria-hidden="true" />
-          {t("live.openMinutesFull")}
-        </Button>
-      </div>
-      <div className="conduct-minutes-document-frame">
+      <h2>{title}</h2>
+      <div className="document-embed">
         <NativeDocumentFrame url={href} mediaType="application/pdf" title={title} testId="live-minutes-frame" />
+        <Button
+          variant="secondary"
+          size="icon"
+          className="document-embed-expand"
+          data-testid="live-minutes-expand"
+          aria-label={t("common.fullscreen")}
+          title={t("common.fullscreen")}
+          onClick={() => setExpanded(true)}
+        >
+          <FullscreenIcon />
+        </Button>
       </div>
       {expanded ? (
         <DocumentObjectViewer
