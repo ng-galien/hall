@@ -38,6 +38,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       t: (key, values) => interpolateMessage(messages[key], values),
       plural: (count, one, other) => pluralMessage(languageTag, count, messages[one], messages[other]),
       formatDate: (date) => new Intl.DateTimeFormat(languageTag, writtenDate(new Date(date))).format(new Date(date)),
+      formatFullDate: (date) =>
+        new Intl.DateTimeFormat(languageTag, { day: "numeric", month: "long", year: "numeric" }).format(new Date(date)),
       formatDateTime: (date) =>
         new Intl.DateTimeFormat(languageTag, {
           ...writtenDate(new Date(date)),

@@ -13,7 +13,7 @@ import { minutesContentHref, openMinutes } from "../../../services/minutesApi";
 /** Minutes settled at a minutes approval item: their PDF in the item, opened full screen in the shared viewer; without
  * a PDF document, the link to the minutes page. */
 export function ConductMinutesDocument({ minutesId, documentId }: { minutesId: string; documentId: string | null }) {
-  const { t, formatDate } = useI18n();
+  const { t, formatFullDate } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const [minutes, setMinutes] = useState<MinutesSummary | null>(null);
   useEffect(() => {
@@ -40,7 +40,7 @@ export function ConductMinutesDocument({ minutesId, documentId }: { minutesId: s
   }
   const title = minutes
     ? minutes.scheduledAt
-      ? t("live.minutesReference", { number: String(minutes.meetingNumber), date: formatDate(minutes.scheduledAt) })
+      ? t("live.minutesReference", { number: String(minutes.meetingNumber), date: formatFullDate(minutes.scheduledAt) })
       : t("live.minutesReferenceUndated", { number: String(minutes.meetingNumber) })
     : t("live.previousMinutes");
   const href = minutesContentHref(minutesId);

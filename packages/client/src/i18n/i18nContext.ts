@@ -10,6 +10,8 @@ export interface I18nContextValue {
   t(key: TranslationKey, values?: MessageValues): string;
   plural(count: number, one: TranslationKey, other: TranslationKey): string;
   formatDate(value: string | Date): string;
+  /** A date in words with its year, for a reference that must stay exact whatever the current year. */
+  formatFullDate(value: string | Date): string;
   formatDateTime(value: string | Date): string;
   formatTime(value: string | Date): string;
   formatNumber(value: number, options?: Intl.NumberFormatOptions): string;

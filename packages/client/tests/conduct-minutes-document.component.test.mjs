@@ -8,7 +8,7 @@ import { afterEach, test, vi } from "vitest";
 vi.mock("../src/i18n/I18nProvider", () => ({
   useI18n: () => ({
     t: (key, values) => (values ? `${key} ${JSON.stringify(values)}` : key),
-    formatDate: () => "7 novembre 2026",
+    formatFullDate: () => "7 novembre 2026",
   }),
 }));
 vi.mock("../src/services/minutesApi", async (importOriginal) => ({
