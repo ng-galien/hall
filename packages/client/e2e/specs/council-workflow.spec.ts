@@ -1390,6 +1390,28 @@ test("conducts public and secret ballots and leaves an unexamined previous PV un
   const approvalId = approval[0]!.id;
   await page.getByTestId(`live-agenda-item-${approvalId}`).click();
   await expect(page.getByTestId(`live-agenda-item-${approvalId}`)).toHaveAttribute("aria-current", "true");
+  // The minutes settled at the item are read in the item and opened full screen without leaving the conduct.
+  const minutesFrameSrc = `/api/minutes/${minutes.id}/content#navpanes=0&pagemode=none`;
+  await expect(page.getByTestId("live-minutes-document")).toBeVisible();
+  await expect(page.getByTestId("live-minutes-link")).toHaveCount(0);
+  await expect(page.getByTestId("live-minutes-frame")).toHaveAttribute("src", minutesFrameSrc);
+  await page.screenshot({ path: testInfo.outputPath("live-minutes-document.png"), animations: "disabled" });
+  await page.getByTestId("live-minutes-expand").click();
+  await expect(page.getByTestId("document-object-viewer")).toBeVisible();
+  await expect(page.getByTestId("document-object-frame")).toHaveAttribute("src", minutesFrameSrc);
+  await page.screenshot({ path: testInfo.outputPath("live-minutes-full.png"), animations: "disabled" });
+  await page.getByTestId("document-object-viewer-close").click();
+  await expect(page.getByTestId("document-object-viewer")).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(`/app/meetings/${nextId}/live$`));
+  await expect(page.getByTestId(`live-agenda-item-${approvalId}`)).toHaveAttribute("aria-current", "true");
+  await expect(page.getByTestId("live-minutes-frame")).toHaveAttribute("src", minutesFrameSrc);
+  const questionItem = approval[1]!;
+  await page.getByTestId(`live-agenda-item-${questionItem.id}`).click();
+  await expect(page.getByTestId(`live-agenda-item-${questionItem.id}`)).toHaveAttribute("aria-current", "true");
+  await expect(page.getByTestId("live-minutes-document")).toHaveCount(0);
+  await expect(page.getByTestId("live-minutes-link")).toHaveCount(0);
+  await page.getByTestId(`live-agenda-item-${approvalId}`).click();
+  await expect(page.getByTestId(`live-agenda-item-${approvalId}`)).toHaveAttribute("aria-current", "true");
   await expect(page.getByTestId("live-agenda-start")).toBeHidden();
   await expect(page.getByTestId("live-ballot-open")).toBeHidden();
   await expect(page.getByTestId("conduct-blocker-continue-quorumNotMet")).toBeVisible();

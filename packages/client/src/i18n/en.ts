@@ -2024,6 +2024,8 @@ export const en = {
   "ballot.voteChoice": "Choice",
   "live.eyebrow": "Municipal council meeting",
   "live.exit": "Leave meeting mode",
+  "live.previousMinutes": "Minutes of the previous meeting",
+  "live.openMinutesFull": "Open full screen",
   "live.backToMeetings": "Back to meetings",
   "live.quorumCompact": "Quorum: {present} / {required}",
   "live.quorumCompactExempt": "Second convocation: {present} present, no quorum condition",

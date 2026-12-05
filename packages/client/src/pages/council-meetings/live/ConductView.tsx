@@ -1,6 +1,6 @@
 import { matchDiscriminated, matchLiteral } from "@hall/domain";
 import { type PointerEvent as ReactPointerEvent, useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { DisclosureBadge } from "@/components/ui/disclosure-badge";
 import { Field } from "@/components/ui/field";
@@ -69,6 +69,7 @@ import type {
 import { usePhoneLayout } from "../../../shell/usePhoneLayout";
 import { agendaItemDecisionId, pendingBallotDecisions } from "../ballotDecisionPolicy";
 import { councilMemberName } from "../ballotParticipants";
+import { ConductMinutesDocument } from "./ConductMinutesDocument";
 import { useConductAgendaSelection } from "./useConductAgendaSelection";
 import { VotePanel } from "./VotePanel";
 
@@ -829,13 +830,12 @@ export function ConductView({
         </header>
         <div className="conduct-stage-scroll" data-testid="live-item-scroll">
           <div className="conduct-stage-body">
-            {selectedItem.business.kind === "minutesApproval" ? (
-              <Button asChild variant="plain" className="conduct-document-chip conduct-minutes-link">
-                <Link to={`/minutes/${selectedItem.business.minutesId}`} data-testid="live-minutes-link">
-                  <FileIcon aria-hidden="true" />
-                  {t("minutes.open")}
-                </Link>
-              </Button>
+            {selectedItem.business.kind === "minutesApproval" && selectedItem.business.minutesId ? (
+              <ConductMinutesDocument
+                key={selectedItem.id}
+                minutesId={selectedItem.business.minutesId}
+                documentId={selectedItem.business.minutesDocumentId ?? null}
+              />
             ) : null}
             {selectedItem.business.report ? (
               <details className="conduct-block" open={!voteOpen} key={`report-${selectedItem.id}-${voteOpen}`}>

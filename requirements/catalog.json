@@ -11056,13 +11056,20 @@
         "state": "accepted",
         "since": "2026-11-06"
       },
-      "statement": "Pendant la conduite de séance, le point sélectionné affiche le texte de son sujet, avec les pièces qu’il cite, qu’il s’agisse d’un projet de délibération ou d’une question ouverte.",
+      "statement": "Pendant la conduite de séance, le point sélectionné affiche le texte de son sujet, avec les pièces qu’il cite, qu’il s’agisse d’un projet de délibération, d’une question ouverte ou du procès-verbal à arrêter.",
       "acceptanceCriteria": [
         "Pour un point dont le sujet est un projet de délibération, l’écran de conduite affiche le texte du projet dans un bloc repliable « Projet de délibération » ; un texte vide affiche le message de texte incomplet.",
         "Pour un point dont le sujet est une question ouverte, préparée dans l’espace de travail ou ajoutée pendant la séance, l’écran de conduite affiche le texte de la question au même emplacement, dans le même bloc repliable, avec le même rendu Markdown, sous le titre « Question ouverte » ; une question au texte vide n’affiche pas ce bloc.",
-        "Une pièce citée dans le texte d’un projet ou d’une question s’ouvre depuis ce texte dans la visionneuse partagée."
+        "Une pièce citée dans le texte d’un projet ou d’une question s’ouvre depuis ce texte dans la visionneuse partagée.",
+        "Pour le point d’arrêt du procès-verbal, l’écran de conduite affiche le document PDF du procès-verbal de la séance précédente dans le point, à chaque étape du point, discussion et vote compris, et l’ouvre en grand dans la visionneuse partagée ; sa fermeture revient au point. Quand le procès-verbal n’a pas de document PDF, le point mène à la page du procès-verbal."
       ],
       "clauses": [
+        {
+          "key": "minutes-document-in-conduct",
+          "origin": "product",
+          "statement": "Mots du propriétaire : « il faudrait qu'il y ait le minute en PDF affiché, plutôt que le lien vers » ; « il faut typiquement que le PDF il soit affiché dans la zone, la minute, et puis que on puisse l'ouvrir en grand. »",
+          "sourceIds": []
+        },
         {
           "key": "subject-text-in-conduct",
           "origin": "product",
