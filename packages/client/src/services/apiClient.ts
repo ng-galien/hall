@@ -132,7 +132,11 @@ export type ApiErrorCode =
   | "council_business_not_found"
   | "todo_changed"
   | "todo_not_found"
-  | "todo_state_conflict";
+  | "todo_state_conflict"
+  | "mail_draft_changed"
+  | "mail_review_changed"
+  | "mail_submission_blocks_changes"
+  | "mail_attachments_too_large";
 
 export class ApiError extends Error {
   constructor(
@@ -284,6 +288,10 @@ const apiErrorCodes = new Set<ApiErrorCode>([
   "todo_changed",
   "todo_not_found",
   "todo_state_conflict",
+  "mail_draft_changed",
+  "mail_review_changed",
+  "mail_submission_blocks_changes",
+  "mail_attachments_too_large",
 ]);
 
 export function apiErrorCode(error: unknown): ApiErrorCode {

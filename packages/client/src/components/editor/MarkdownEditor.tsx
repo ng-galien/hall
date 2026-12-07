@@ -1024,6 +1024,11 @@ export function MarkdownEditor({
   const spreadsheetDrop = useSpreadsheetDropChoice();
   const spreadsheetChoice = useRef<ChooseSpreadsheetDrop | undefined>(spreadsheetDrop.choose);
   const imageStatusChange = useRef(setImageStatus);
+  const inlineActive = variant !== "enriched";
+  const inlineActiveRef = useRef(inlineActive);
+  inlineActiveRef.current = inlineActive;
+  const readOnlyRef = useRef(readOnly);
+  readOnlyRef.current = readOnly;
   const inlineDropZone = useImageDropZone(!readOnly);
   const latest = useRef(markdown);
   const compactEditor = useRef<HTMLDivElement>(null);
@@ -1066,6 +1071,7 @@ export function MarkdownEditor({
       ...imageTransferHandlers(imageUpload, imageStatusChange, documentUpload, spreadsheetChoice),
     },
     onUpdate: ({ editor }) => {
+      if (!inlineActiveRef.current || readOnlyRef.current || !editor.isEditable) return;
       latest.current = editor.getMarkdown();
       callbacks.current.onChange(latest.current);
     },
@@ -1073,7 +1079,8 @@ export function MarkdownEditor({
   });
 
   useEffect(() => {
-    if (!inline || markdown === latest.current) return;
+    if (!inline || !inlineActive) return;
+    if (markdown === latest.current && inline.getMarkdown() === markdown) return;
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
@@ -1085,10 +1092,10 @@ export function MarkdownEditor({
     return () => {
       cancelled = true;
     };
-  }, [inline, markdown]);
+  }, [inline, inlineActive, markdown]);
 
   useEffect(() => {
-    inline?.setEditable(!readOnly);
+    inline?.setEditable(!readOnly, false);
   }, [inline, readOnly]);
 
   inlineEditor.current = inline;
@@ -1108,12 +1115,14 @@ export function MarkdownEditor({
     return keepCaretBelowWritingTools(inline.view, tools);
   }, [phoneTools, inline]);
 
-  if (variant === "enriched" && !readOnly) {
+  if (variant === "enriched") {
     return (
       <EnrichedEditor
         autoFocus={autoFocus}
         testId={testId}
         initial={latest.current}
+        markdown={markdown}
+        readOnly={readOnly}
         placeholder={placeholder}
         members={members}
         context={context}
@@ -1194,7 +1203,7 @@ export function MarkdownEditor({
         open={enriched}
         onOpenChange={(open) => {
           setEnriched(open);
-          if (!open) inline?.commands.setContent(latest.current, { contentType: "markdown" });
+          if (!open) inline?.commands.setContent(latest.current, { contentType: "markdown", emitUpdate: false });
         }}
       >
         <DialogContent
@@ -1209,6 +1218,8 @@ export function MarkdownEditor({
             <EnrichedEditor
               testId={testId}
               initial={latest.current}
+              markdown={markdown}
+              readOnly={readOnly}
               placeholder={placeholder}
               members={members}
               context={context}
@@ -1234,6 +1245,8 @@ function EnrichedEditor({
   autoFocus = true,
   testId,
   initial,
+  markdown,
+  readOnly = false,
   placeholder,
   members,
   context,
@@ -1248,6 +1261,8 @@ function EnrichedEditor({
   autoFocus?: boolean;
   testId?: string;
   initial: string;
+  markdown?: string;
+  readOnly?: boolean;
   placeholder?: string;
   members: RefObject<Mentionable[]>;
   context: RefObject<string | undefined>;
@@ -1263,6 +1278,9 @@ function EnrichedEditor({
   const canvas = useRef<HTMLDivElement>(null);
   const callbacks = useRef({ onBlur, onChange });
   callbacks.current = { onBlur, onChange };
+  const latest = useRef(markdown ?? initial);
+  const readOnlyRef = useRef(readOnly);
+  readOnlyRef.current = readOnly;
   const groupLabels = useMentionGroupLabels();
   const facetLabels = useMentionFacetLabels();
   const [fullSearch, setFullSearch] = useState<FullSearchRequest | null>(null);
@@ -1276,7 +1294,7 @@ function EnrichedEditor({
   const spreadsheetChoice = useRef<ChooseSpreadsheetDrop | undefined>(spreadsheetDrop.choose);
   const imageStatusChange = useRef(onImageStatus);
   imageStatusChange.current = onImageStatus;
-  const dropZone = useImageDropZone(true);
+  const dropZone = useImageDropZone(!readOnly);
 
   const editor = useEditor({
     extensions: editorExtensions({
@@ -1290,9 +1308,10 @@ function EnrichedEditor({
       mentionOpenFull: (mentionEditor, query, range, selected) =>
         setFullSearch(insertMentionedResource(mentionEditor, { query, range, selected })),
     }),
-    content: initial,
+    content: markdown ?? initial,
     contentType: "markdown",
-    autofocus: autoFocus,
+    editable: !readOnly,
+    autofocus: !readOnly && autoFocus,
     editorProps: {
       attributes: {
         "data-testid": "editor-writing-area",
@@ -1301,18 +1320,48 @@ function EnrichedEditor({
       },
       ...imageTransferHandlers(imageUpload, imageStatusChange, documentUpload, spreadsheetChoice),
     },
-    onUpdate: ({ editor: current }) => callbacks.current.onChange(current.getMarkdown()),
+    onUpdate: ({ editor: current }) => {
+      if (readOnlyRef.current || !current.isEditable) return;
+      const next = current.getMarkdown();
+      latest.current = next;
+      callbacks.current.onChange(next);
+    },
     onBlur: () => callbacks.current.onBlur?.(),
   });
+
+  useEffect(() => {
+    if (!editor || markdown === undefined) return;
+    if (markdown === latest.current && editor.getMarkdown() === markdown) return;
+    let cancelled = false;
+    queueMicrotask(() => {
+      if (cancelled) return;
+      latest.current = markdown;
+      if (editor.getMarkdown() !== markdown) {
+        editor.commands.setContent(markdown, { contentType: "markdown", emitUpdate: false });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [editor, markdown]);
+
+  useEffect(() => {
+    editor?.setEditable(!readOnly, false);
+  }, [editor, readOnly]);
 
   const state = useToolbarState(editor);
   const narrow = useNarrowLayout();
   const phone = usePhoneLayout();
   enrichedEditor.current = editor;
-  usePhoneKeyboard(editor, phone);
-  const images = useImageFiles({ editor, upload: uploadImage, uploadPhoto: onUploadPhoto, onStatus: onImageStatus });
+  usePhoneKeyboard(editor, phone && !readOnly);
+  const images = useImageFiles({
+    editor: editor && !readOnly ? editor : null,
+    upload: uploadImage,
+    uploadPhoto: onUploadPhoto,
+    onStatus: onImageStatus,
+  });
   const frame = useRef<HTMLDivElement>(null);
-  const phoneTools = Boolean(phone && editor && state);
+  const phoneTools = Boolean(phone && !readOnly && editor && state);
   useEffect(() => {
     const tools = frame.current?.querySelector<HTMLElement>(".markdown-phone-toolbar");
     if (!phoneTools || !editor || !tools) return;
@@ -1326,7 +1375,7 @@ function EnrichedEditor({
       data-testid={testId ?? "markdown-editor-enriched"}
     >
       {images.inputs}
-      {phone && editor && state ? (
+      {phoneTools && editor && state ? (
         <PhoneWritingBar
           editor={editor}
           state={state}
@@ -1336,7 +1385,15 @@ function EnrichedEditor({
           onReference={() => setFullSearch({ query: "" })}
         />
       ) : null}
-      <div role="toolbar" aria-label={t("editor.enrich")} data-layout-flow hidden={phone}>
+      <div
+        role="toolbar"
+        aria-label={t("editor.enrich")}
+        aria-disabled={readOnly || undefined}
+        inert={readOnly}
+        data-layout-flow
+        data-readonly={readOnly ? "true" : undefined}
+        hidden={phone}
+      >
         {editor && state && !phone ? (
           <>
             <ToolbarButton

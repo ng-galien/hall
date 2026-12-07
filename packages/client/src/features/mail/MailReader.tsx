@@ -1,6 +1,5 @@
 import { findSirenAction, type MailMessage, type MailPreview, type SirenEntity } from "@hall/api-contract";
 import { useState } from "react";
-import { HelpHint } from "../../components/HelpHint";
 import { MarkdownView } from "../../components/MarkdownView";
 import { Modal, RequestErrorBanner } from "../../components/Ui";
 import { Button } from "../../components/ui/button";
@@ -14,9 +13,9 @@ import { ScreenTitle } from "../../shell/headerTrail";
 import { usePhoneLayout } from "../../shell/usePhoneLayout";
 import { MailAttachments } from "./MailAttachments";
 import { MailReview } from "./MailReview";
+import { MailSubmissionAlert, MailSubmissions } from "./MailSubmissions";
 import { MessageCommands } from "./MessageCommands";
 import type { RecipientGroup } from "./mailFolders";
-import { mailStatus } from "./mailStatus";
 import { RecipientLine } from "./RecipientLine";
 
 /**
@@ -39,11 +38,13 @@ export function MailReader({
   onAdopt(result: SirenApiResult<MailMessage>): void;
   onCopied(result: SirenApiResult<MailMessage>): void;
 }) {
-  const { t, formatDateTime } = useI18n();
+  const { t } = useI18n();
   const phone = usePhoneLayout();
   const message = opened.data;
   const representation = opened.representation;
   const [busy, setBusy] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const [loadingSubmissionId, setLoadingSubmissionId] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [review, setReview] = useState<SirenApiResult<MailPreview> | null>(null);
   const [verification, setVerification] = useState<SirenEntity | null>(null);
@@ -67,6 +68,7 @@ export function MailReader({
   const toVerify = message.submissions
     .map((submission) => submissionEntity(submission.id))
     .find((entity) => entity && findSirenAction(entity, "mail.verify-submission"));
+  const latestSubmission = message.submissions[0] ?? null;
   return (
     <section className="mail-reader" data-testid="mail-reader">
       <MessageCommands>
@@ -85,22 +87,29 @@ export function MailReader({
           <Button
             variant="secondary"
             disabled={busy}
+            pending={copying}
             data-testid="mail-copy"
-            onClick={() =>
+            onClick={() => {
+              setCopying(true);
               void operation(async () => {
-                onCopied(
-                  await submitSirenAction<MailMessage>(representation, "mail.copy", {
-                    expectedRevision: message.revision,
-                  }),
-                );
-              })
-            }
+                try {
+                  onCopied(
+                    await submitSirenAction<MailMessage>(representation, "mail.copy", {
+                      expectedRevision: message.revision,
+                    }),
+                  );
+                } finally {
+                  setCopying(false);
+                }
+              });
+            }}
           >
             {t("mail.copy")}
           </Button>
         ) : null}
       </MessageCommands>
-      <RequestErrorBanner error={error ? apiErrorCode(error) : null} />
+      <RequestErrorBanner error={error ? apiErrorCode(error) : null} onDismiss={() => setError(null)} />
+      {latestSubmission ? <MailSubmissionAlert submission={latestSubmission} testId="mail-latest-failure" /> : null}
       {phone ? (
         <ScreenTitle>{message.subject || t("mail.noSubject")}</ScreenTitle>
       ) : (
@@ -126,49 +135,20 @@ export function MailReader({
       <div className="mail-composer-foot">
         <MailAttachments message={message} />
       </div>
-      <section className="mail-sendings" aria-label={t("mail.sendings")}>
-        <h3 className="mail-sendings-title">{t("mail.sendings")}</h3>
-        {message.submissions.map((submission) => {
-          const status = mailStatus(t, { ...message, submissions: [submission] });
-          return (
-            <div key={submission.id} className="mail-sending" data-testid={`mail-submission-${submission.id}`}>
-              <p className="mail-sending-line">
-                <span className="record-state" data-tone={status.tone}>
-                  {status.label}
-                </span>
-                {submission.errorCode && !submission.verification && submission.status === "unknown" ? (
-                  <HelpHint text={t("mail.unknownHelp")} />
-                ) : null}
-                <span>{formatDateTime(submission.startedAt)}</span>
-                <Button
-                  variant="plain"
-                  data-testid={`mail-submission-preview-${submission.id}`}
-                  onClick={() =>
-                    void operation(async () =>
-                      setReview(
-                        await apiSirenRequest<MailPreview>(`/mail/${message.id}/submissions/${submission.id}/preview`),
-                      ),
-                    )
-                  }
-                >
-                  {t("mail.preview")}
-                </Button>
-              </p>
-              {submission.errorCode && !submission.verification && submission.status !== "unknown" ? (
-                <p className="mail-sending-help" data-tone="danger">
-                  {t("mail.failedHelp")}
-                </p>
-              ) : null}
-              {submission.verification ? (
-                <p className="mail-sending-help">
-                  {t(submission.verification.outcome === "sent" ? "mail.verifiedSent" : "mail.verifiedNotSent")} ·{" "}
-                  {submission.verification.notes}
-                </p>
-              ) : null}
-            </div>
-          );
-        })}
-      </section>
+      <MailSubmissions
+        message={message}
+        loadingSubmissionId={loadingSubmissionId}
+        onPreview={(submissionId) => {
+          setLoadingSubmissionId(submissionId);
+          void operation(async () => {
+            try {
+              setReview(await apiSirenRequest<MailPreview>(`/mail/${message.id}/submissions/${submissionId}/preview`));
+            } finally {
+              setLoadingSubmissionId(null);
+            }
+          });
+        }}
+      />
       {review ? <MailReview review={review} onClose={() => setReview(null)} /> : null}
       {verification ? (
         <Modal

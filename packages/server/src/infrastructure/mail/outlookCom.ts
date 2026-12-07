@@ -95,10 +95,14 @@ export async function submitThroughOutlook(
     submissionStarted = true;
     message.Send();
     return { status: "accepted", adapter: "outlook" };
-  } catch {
-    return submissionStarted
-      ? { status: "unknown", code: "outlook_submission_uncertain" }
-      : { status: "failed", code: "outlook_preparation_failed" };
+  } catch (error) {
+    const stage = submissionStarted ? "send" : "prepare";
+    const detail = error instanceof Error ? error.message : String(error);
+    console.error(`[mail:outlook] ${stage} failed: ${detail}`);
+    if (submissionStarted) return { status: "unknown", code: "outlook_submission_uncertain" };
+    if (detail.includes("outlook_interactive_session_required"))
+      return { status: "failed", code: "outlook_interactive_session_unavailable" };
+    return { status: "failed", code: "outlook_preparation_failed" };
   } finally {
     try {
       binding.release(...references.reverse());

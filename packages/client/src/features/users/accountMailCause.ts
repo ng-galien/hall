@@ -14,6 +14,8 @@ const causeKeys: Readonly<Partial<Record<string, TranslationKey>>> = {
   outlook_recipients_unresolved: "users.accountMailCause.outlookRecipientUnresolved",
   outlook_request_expired: "users.accountMailCause.outlookRequestExpired",
   outlook_preparation_failed: "users.accountMailCause.outlookPreparationFailed",
+  outlook_interactive_session_unavailable: "users.accountMailCause.outlookInteractiveSessionUnavailable",
+  outlook_session_unavailable: "users.accountMailCause.outlookSessionUnavailable",
   outlook_submission_uncertain: "users.accountMailCause.outlookSubmissionUncertain",
   outlook_worker_interrupted: "users.accountMailCause.outlookInterrupted",
 };

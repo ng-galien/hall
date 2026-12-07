@@ -17,6 +17,8 @@ const recordedCauses = [
   "outlook_recipients_unresolved",
   "outlook_request_expired",
   "outlook_preparation_failed",
+  "outlook_interactive_session_unavailable",
+  "outlook_session_unavailable",
   "outlook_submission_uncertain",
   "outlook_worker_interrupted",
 ];

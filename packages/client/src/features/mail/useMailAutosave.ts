@@ -38,6 +38,7 @@ export function useMailAutosave(initial: SirenApiResult<MailMessage>, onSaved: (
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const onSavedRef = useRef(onSaved);
   onSavedRef.current = onSaved;
+  const initialRef = useRef(initial);
 
   const adopt = useCallback((result: SirenApiResult<MailMessage>) => {
     storedRef.current = result;
@@ -54,8 +55,20 @@ export function useMailAutosave(initial: SirenApiResult<MailMessage>, onSaved: (
     setStatus(differs(next, result.data) ? "dirty" : "saved");
   }, []);
 
+  useEffect(() => {
+    if (initial === initialRef.current) return;
+    initialRef.current = initial;
+    if (
+      initial.data.id === storedRef.current.data.id &&
+      (initial.data.revision > storedRef.current.data.revision ||
+        initial.data.submissions.length !== storedRef.current.data.submissions.length)
+    ) {
+      adopt(initial);
+    }
+  }, [initial, adopt]);
+
   const save = useCallback(async (): Promise<SirenApiResult<MailMessage> | null> => {
-    if (pending.current) await pending.current;
+    while (pending.current) await pending.current;
     const current = storedRef.current;
     const snapshot = draftRef.current;
     if (!current.representation) return null;
@@ -91,7 +104,8 @@ export function useMailAutosave(initial: SirenApiResult<MailMessage>, onSaved: (
   }, [save]);
 
   const setDraft = useCallback(
-    (next: MailMessage) => {
+    (update: MailMessage | ((current: MailMessage) => MailMessage)) => {
+      const next = typeof update === "function" ? update(draftRef.current) : update;
       draftRef.current = next;
       setDraftState(next);
       if (!differs(next, storedRef.current.data)) return;
@@ -104,6 +118,8 @@ export function useMailAutosave(initial: SirenApiResult<MailMessage>, onSaved: (
     },
     [save],
   );
+
+  const clearError = useCallback(() => setError(null), []);
 
   useEffect(() => {
     const saveOnLeave = () => {
@@ -130,5 +146,5 @@ export function useMailAutosave(initial: SirenApiResult<MailMessage>, onSaved: (
     };
   }, [save]);
 
-  return { stored, draft, setDraft, status, error, flush, adopt };
+  return { stored, draft, setDraft, status, error, clearError, flush, adopt };
 }

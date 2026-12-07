@@ -302,6 +302,10 @@ export const errorTranslationKeys: Record<ApiErrorCode, TranslationKey> = {
   todo_changed: "error.todo_changed",
   todo_not_found: "error.todo_not_found",
   todo_state_conflict: "error.todo_state_conflict",
+  mail_draft_changed: "error.mail_draft_changed",
+  mail_review_changed: "error.mail_review_changed",
+  mail_submission_blocks_changes: "error.mail_submission_blocks_changes",
+  mail_attachments_too_large: "error.mail_attachments_too_large",
   too_many_login_attempts: "error.too_many_login_attempts",
 };
 

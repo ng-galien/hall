@@ -14,12 +14,13 @@ import {
 import { Field } from "../../components/ui/field";
 import { Input } from "../../components/ui/input";
 import { useI18n } from "../../i18n/I18nProvider";
-import { apiErrorCode, type SirenApiResult, submitSirenAction } from "../../services/apiClient";
+import { apiErrorCode, apiSirenRequest, type SirenApiResult, submitSirenAction } from "../../services/apiClient";
 import { type MailRecipientSelections, previewMail } from "../../services/mailApi";
 import { ScreenTitle } from "../../shell/headerTrail";
 import { usePhoneLayout } from "../../shell/usePhoneLayout";
 import { MailAttachments } from "./MailAttachments";
 import { MailReview } from "./MailReview";
+import { MailSubmissionAlert, MailSubmissions } from "./MailSubmissions";
 import { MessageCommands } from "./MessageCommands";
 import type { RecipientGroup } from "./mailFolders";
 import { RecipientLine } from "./RecipientLine";
@@ -54,34 +55,54 @@ export function MailEditor({
 }) {
   const { t } = useI18n();
   const phone = usePhoneLayout();
-  const { stored, draft, setDraft, status, error: saveError, flush, adopt } = useMailAutosave(initial, onChanged);
+  const {
+    stored,
+    draft,
+    setDraft,
+    status,
+    error: saveError,
+    clearError,
+    flush,
+    adopt,
+  } = useMailAutosave(initial, onChanged);
   const representation = stored.representation;
   const uploadInput = useRef<HTMLInputElement>(null);
   const [copies, setCopies] = useState(() => ({
     cc: initial.data.recipients.some((entry) => entry.kind === "cc"),
     bcc: initial.data.recipients.some((entry) => entry.kind === "bcc"),
   }));
-  const [busy, setBusy] = useState(false);
+  const [pendingAction, setPendingAction] = useState<
+    "send" | "upload" | "attach" | "remove" | "delete" | "preview" | null
+  >(null);
+  const [loadingSubmissionId, setLoadingSubmissionId] = useState<string | null>(null);
+  const busy = pendingAction !== null;
   const [error, setError] = useState<unknown>(null);
   const [documentPicker, setDocumentPicker] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [review, setReview] = useState<SirenApiResult<MailPreview> | null>(null);
-  const operation = async (callback: () => Promise<void>) => {
-    setBusy(true);
+  const operation = async (
+    kind: "send" | "upload" | "attach" | "remove" | "delete" | "preview",
+    callback: () => Promise<void>,
+  ) => {
+    setPendingAction(kind);
     setError(null);
     try {
       await callback();
     } catch (cause) {
       setError(cause);
     } finally {
-      setBusy(false);
+      setPendingAction(null);
     }
   };
-  const afterSave = async (callback: (saved: SirenApiResult<MailMessage>) => Promise<void>) =>
-    operation(async () => {
+  const afterSave = async (
+    kind: "send" | "upload" | "attach" | "remove",
+    callback: (saved: SirenApiResult<MailMessage>) => Promise<void>,
+  ) =>
+    operation(kind, async () => {
       const saved = await flush();
       if (saved?.representation) await callback(saved);
     });
+  const latestSubmission = stored.data.submissions[0] ?? null;
   const canUpload = Boolean(representation && findSirenAction(representation, "mail.upload-attachment"));
   const canAttach = Boolean(representation && findSirenAction(representation, "mail.attach"));
   const canDelete = Boolean(representation && findSirenAction(representation, "mail.delete"));
@@ -157,8 +178,10 @@ export function MailEditor({
         <Button
           data-testid="mail-send"
           disabled={busy}
+          pending={pendingAction === "send"}
+          pendingLabel={t("mail.preparingPreview")}
           onClick={() =>
-            void afterSave(async (saved) => {
+            void afterSave("send", async (saved) => {
               setReview(await previewMail(saved.data.id));
             })
           }
@@ -166,7 +189,14 @@ export function MailEditor({
           {t("mail.send")}
         </Button>
       </MessageCommands>
-      <RequestErrorBanner error={(error ?? saveError) ? apiErrorCode(error ?? saveError) : null} />
+      <RequestErrorBanner
+        error={(error ?? saveError) ? apiErrorCode(error ?? saveError) : null}
+        onDismiss={() => {
+          setError(null);
+          clearError();
+        }}
+      />
+      {latestSubmission ? <MailSubmissionAlert submission={latestSubmission} testId="mail-latest-failure" /> : null}
       <div className="mail-composer-head">
         <RecipientLine
           kind="to"
@@ -175,7 +205,7 @@ export function MailEditor({
           contacts={contacts}
           disabled={busy}
           testId="mail-to"
-          onChange={(recipients) => setDraft({ ...draft, recipients })}
+          onChange={(recipients) => setDraft((current) => ({ ...current, recipients }))}
           onManageGroups={onManageGroups}
           trailing={
             <>
@@ -194,7 +224,7 @@ export function MailEditor({
               contacts={contacts}
               disabled={busy}
               testId={`mail-${kind}`}
-              onChange={(recipients) => setDraft({ ...draft, recipients })}
+              onChange={(recipients) => setDraft((current) => ({ ...current, recipients }))}
               onManageGroups={onManageGroups}
             />
           ) : null,
@@ -204,7 +234,7 @@ export function MailEditor({
             data-testid="mail-subject"
             value={draft.subject}
             disabled={busy}
-            onChange={(event) => setDraft({ ...draft, subject: event.target.value })}
+            onChange={(event) => setDraft((current) => ({ ...current, subject: event.target.value }))}
           />
         </Field>
       </div>
@@ -214,7 +244,7 @@ export function MailEditor({
           variant={phone ? "compact" : "enriched"}
           autoFocus={false}
           markdown={draft.bodyMarkdown}
-          onChange={(bodyMarkdown) => setDraft({ ...draft, bodyMarkdown })}
+          onChange={(bodyMarkdown) => setDraft((current) => ({ ...current, bodyMarkdown }))}
           readOnly={busy}
         />
       </div>
@@ -223,7 +253,7 @@ export function MailEditor({
           message={draft}
           disabled={busy}
           onRemove={(file) =>
-            void afterSave(async (saved) => {
+            void afterSave("remove", async (saved) => {
               const entity = saved.representation?.entities?.find(
                 (entry) => "properties" in entry && entry.properties?.id === file.id,
               );
@@ -241,7 +271,13 @@ export function MailEditor({
         {canUpload || canAttach ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="secondary" className="mail-attach" data-testid="mail-attach" disabled={busy}>
+              <Button
+                variant="secondary"
+                className="mail-attach"
+                data-testid="mail-attach"
+                disabled={busy}
+                pending={pendingAction === "upload" || pendingAction === "attach"}
+              >
                 <AttachIcon />
                 {t("mail.attach")}
               </Button>
@@ -272,7 +308,7 @@ export function MailEditor({
             const file = event.target.files?.[0];
             event.target.value = "";
             if (!file) return;
-            void afterSave(async (saved) => {
+            void afterSave("upload", async (saved) => {
               const form = new FormData();
               form.set("file", file);
               form.set("expectedRevision", String(saved.data.revision));
@@ -282,6 +318,22 @@ export function MailEditor({
           }}
         />
       </div>
+      <MailSubmissions
+        message={stored.data}
+        loadingSubmissionId={loadingSubmissionId}
+        onPreview={(submissionId) => {
+          setLoadingSubmissionId(submissionId);
+          void operation("preview", async () => {
+            try {
+              setReview(
+                await apiSirenRequest<MailPreview>(`/mail/${stored.data.id}/submissions/${submissionId}/preview`),
+              );
+            } finally {
+              setLoadingSubmissionId(null);
+            }
+          });
+        }}
+      />
       {documentPicker ? (
         <Modal
           open
@@ -295,7 +347,7 @@ export function MailEditor({
             onClose={() => setDocumentPicker(false)}
             onPick={(item) => {
               setDocumentPicker(false);
-              void afterSave(async (saved) => {
+              void afterSave("attach", async (saved) => {
                 adopt(
                   await submitSirenAction<MailMessage>(saved.representation!, "mail.attach", {
                     expectedRevision: saved.data.revision,
@@ -320,7 +372,7 @@ export function MailEditor({
               disabled={busy}
               data-testid="mail-delete-confirm"
               onClick={() =>
-                void operation(async () => {
+                void operation("delete", async () => {
                   const saved = (await flush()) ?? stored;
                   await submitSirenAction(saved.representation ?? representation, "mail.delete", {
                     expectedRevision: saved.data.revision,
@@ -341,6 +393,7 @@ export function MailEditor({
           onClose={() => setReview(null)}
           onSent={(result) => {
             setReview(null);
+            adopt(result);
             onSent(result);
           }}
         />

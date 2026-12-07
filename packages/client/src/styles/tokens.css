@@ -204,7 +204,9 @@
   --hall-size-mail-suggestions: 360px;
   --hall-size-mail-suggestions-height: 360px;
   --hall-size-mail-body: 280px;
-  --hall-size-mail-preview: 288px;
+  --hall-size-mail-preview: 420px;
+  --hall-size-mail-preview-phone: 260px;
+  --hall-size-mail-meta-label: 96px;
   --hall-size-rollcall-tile: 240px;
   --hall-size-secret-participants-max: 240px;
   --hall-size-hit-card: 260px;

@@ -17,6 +17,35 @@ import { DomainError } from "./errors.js";
 import { mailAttachmentFileName, mailAttachmentFileNameSchema } from "./mailAttachmentFileName.js";
 import type { MeetingNoticeService } from "./meetingNoticeService.js";
 
+const messagePreviewStylesheet = `
+:root, body {
+  color: #1f2328;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+}
+body {
+  margin: 0;
+  padding: 20px 24px;
+  background: #ffffff;
+}
+.hall-document-body > :first-child { margin-top: 0; }
+.hall-document-body > :last-child { margin-bottom: 0; }
+p { margin: 0 0 0.85em; }
+h1, h2, h3, h4 { margin: 1.15em 0 0.5em; line-height: 1.3; color: #161a20; }
+h1 { font-size: 1.3em; }
+h2 { font-size: 1.15em; }
+h3 { font-size: 1.05em; }
+ul, ol { margin: 0 0 0.85em; padding-left: 1.4em; }
+li { margin: 0.25em 0; }
+a { color: #2457d6; }
+hr { border: 0; border-top: 1px solid #dfe3e8; margin: 1.25em 0; }
+table { margin: 0.9em 0; }
+th { background: #f6f7f9; font-weight: 600; text-align: left; }
+th, td { border-color: #d0d7de; padding: 0.45em 0.65em; }
+blockquote { margin: 0.85em 0; padding: 0.25em 0 0.25em 1em; border-inline-start: 3px solid #c3c9d2; color: #5b6472; }
+`;
+
 // @implements-requirement HALL-FR-EML-010
 // @implements-requirement HALL-FR-EML-040
 // @implements-requirement HALL-FR-EML-060
@@ -86,6 +115,7 @@ export function createMailService({
         kind: "message",
         bodyMarkdown: `{{ ${JSON.stringify(message.bodyMarkdown)} | markdown }}`,
         subject: `{{ ${JSON.stringify(message.subject)} | text }}`,
+        stylesheet: messagePreviewStylesheet,
       },
       {},
     );
