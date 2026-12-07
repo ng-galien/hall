@@ -28,9 +28,29 @@ export const localPathUploadSchema = z
 export const localUploadSchema = z.union([uploadSchema, localPathUploadSchema]);
 export type Upload = z.infer<typeof localUploadSchema>;
 
+export interface CloudflareAccessCredentials {
+  clientId: string;
+  clientSecret: string;
+}
+
 export interface WorkspaceClientOptions {
   allowInternalHttp?: boolean;
   allowLocalFiles?: boolean;
+  accessToken?: string;
+  refreshAccessToken?: () => Promise<string>;
+  cloudflareAccess?: CloudflareAccessCredentials;
+}
+
+export function cloudflareAccessFromEnv(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): CloudflareAccessCredentials | undefined {
+  const clientId = env.HALL_CF_ACCESS_CLIENT_ID?.trim();
+  const clientSecret = env.HALL_CF_ACCESS_CLIENT_SECRET?.trim();
+  if (!clientId && !clientSecret) return undefined;
+  if (!clientId || !clientSecret) {
+    throw new Error("HALL_CF_ACCESS_CLIENT_ID and HALL_CF_ACCESS_CLIENT_SECRET must be configured together.");
+  }
+  return { clientId, clientSecret };
 }
 
 const mediaTypesByExtension: Readonly<Record<string, string>> = {
@@ -140,6 +160,10 @@ async function resolveUpload(
 export class WorkspaceClient {
   private readonly base: URL;
   private readonly allowLocalFiles: boolean;
+  private accessToken?: string;
+  private readonly refreshAccessToken?: () => Promise<string>;
+  private readonly cloudflareAccess?: CloudflareAccessCredentials;
+  private refreshing?: Promise<string>;
 
   constructor(
     baseUrl: string,
@@ -148,6 +172,9 @@ export class WorkspaceClient {
   ) {
     const allowInternalHttp = typeof options === "boolean" ? options : (options.allowInternalHttp ?? false);
     this.allowLocalFiles = typeof options === "boolean" ? false : (options.allowLocalFiles ?? false);
+    this.accessToken = typeof options === "boolean" ? undefined : options.accessToken;
+    this.refreshAccessToken = typeof options === "boolean" ? undefined : options.refreshAccessToken;
+    this.cloudflareAccess = typeof options === "boolean" ? undefined : options.cloudflareAccess;
     this.base = new URL(baseUrl);
     if (this.base.username || this.base.password || this.base.pathname !== "/" || this.base.search || this.base.hash)
       throw new Error("HALL_URL must be an origin without credentials or path");
@@ -174,20 +201,48 @@ export class WorkspaceClient {
     return url;
   }
 
+  private async renewAccessToken(): Promise<string | undefined> {
+    if (!this.refreshAccessToken) return undefined;
+    if (!this.refreshing) {
+      this.refreshing = this.refreshAccessToken()
+        .then((nextToken) => {
+          this.accessToken = nextToken;
+          return nextToken;
+        })
+        .finally(() => {
+          this.refreshing = undefined;
+        });
+    }
+    return this.refreshing;
+  }
+
   private async request(href: string, init: RequestInit = {}, timeoutMs = 30000) {
-    const headers = new Headers(init.headers);
-    headers.set("Accept", "application/vnd.siren+json, application/json");
-    if (this.session) headers.set("Cookie", `hall_session=${encodeURIComponent(this.session)}`);
-    const response = await fetch(this.url(href), {
-      ...init,
-      headers,
-      redirect: "error",
-      signal: AbortSignal.timeout(timeoutMs),
-    });
+    const attempt = async () => {
+      const headers = new Headers(init.headers);
+      headers.set("Accept", "application/vnd.siren+json, application/json");
+      if (this.accessToken) headers.set("Authorization", `Bearer ${this.accessToken}`);
+      else if (this.session) headers.set("Cookie", `hall_session=${encodeURIComponent(this.session)}`);
+      if (this.cloudflareAccess) {
+        headers.set("CF-Access-Client-Id", this.cloudflareAccess.clientId);
+        headers.set("CF-Access-Client-Secret", this.cloudflareAccess.clientSecret);
+      }
+      return fetch(this.url(href), {
+        ...init,
+        headers,
+        redirect: "error",
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    };
+    let response = await attempt();
+    if (response.status === 401 && this.refreshAccessToken) {
+      await response.text().catch(() => undefined);
+      await this.renewAccessToken();
+      response = await attempt();
+    }
     if (!response.ok) {
       const problem = await response.text();
       throw new Error(
-        `Hall HTTP ${response.status}: ${problem.slice(0, 8000)}${response.status === 401 ? " Reconnect in a private terminal with hall-workspace-mcp login --url <Hall origin>." : ""}`,
+        `Hall HTTP ${response.status}: ${problem.slice(0, 8000)}${response.status === 401 ? " Reconnect in a private terminal with hall-workspace-mcp login --url <Hall origin> (or --oauth)." : ""}`,
       );
     }
     return response;

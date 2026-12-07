@@ -8,6 +8,7 @@ import { publishWorkspaceChanges } from "../realtime/workspaceChanges.js";
 import { SESSION_COOKIE_NAME } from "../services/authService.js";
 import {
   auditApiRequest,
+  bearerToken,
   cookieValue,
   enforceRequestHost,
   enforceSameOrigin,
@@ -17,6 +18,7 @@ import {
   prepareAudit,
   requestContextMiddleware,
   requireAuthentication,
+  requireMcpAuthentication,
   requirePasswordReplacement,
 } from "./accessControl.js";
 import { errorHandler } from "./errorHandler.js";
@@ -41,6 +43,7 @@ import { createGeographicLayersRouter } from "./routes/geographicLayersRoutes.js
 import { createMailGroupsRouter, createMailRouter } from "./routes/mailRoutes.js";
 import { createMeetingNoticesRouter } from "./routes/meetingNoticesRoutes.js";
 import { createMinutesRouter } from "./routes/minutesRoutes.js";
+import { createOAuthRouter } from "./routes/oauthRoutes.js";
 import { createRolesRouter } from "./routes/rolesRoutes.js";
 import { createSettingsRouter } from "./routes/settingsRoutes.js";
 import { createTodoRouter } from "./routes/todoRoutes.js";
@@ -50,7 +53,7 @@ export const API_JSON_BODY_LIMIT_BYTES = 12 * 1024 * 1024;
 
 export function createHttpApplication(container: AwilixContainer<Cradle>) {
   const app = express();
-  const { authService, config, requestContext, securityRepository } = container.cradle;
+  const { authService, config, oauthService, requestContext, securityRepository } = container.cradle;
 
   app.disable("x-powered-by");
   app.use(enforceRequestHost(config));
@@ -69,17 +72,19 @@ export function createHttpApplication(container: AwilixContainer<Cradle>) {
       response.status(503).json({ status: "unavailable", version: config.version ?? "unidentified" });
     }
   });
+  app.use(createOAuthRouter(container.cradle));
   app.all(
     "/mcp",
     requestContextMiddleware(requestContext),
-    loadAuthentication(authService, requestContext, config),
+    loadAuthentication(authService, requestContext, config, oauthService),
     requirePasswordReplacement,
-    requireAuthentication,
+    requireMcpAuthentication(config),
     enforceSameOrigin(config),
     express.json({ limit: 36 * 1024 * 1024 }),
     async (request, response) => {
       const address = request.socket.localAddress ?? "127.0.0.1";
       const hostname = address.includes(":") ? `[${address}]` : address;
+      const bearer = bearerToken(request);
       await handleWorkspaceMcp(
         request,
         response,
@@ -87,7 +92,7 @@ export function createHttpApplication(container: AwilixContainer<Cradle>) {
         new WorkspaceClient(
           `http://${hostname}:${request.socket.localPort}`,
           cookieValue(request, SESSION_COOKIE_NAME) ?? undefined,
-          true,
+          { allowInternalHttp: true, ...(bearer ? { accessToken: bearer } : {}) },
         ),
       );
     },
@@ -95,7 +100,7 @@ export function createHttpApplication(container: AwilixContainer<Cradle>) {
   app.use(
     "/api",
     requestContextMiddleware(requestContext),
-    loadAuthentication(authService, requestContext, config),
+    loadAuthentication(authService, requestContext, config, oauthService),
     loadAuthorization(container.cradle.authorizationClient),
     sirenResponses,
     auditApiRequest,

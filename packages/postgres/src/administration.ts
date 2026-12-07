@@ -280,6 +280,152 @@ export class PostgresAdministration {
     );
   }
 
+  registerOAuthClient(request: PostgresRequest, clientName: string, redirectUris: readonly string[]) {
+    return this.call(
+      request,
+      "oauth.register-client",
+      "SELECT hall_api.register_oauth_client($1::text, $2::text[]) AS payload",
+      [clientName, [...redirectUris]],
+      rowSchema,
+    );
+  }
+
+  findOAuthClient(request: PostgresRequest, clientId: string) {
+    return this.call(
+      request,
+      "oauth.find-client",
+      "SELECT hall_api.find_oauth_client($1::uuid) AS payload",
+      [clientId],
+      optionalRowSchema,
+    );
+  }
+
+  createOAuthAuthorizationCode(
+    request: PostgresRequest,
+    input: Readonly<{
+      clientId: string;
+      userId: string;
+      redirectUri: string;
+      codeChallenge: string;
+      scope: string;
+      resource: string | null;
+      codeHash: string;
+      expiresAt: string;
+    }>,
+  ) {
+    return this.call(
+      request,
+      "oauth.create-code",
+      "SELECT hall_api.create_oauth_authorization_code($1::uuid, $2::uuid, $3::text, $4::text, $5::text, $6::text, $7::text, $8::timestamptz) AS payload",
+      [
+        input.clientId,
+        input.userId,
+        input.redirectUri,
+        input.codeChallenge,
+        input.scope,
+        input.resource,
+        input.codeHash,
+        input.expiresAt,
+      ],
+      rowSchema,
+    );
+  }
+
+  consumeOAuthAuthorizationCode(
+    request: PostgresRequest,
+    input: Readonly<{ codeHash: string; clientId: string; redirectUri: string; nowAt: string }>,
+  ) {
+    return this.call(
+      request,
+      "oauth.consume-code",
+      "SELECT hall_api.consume_oauth_authorization_code($1::text, $2::uuid, $3::text, $4::timestamptz) AS payload",
+      [input.codeHash, input.clientId, input.redirectUri, input.nowAt],
+      optionalRowSchema,
+    );
+  }
+
+  createOAuthToken(
+    request: PostgresRequest,
+    input: Readonly<{
+      familyId: string;
+      clientId: string;
+      userId: string;
+      scope: string;
+      resource: string | null;
+      accessTokenHash: string;
+      refreshTokenHash: string;
+      accessExpiresAt: string;
+      refreshExpiresAt: string;
+    }>,
+  ) {
+    return this.call(
+      request,
+      "oauth.create-token",
+      "SELECT hall_api.create_oauth_token($1::uuid, $2::uuid, $3::uuid, $4::text, $5::text, $6::text, $7::text, $8::timestamptz, $9::timestamptz) AS payload",
+      [
+        input.familyId,
+        input.clientId,
+        input.userId,
+        input.scope,
+        input.resource,
+        input.accessTokenHash,
+        input.refreshTokenHash,
+        input.accessExpiresAt,
+        input.refreshExpiresAt,
+      ],
+      rowSchema,
+    );
+  }
+
+  findOAuthAccessToken(request: PostgresRequest, accessTokenHash: string, nowAt: string) {
+    return this.call(
+      request,
+      "oauth.find-access-token",
+      "SELECT hall_api.find_oauth_access_token($1::text, $2::timestamptz) AS payload",
+      [accessTokenHash, nowAt],
+      optionalRowSchema,
+    );
+  }
+
+  rotateOAuthRefreshToken(
+    request: PostgresRequest,
+    input: Readonly<{
+      refreshTokenHash: string;
+      clientId: string;
+      newAccessTokenHash: string;
+      newRefreshTokenHash: string;
+      accessExpiresAt: string;
+      refreshExpiresAt: string;
+      nowAt: string;
+    }>,
+  ) {
+    return this.call(
+      request,
+      "oauth.rotate-refresh-token",
+      "SELECT hall_api.rotate_oauth_refresh_token($1::text, $2::uuid, $3::text, $4::text, $5::timestamptz, $6::timestamptz, $7::timestamptz) AS payload",
+      [
+        input.refreshTokenHash,
+        input.clientId,
+        input.newAccessTokenHash,
+        input.newRefreshTokenHash,
+        input.accessExpiresAt,
+        input.refreshExpiresAt,
+        input.nowAt,
+      ],
+      rowSchema,
+    );
+  }
+
+  revokeOAuthToken(request: PostgresRequest, tokenHash: string, nowAt: string) {
+    return this.call(
+      request,
+      "oauth.revoke-token",
+      "SELECT to_jsonb(hall_api.revoke_oauth_token($1::text, $2::timestamptz)) AS payload",
+      [tokenHash, nowAt],
+      z.boolean(),
+    );
+  }
+
   listAuditEvents(request: PostgresRequest, limit: number) {
     return this.call(
       request,

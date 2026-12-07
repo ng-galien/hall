@@ -5,10 +5,11 @@ import type { NextFunction, Request, Response } from "express";
 import { isLoopbackHost, type ServerConfig } from "../core/config.js";
 import { logger } from "../core/logger.js";
 import type { SecurityRepository } from "../repositories/securityRepository.js";
-import { type AuthorizationClient, loadRequestAuthorization } from "../security/authorization.js";
+import { type AuthorizationClient, loadRequestAuthorization, principalForUser } from "../security/authorization.js";
 import type { RequestContextStore } from "../security/requestContext.js";
 import type { AuthService } from "../services/authService.js";
 import { principalForSession, SESSION_COOKIE_NAME } from "../services/authService.js";
+import type { OAuthService } from "../services/oauthService.js";
 import { resolveAuditIntent } from "./apiCommandResolution.js";
 import { sendProblem } from "./problemDetails.js";
 
@@ -45,6 +46,13 @@ export function cookieValue(request: Request, name: string): string | null {
   return cookieValueFromHeader(request.header("cookie"), name);
 }
 
+export function bearerToken(request: Request): string | null {
+  const authorization = request.header("authorization");
+  if (!authorization) return null;
+  const match = /^Bearer\s+(\S+)$/i.exec(authorization.trim());
+  return match?.[1] ?? null;
+}
+
 export function cookieValueFromHeader(cookie: string | undefined, name: string): string | null {
   if (!cookie) return null;
   for (const part of cookie.split(";")) {
@@ -74,6 +82,7 @@ export function loadAuthentication(
   authService: AuthService,
   requestContext: RequestContextStore,
   config: ServerConfig,
+  oauthService?: OAuthService,
 ) {
   return async (request: Request, _response: Response, next: NextFunction): Promise<void> => {
     if (config.devAutoLogin) {
@@ -89,15 +98,23 @@ export function loadAuthentication(
       return;
     }
     const token = cookieValue(request, SESSION_COOKIE_NAME);
-    if (!token) {
-      next();
-      return;
+    if (token) {
+      const session = await authService.authenticate(token);
+      if (session) {
+        request.principal = principalForSession(session);
+        request.sessionId = session.sessionId;
+        requestContext.setPrincipal(request.principal);
+        next();
+        return;
+      }
     }
-    const session = await authService.authenticate(token);
-    if (session) {
-      request.principal = principalForSession(session);
-      request.sessionId = session.sessionId;
-      requestContext.setPrincipal(request.principal);
+    const bearer = bearerToken(request);
+    if (bearer && oauthService) {
+      const user = await oauthService.authenticateAccessToken(bearer);
+      if (user) {
+        request.principal = principalForUser(user);
+        requestContext.setPrincipal(request.principal);
+      }
     }
     next();
   };
@@ -118,6 +135,21 @@ export function requireAuthentication(request: Request, response: Response, next
     return;
   }
   next();
+}
+
+export function requireMcpAuthentication(config: ServerConfig) {
+  return (request: Request, response: Response, next: NextFunction): void => {
+    if (!request.principal) {
+      const origin = (config.publicOrigin ?? `${request.protocol}://${request.get("host")}`).replace(/\/+$/, "");
+      response.setHeader(
+        "WWW-Authenticate",
+        `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource"`,
+      );
+      sendProblem(request, response, 401, "authentication_required");
+      return;
+    }
+    next();
+  };
 }
 
 // @implements-requirement HALL-FR-USR-070

@@ -40,6 +40,52 @@ CREATE TABLE hall.app_session (
 CREATE INDEX app_session_by_user ON hall.app_session USING btree (user_id, expires_at);
 CREATE INDEX app_session_by_expiry ON hall.app_session USING btree (expires_at);
 
+-- OAuth 2.1 + PKCE clients, authorization codes and refreshable tokens for standard MCP clients.
+-- Only SHA-256 hashes of codes, access tokens and refresh tokens are stored.
+CREATE TABLE hall.oauth_client (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  client_name TEXT NOT NULL CONSTRAINT "oauth_client_name_check" CHECK (client_name = btrim(client_name) AND length(client_name) >= 1 AND length(client_name) <= 200),
+  redirect_uris TEXT[] NOT NULL CONSTRAINT "oauth_client_redirect_uris_check" CHECK (coalesce(array_length(redirect_uris, 1), 0) BETWEEN 1 AND 10),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT transaction_timestamp()
+);
+
+CREATE TABLE hall.oauth_authorization_code (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  code_hash TEXT NOT NULL CONSTRAINT "oauth_authorization_code_hash_key" UNIQUE,
+  client_id UUID NOT NULL CONSTRAINT "oauth_authorization_code_client_id_fkey" REFERENCES hall.oauth_client (id) ON DELETE CASCADE,
+  user_id UUID NOT NULL CONSTRAINT "oauth_authorization_code_user_id_fkey" REFERENCES hall.app_user (id) ON DELETE CASCADE,
+  redirect_uri TEXT NOT NULL,
+  code_challenge TEXT NOT NULL,
+  scope TEXT NOT NULL DEFAULT 'mcp'::text,
+  resource TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT transaction_timestamp(),
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ
+);
+
+CREATE INDEX oauth_authorization_code_by_user ON hall.oauth_authorization_code USING btree (user_id, expires_at);
+
+CREATE TABLE hall.oauth_token (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  family_id UUID NOT NULL,
+  client_id UUID NOT NULL CONSTRAINT "oauth_token_client_id_fkey" REFERENCES hall.oauth_client (id) ON DELETE CASCADE,
+  user_id UUID NOT NULL CONSTRAINT "oauth_token_user_id_fkey" REFERENCES hall.app_user (id) ON DELETE CASCADE,
+  scope TEXT NOT NULL DEFAULT 'mcp'::text,
+  resource TEXT,
+  access_token_hash TEXT NOT NULL CONSTRAINT "oauth_token_access_hash_key" UNIQUE,
+  refresh_token_hash TEXT NOT NULL CONSTRAINT "oauth_token_refresh_hash_key" UNIQUE,
+  access_expires_at TIMESTAMPTZ NOT NULL,
+  refresh_expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT transaction_timestamp(),
+  rotated_at TIMESTAMPTZ,
+  revoked_at TIMESTAMPTZ,
+  CONSTRAINT "oauth_token_expiry_order_check" CHECK (refresh_expires_at >= access_expires_at)
+);
+
+CREATE INDEX oauth_token_by_user ON hall.oauth_token USING btree (user_id, refresh_expires_at);
+CREATE INDEX oauth_token_by_family ON hall.oauth_token USING btree (family_id);
+CREATE INDEX oauth_token_by_refresh_expiry ON hall.oauth_token USING btree (refresh_expires_at);
+
 -- @implements-requirement HALL-FR-USR-080
 -- A link sent by email to choose the password of one account. Only the hash of its secret is stored. A link ends
 -- when its password is recorded, when a newer link is issued, or when the password of the account changes.

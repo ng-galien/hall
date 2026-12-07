@@ -635,10 +635,18 @@ The workflow is verified on macOS with a generic MCP SDK client. Interactive
 Windows login refuses to persist a session until protected storage is supplied;
 POSIX permission bits do not establish Windows access control.
 
-HTTP `/mcp` requires the existing Hall session cookie outside the local
-demonstration; no OAuth discovery or Bearer authentication is implemented. The
-stdio login command does not claim to authenticate a separate HTTP client.
+HTTP `/mcp` supports standard OAuth 2.1 + PKCE Bearer authentication
+(`/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server`,
+`/oauth/register`, `/oauth/authorize`, `/oauth/token` with sliding 30-day rotating
+refresh tokens and reuse detection, and `/oauth/revoke`) alongside the existing
+`hall_session` cookie. Standard remote HTTP MCP clients can authenticate directly
+through Hall's login and consent screen across macOS, Linux and Windows.
+
+For stdio `hall-workspace-mcp`, `hall-workspace-mcp login --oauth --url <origin>`
+uses OAuth 2.1 + PKCE with automatic token refresh on 401/expiry (avoiding 12-hour
+re-logins). When Hall is fronted by Cloudflare Access, configure
+`HALL_CF_ACCESS_CLIENT_ID` and `HALL_CF_ACCESS_CLIENT_SECRET` together so the stdio
+connector attaches Cloudflare Access service-token headers.
 
 The rendered user manual in Hall contains **Connecter un agent IA par MCP** with
-current capabilities, connection prerequisites and refusal diagnostics. No AI
-provider client compatibility is implied by the transport implementation.
+current capabilities, connection prerequisites and refusal diagnostics.

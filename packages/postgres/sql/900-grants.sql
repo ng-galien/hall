@@ -358,7 +358,14 @@ GRANT EXECUTE ON FUNCTION hall_api.count_app_users(),
  hall_api.find_app_user_by_email(TEXT),
  hall_api.open_app_user(UUID, BOOLEAN),
  hall_api.bootstrap_app_administrator(TEXT, TEXT, TEXT),
- hall_api.find_app_session(TEXT)
+ hall_api.find_app_session(TEXT),
+ hall_api.register_oauth_client(TEXT, TEXT[]),
+ hall_api.find_oauth_client(UUID),
+ hall_api.consume_oauth_authorization_code(TEXT, UUID, TEXT, TIMESTAMPTZ),
+ hall_api.create_oauth_token(UUID, UUID, UUID, TEXT, TEXT, TEXT, TEXT, TIMESTAMPTZ, TIMESTAMPTZ),
+ hall_api.find_oauth_access_token(TEXT, TIMESTAMPTZ),
+ hall_api.rotate_oauth_refresh_token(TEXT, UUID, TEXT, TEXT, TIMESTAMPTZ, TIMESTAMPTZ, TIMESTAMPTZ),
+ hall_api.revoke_oauth_token(TEXT, TIMESTAMPTZ)
  TO hall_api_anonymous, hall_api_authenticated;
 -- @implements-requirement HALL-FR-USR-080
 -- A forgotten password is recovered before authentication: a link is issued for the account of an address, opened,
@@ -370,6 +377,7 @@ GRANT EXECUTE ON FUNCTION hall_api.issue_account_password_link(UUID, TEXT, TEXT,
  hall_api.account_mail_sender()
  TO hall_api_anonymous, hall_api_authenticated;
 GRANT EXECUTE ON FUNCTION hall_api.create_app_session(UUID, TEXT, TIMESTAMPTZ),
+ hall_api.create_oauth_authorization_code(UUID, UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TIMESTAMPTZ),
  hall_api.count_active_administrators(),
  hall_api.lock_administrator_invariant(),
  hall_api.list_app_users(),

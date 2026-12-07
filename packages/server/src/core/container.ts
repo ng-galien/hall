@@ -74,6 +74,7 @@ import {
 import { createMeetingDossierService, type MeetingDossierService } from "../services/meetingDossierService.js";
 import { createMeetingNoticeService, type MeetingNoticeService } from "../services/meetingNoticeService.js";
 import { createMinutesService, type MinutesService } from "../services/minutesService.js";
+import { createOAuthService, type OAuthService } from "../services/oauthService.js";
 import { createPasswordLinkService, type PasswordLinkService } from "../services/passwordLinkService.js";
 import { createReferenceEntityResolver, type ReferenceEntityResolver } from "../services/referenceEntityResolver.js";
 import { createResourcePrintService, type ResourcePrintService } from "../services/resourcePrintService.js";
@@ -139,6 +140,7 @@ export interface Cradle {
   eventInvitationService: EventInvitationService;
   referenceEntityResolver: ReferenceEntityResolver;
   authService: AuthService;
+  oauthService: OAuthService;
   hallSettingsService: HallSettingsService;
   geographicMapRenderer: GeographicMapRenderer;
   templateRenderingService: TemplateRenderingService;
@@ -192,6 +194,7 @@ export function buildContainer(config: ServerConfig, options: ServerCompositionO
     eventInvitationService: asFunction(createEventInvitationService).singleton(),
     referenceEntityResolver: asFunction(createReferenceEntityResolver).singleton(),
     authService: asFunction(createAuthService).singleton(),
+    oauthService: asFunction(createOAuthService).singleton(),
     hallSettingsService: asFunction(createHallSettingsService).singleton(),
     geographicMapRenderer: asFunction(createGeographicMapRenderer).singleton(),
     templateRenderingService: asFunction(createTemplateRenderingService).singleton(),

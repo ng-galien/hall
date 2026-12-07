@@ -260,6 +260,101 @@ export function createSecurityRepository({
     async deleteSession(id: string) {
       if (isIdentifier(id)) await administrationCall(() => administration.deleteSession(request(), id));
     },
+    async registerOAuthClient(clientName: string, redirectUris: readonly string[]) {
+      const row = await administrationCall(() =>
+        administration.registerOAuthClient(request(), clientName, redirectUris),
+      );
+      return mapOAuthClient(row);
+    },
+    async findOAuthClient(clientId: string) {
+      if (!isIdentifier(clientId)) return null;
+      const row = await administrationCall(() => administration.findOAuthClient(request(), clientId));
+      return row ? mapOAuthClient(row) : null;
+    },
+    async createOAuthAuthorizationCode(input: {
+      clientId: string;
+      userId: string;
+      redirectUri: string;
+      codeChallenge: string;
+      scope: string;
+      resource: string | null;
+      codeHash: string;
+      expiresAt: string;
+    }) {
+      await administrationCall(() => administration.createOAuthAuthorizationCode(request(), input));
+    },
+    async consumeOAuthAuthorizationCode(input: {
+      codeHash: string;
+      clientId: string;
+      redirectUri: string;
+      nowAt: Date;
+    }) {
+      if (!isIdentifier(input.clientId)) return null;
+      const row = await administrationCall(() =>
+        administration.consumeOAuthAuthorizationCode(request(), {
+          codeHash: input.codeHash,
+          clientId: input.clientId,
+          redirectUri: input.redirectUri,
+          nowAt: input.nowAt.toISOString(),
+        }),
+      );
+      return row
+        ? {
+            userId: identifierSchema.parse(row.user_id),
+            codeChallenge: asString(row.code_challenge, "oauth_code.code_challenge"),
+            scope: asString(row.scope, "oauth_code.scope"),
+            resource: asNullableString(row.resource, "oauth_code.resource"),
+          }
+        : null;
+    },
+    async createOAuthToken(input: {
+      familyId: string;
+      clientId: string;
+      userId: string;
+      scope: string;
+      resource: string | null;
+      accessTokenHash: string;
+      refreshTokenHash: string;
+      accessExpiresAt: string;
+      refreshExpiresAt: string;
+    }) {
+      const row = await administrationCall(() => administration.createOAuthToken(request(), input));
+      return mapOAuthToken(row);
+    },
+    async findOAuthAccessToken(accessTokenHash: string, nowAt: Date) {
+      const row = await administrationCall(() =>
+        administration.findOAuthAccessToken(request(), accessTokenHash, nowAt.toISOString()),
+      );
+      return row ? mapOAuthAccessToken(row) : null;
+    },
+    async rotateOAuthRefreshToken(input: {
+      refreshTokenHash: string;
+      clientId: string;
+      newAccessTokenHash: string;
+      newRefreshTokenHash: string;
+      accessExpiresAt: string;
+      refreshExpiresAt: string;
+      nowAt: Date;
+    }) {
+      if (!isIdentifier(input.clientId)) return { outcome: "invalid" as const };
+      const row = await administrationCall(() =>
+        administration.rotateOAuthRefreshToken(request(), {
+          refreshTokenHash: input.refreshTokenHash,
+          clientId: input.clientId,
+          newAccessTokenHash: input.newAccessTokenHash,
+          newRefreshTokenHash: input.newRefreshTokenHash,
+          accessExpiresAt: input.accessExpiresAt,
+          refreshExpiresAt: input.refreshExpiresAt,
+          nowAt: input.nowAt.toISOString(),
+        }),
+      );
+      if (row.outcome === "rotated") return { outcome: "rotated" as const, token: mapOAuthToken(row) };
+      if (row.outcome === "reused") return { outcome: "reused" as const };
+      return { outcome: "invalid" as const };
+    },
+    revokeOAuthToken(tokenHash: string, nowAt: Date) {
+      return administrationCall(() => administration.revokeOAuthToken(request(), tokenHash, nowAt.toISOString()));
+    },
     async listAuditEvents(limit = 200) {
       return (await administrationCall(() => administration.listAuditEvents(request(), limit))).map(mapAuditEvent);
     },
@@ -286,6 +381,68 @@ function mapSession(row: DatabaseRow): StoredSession {
     id: identifierSchema.parse(row.id),
     userId: identifierSchema.parse(row.user_id),
     expiresAt: asString(row.expires_at, "security_session.expires_at"),
+  };
+}
+
+export interface StoredOAuthClient {
+  id: string;
+  clientName: string;
+  redirectUris: string[];
+  createdAt: string;
+}
+
+export interface StoredOAuthToken {
+  id: string;
+  familyId: string;
+  clientId: string;
+  userId: string;
+  scope: string;
+  resource: string | null;
+  accessExpiresAt: string;
+  refreshExpiresAt: string;
+}
+
+export interface StoredOAuthAccessToken {
+  id: string;
+  familyId: string;
+  clientId: string;
+  userId: string;
+  scope: string;
+  resource: string | null;
+  accessExpiresAt: string;
+}
+
+function mapOAuthClient(row: DatabaseRow): StoredOAuthClient {
+  return {
+    id: identifierSchema.parse(row.id),
+    clientName: asString(row.client_name, "oauth_client.client_name"),
+    redirectUris: z.array(z.string()).parse(row.redirect_uris),
+    createdAt: asString(row.created_at, "oauth_client.created_at"),
+  };
+}
+
+function mapOAuthToken(row: DatabaseRow): StoredOAuthToken {
+  return {
+    id: identifierSchema.parse(row.id),
+    familyId: identifierSchema.parse(row.family_id),
+    clientId: identifierSchema.parse(row.client_id),
+    userId: identifierSchema.parse(row.user_id),
+    scope: asString(row.scope, "oauth_token.scope"),
+    resource: asNullableString(row.resource, "oauth_token.resource"),
+    accessExpiresAt: asString(row.access_expires_at, "oauth_token.access_expires_at"),
+    refreshExpiresAt: asString(row.refresh_expires_at, "oauth_token.refresh_expires_at"),
+  };
+}
+
+function mapOAuthAccessToken(row: DatabaseRow): StoredOAuthAccessToken {
+  return {
+    id: identifierSchema.parse(row.id),
+    familyId: identifierSchema.parse(row.family_id),
+    clientId: identifierSchema.parse(row.client_id),
+    userId: identifierSchema.parse(row.user_id),
+    scope: asString(row.scope, "oauth_token.scope"),
+    resource: asNullableString(row.resource, "oauth_token.resource"),
+    accessExpiresAt: asString(row.access_expires_at, "oauth_token.access_expires_at"),
   };
 }
 
