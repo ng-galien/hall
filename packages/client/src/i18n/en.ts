@@ -2025,6 +2025,8 @@ export const en = {
     "The PDF will be preserved and the wording will no longer be editable. Check the preview before confirming.",
   "decisionDocument.formalities":
     "Freezing the document does not constitute signing, publication or transmission for legality review.",
+  "decisionDocument.preparationNotice":
+    "This draft still contains preparation items (task checkboxes or proposal phrasing). Review it and remove internal notes before freezing the PDF.",
   "ballot.resultInformation": "Majority rule and quorum",
   "ballot.voteDetails": "Vote details",
   "ballot.voteChoice": "Choice",

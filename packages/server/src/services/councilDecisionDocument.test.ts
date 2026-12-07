@@ -59,8 +59,13 @@ describe("council decision documentary facts", () => {
     expect(renderCouncilDecisionResult(facts)).toContain("Pour : 1");
     expect(html).not.toContain("Texte voté");
     expect(html).not.toContain("signé");
-    expect(html).toContain("Date de convocation");
-    expect(html).toContain("Non renseignée");
+    expect(html).not.toContain("Date de convocation");
+    expect(html).not.toContain("Non renseignée");
+    const dated = renderCouncilDecisionFacts({ ...facts, noticeDate: "2026-06-19" }, "2026-06-27");
+    expect(dated).toContain("Date de convocation");
+    expect(dated).toContain("19/06/2026");
+    expect(dated).toContain("Date d’affichage");
+    expect(dated).toContain("27/06/2026");
   });
   it("keeps opening attendance separate from voting and never substitutes a mayor", () => {
     const html = renderCouncilDecisionFacts({
@@ -217,7 +222,92 @@ it("signs the default decision PDF by the meeting secretary and the mayor who ch
     footerHtml: signed.footerHtml,
   });
   expect(await pdfText(new Uint8Array(bytes))).toContain("Le secrétaire de séance Jean Dupont Le maire Marie <Martin>");
+  expect(await pdfText(new Uint8Array(bytes))).not.toContain("Non renseignée");
   const deputy = await renderer.preview(template, {}, undefined, decision({ chairRole: "deputyMayor" }));
   expect(deputy.resolvedMarkdown).toContain("Le maire\n\n\n\n</div>");
   expect(deputy.resolvedMarkdown).not.toContain("Signature :");
+}, 30_000);
+
+it("renders a full council decision continuously on page 1 without breaking after one line or printing missing notice dates", async () => {
+  const renderer = createTemplateRenderingService({
+    hallSettingsRepository: { get: async () => ({ name: "Foncine-le-Bas", timeZone: "Europe/Paris" }) },
+    directoryClient: noDirectory,
+  } as unknown as Parameters<typeof createTemplateRenderingService>[0]);
+  const template = defaultDocumentTemplates.find((entry) => entry.documentType === "council-decision")!;
+  const members = Array.from({ length: 11 }, (_, i) => ({ id: `m${i}`, name: `Conseiller Nom${i + 1}` }));
+  const fullFacts: CouncilDecisionFacts = {
+    ...facts,
+    noticeDate: null,
+    hall: { name: "Foncine-le-Bas", timeZone: "Europe/Paris" },
+    opening: {
+      attendance: members.map((m, i) => ({
+        member: m,
+        status: i < 8 ? "present" : i === 8 ? "represented" : i === 9 ? "excused" : "absent",
+        proxyHolder: i === 8 ? members[0]! : null,
+      })),
+      quorum: {
+        memberCount: 11,
+        denominator: 11,
+        requiredPresent: 6,
+        presentCount: 8,
+        regime: "ordinary",
+        verdict: "met",
+      },
+    },
+    meeting: {
+      ...facts.meeting,
+      location: "Salle du chalet",
+      chair: members[0]!,
+      chairRole: "mayor",
+      secretary: members[1]!,
+    },
+    attendance: members.map((m, i) => ({
+      member: m,
+      status: i < 8 ? "present" : i === 8 ? "represented" : i === 9 ? "excused" : "absent",
+      proxyHolder: i === 8 ? members[0]! : null,
+    })),
+    ballot: {
+      id: "b1",
+      mode: "public",
+      result: "approve",
+      votes: members.slice(0, 9).map((m) => ({ member: m, choice: "approve" })),
+      nonParticipations: [],
+    },
+  };
+  const rendered = await renderer.preview(template, {}, undefined, {
+    title: "Adoption du tarif de l’eau potable pour 2026",
+    number: "2026-09-01",
+    documentDate: "2026-12-05",
+    content: [
+      "Vu le code général des collectivités territoriales ;",
+      "Considérant que le service d’eau potable doit équilibrer son budget en recettes et en dépenses ;",
+      "Considérant la présentation faite par le maire ;",
+      "Le conseil municipal, après en avoir délibéré, décide :",
+      "- de fixer la part fixe annuelle à 65 € ;\n- de fixer le prix du mètre cube à 1,85 € ;\n- d’autoriser le maire à signer tout document relatif à la présente délibération.",
+    ].join("\n\n"),
+    facts: fullFacts,
+  } as unknown as CouncilDecisionDetail);
+  expect(rendered.diagnostics).toEqual([]);
+  const bytes = await createDocumentRenderer().pdf({
+    html: rendered.printHtml,
+    headerHtml: rendered.headerHtml,
+    footerHtml: rendered.footerHtml,
+  });
+  const loading = getDocument({ data: new Uint8Array(bytes), useSystemFonts: true });
+  try {
+    const pdf = await loading.promise;
+    const page1 = (await (await pdf.getPage(1)).getTextContent()).items
+      .map((item) => ("str" in item ? item.str + (item.hasEOL ? " " : "") : ""))
+      .join("")
+      .replace(/\s+/g, " ");
+    expect(page1).not.toContain("Non renseignée");
+    expect(page1).not.toContain("Date de convocation");
+    expect(page1).toContain("Date d’affichage");
+    expect(page1).toContain("Vu le code général des collectivités territoriales");
+    expect(page1).toContain("Le conseil municipal, après en avoir délibéré, décide");
+    expect(page1).toContain("fixer la part fixe annuelle");
+    expect(pdf.numPages).toBe(1);
+  } finally {
+    await loading.destroy();
+  }
 }, 30_000);

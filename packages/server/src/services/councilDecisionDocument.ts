@@ -71,7 +71,12 @@ export function renderCouncilDecisionFacts(facts: CouncilDecisionFacts, document
   const shortDate = (value: string | null) =>
     value
       ? new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`))
-      : "Non renseignée";
+      : null;
+  const dateRows = [
+    shortDate(facts.noticeDate) ? `<dt>Date de convocation</dt><dd>${shortDate(facts.noticeDate)}</dd>` : "",
+    shortDate(documentDate) ? `<dt>Date d’affichage</dt><dd>${shortDate(documentDate)}</dd>` : "",
+  ].join("");
+  const datesBlock = dateRows ? `<dl class="decision-dates">${dateRows}</dl>` : "";
   const totals = councilDecisionVoteTotals(facts);
   const opening = facts.opening;
   const attendance = opening?.attendance ?? facts.attendance;
@@ -151,7 +156,7 @@ export function renderCouncilDecisionFacts(facts: CouncilDecisionFacts, document
     <h1>Extrait du registre des délibérations du conseil municipal</h1>
     <h2>Séance du ${escapeHtml(dateText)}</h2>
     <div class="decision-facts-columns">
-      <div class="decision-counts"><dl><dt>Membres en exercice</dt><dd>${counts.memberCount}</dd><dt>Présents${opening ? " à l’ouverture" : " au scrutin"}</dt><dd>${present}</dd>${ballotPresentRow}<dt>Votants au scrutin</dt><dd>${voters}</dd></dl><dl class="decision-dates"><dt>Date de convocation</dt><dd>${shortDate(facts.noticeDate)}</dd><dt>Date d’affichage</dt><dd>${shortDate(documentDate)}</dd></dl></div>
+      <div class="decision-counts"><dl><dt>Membres en exercice</dt><dd>${counts.memberCount}</dd><dt>Présents${opening ? " à l’ouverture" : " au scrutin"}</dt><dd>${present}</dd>${ballotPresentRow}<dt>Votants au scrutin</dt><dd>${voters}</dd></dl>${datesBlock}</div>
       <div class="decision-opening"><p>L’an ${escapeHtml(frenchYear(year))}, le ${escapeHtml(formatted({ day: "numeric", month: "long" }))}, à ${escapeHtml(time)}, le conseil municipal ${hall} s’est réuni ${location}, sous la présidence de ${chair}.${quorum}</p>
       <p class="decision-attendance"><strong>${opening ? "Présents" : "Présents au scrutin"} :</strong> ${names("present")}<br><strong>Absents avec pouvoir :</strong> ${names("represented")}<br><strong>Absents excusés :</strong> ${names("excused")}<br><strong>Absents :</strong> ${names("absent")}<br><strong>Secrétaire de séance :</strong> ${facts.meeting.secretary ? escapeHtml(facts.meeting.secretary.name) : "Non renseigné"}</p>${changesHtml}${recusals}</div>
     </div>

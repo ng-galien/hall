@@ -31,6 +31,7 @@ function CouncilDecisionDetail({ id }: { id: string }) {
   const draft = useCouncilDecisionDraft(id);
   const [confirming, setConfirming] = useState(false);
   const { decision } = draft;
+  const preparationMarkers = decision?.state === "draft" && hasPreparationMarkers(draft.content);
   const phone = usePhoneLayout();
   const navigate = useNavigate();
   const reference = {
@@ -176,6 +177,11 @@ function CouncilDecisionDetail({ id }: { id: string }) {
                   </>
                 }
               />
+              {preparationMarkers ? (
+                <p className="text-sm text-muted" role="status" data-testid="decision-preparation-warning">
+                  {t("decisionDocument.preparationNotice")}
+                </p>
+              ) : null}
               {draft.canEdit ? (
                 <MarkdownEditor
                   testId="decision-writing"
@@ -240,6 +246,11 @@ function CouncilDecisionDetail({ id }: { id: string }) {
               }}
             >
               <p>{t("decisionDocument.freezeConfirmation")}</p>
+              {preparationMarkers ? (
+                <p className="text-sm text-muted" data-testid="decision-freeze-preparation-warning">
+                  {t("decisionDocument.preparationNotice")}
+                </p>
+              ) : null}
               <Button
                 data-testid="decision-freeze-confirm"
                 disabled={draft.freezing}
@@ -281,4 +292,9 @@ function CouncilDecisionDetail({ id }: { id: string }) {
 /** A word joiner after each hyphen keeps a decision number on one line: the title wraps between words only. */
 function unbreakableNumber(number: string) {
   return number.replaceAll("-", "-\u2060");
+}
+
+/** Detects preparation task checkboxes or proposal phrasing still left in a deliberation draft. */
+export function hasPreparationMarkers(markdown: string): boolean {
+  return /^\s*[-*+]\s+\[[ xX]\]/m.test(markdown) || /\bil est propos[ée] au conseil municipal\b/i.test(markdown);
 }

@@ -297,7 +297,7 @@ describe("editable Markdown/Jinja default models", () => {
     expect(text).toContain("présidence confiée à Paul Adjoint (adjoint dans l’ordre des nominations)");
     expect(text).toContain("secrétariat confié à Lise Conseillère (nomination par le conseil)");
     expect(text).toContain(
-      "huis clos décidé sans débat sur demande de Maire, par 5 voix sur 9 membres présents ou représentés, pour les points 1.",
+      "huis clos décidé sans débat sur demande de Maire, par 5 voix sur 9 membres présents ou représentés, pour le point 1.",
     );
     expect(text).toContain("1. Sujet précis Point examiné à huis clos.");
   });

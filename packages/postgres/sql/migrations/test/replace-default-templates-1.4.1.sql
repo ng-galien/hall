@@ -446,6 +446,15 @@ Seconde convocation envoyée le {{ reconvocation.sentAt | datetime }} pour le {{
 - {{ entry.member.name | text }} : {{ {''present'': ''Présent(e)'', ''represented'': ''Représenté(e)'', ''excused'': ''Excusé(e)'', ''absent'': ''Absent(e)''}[entry.status] }}{% if entry.proxyHolder %}, pouvoir à {{ entry.proxyHolder.name | text }}{% endif %}
 {% endfor %}
 
+{% if minutes.attendanceMovements is defined and minutes.attendanceMovements %}
+Mouvements en cours de séance :
+
+{% for movement in minutes.attendanceMovements %}
+- {{ movement.observedAt | datetime }}, {{ movement.member.name | text }} : {{ {''present'': ''Présent(e)'', ''represented'': ''Représenté(e)'', ''excused'': ''Excusé(e)'', ''absent'': ''Absent(e)''}[movement.status] }}{% if movement.proxyHolder %}, pouvoir à {{ movement.proxyHolder.name | text }}{% endif %}.
+{% endfor %}
+
+{% endif %}
+
 {% if minutes.conduct.auxiliaryAttendances %}
 Assistaient également :
 
@@ -519,7 +528,7 @@ Quorum constaté le {{ observation.observedAt | datetime }} : {{ observation.fac
 {% endif %}
 > **Scrutin {{ ''public'' if point.ballot.mode == ''public'' else ''secret'' }} : {{ outcome }}**
 >
-> Pour : {{ point.ballot.totals.approve }} · Contre : {{ point.ballot.totals.reject }} · Abstentions : {{ point.ballot.totals.abstain }}{% if point.ballot.mode == ''secret'' %} · Blancs : {{ point.ballot.totals.blank }} · Nuls : {{ point.ballot.totals.invalid }}{% endif %} · Non-participations : {{ point.ballot.totals.nonParticipation }}{% if point.ballot.tieBreakApplied %} · Voix prépondérante du président{% endif %}
+> Pour : {{ point.ballot.totals.approve }} · Contre : {{ point.ballot.totals.reject }} · Abstentions : {{ point.ballot.totals.abstain }}{% if point.ballot.mode == ''secret'' %} · Blancs : {{ point.ballot.totals.blank }} · Nuls : {{ point.ballot.totals.invalid }}{% endif %} · Non-participations : {{ point.ballot.totals.nonParticipation }}{% if point.ballot.tieBreakApplied is defined and point.ballot.tieBreakApplied %} · Voix prépondérante du président{% endif %}
 
 {% elif point.kind == ''minutesApproval'' %}
 Non arrêté.
@@ -789,28 +798,21 @@ Secrétariat de séance
 | Effectif | Nombre |
 | --- | ---: |
 | Membres en exercice | {{ quorum.memberCount }} |
-| Présents {{ ''à l’ouverture'' if facts.opening else ''au scrutin'' }} | {{ attendance | selectattr(''status'', ''equalto'', ''present'') | list | length }} |
+| Présents {{ ''à l’ouverture'' if facts.opening else ''au scrutin'' }} | {{ attendance | selectattr(''status'', ''equalto'', ''present'') | list | length }} |{% if decision.openingDiffersFromBallot is defined and decision.openingDiffersFromBallot %}
+| Présents au scrutin | {{ decision.ballotPresentCount }} |{% endif %}
 | Votants au scrutin | {{ decision.totals.approve + decision.totals.reject + decision.totals.abstain + decision.totals.blank + decision.totals.invalid }} |
 
-Date de convocation : {{ facts.noticeDate | date if facts.noticeDate else ''Non renseignée'' }}  
-Date d’affichage : {{ decision.documentDate | date if decision.documentDate else ''Non renseignée'' }}
-
-Le {{ facts.meeting.startedAt | datetime }}, le conseil municipal s’est réuni {{ (''dans le lieu suivant : '' ~ facts.meeting.location if facts.meeting.location else ''en un lieu non renseigné'') | text }}, sous la présidence de {{ (facts.meeting.chair.name if facts.meeting.chair else ''une présidence non renseignée'') | text }}{% if facts.meeting.chairRole %}, {{ {''mayor'': ''maire'', ''deputyMayor'': ''adjoint au maire'', ''councillor'': ''membre du conseil municipal''}[facts.meeting.chairRole] }}{% endif %}.
-
-{% if facts.opening %}
-{{ {''met'': ''Le quorum a été constaté à l’ouverture.'', ''notMet'': ''Le quorum n’était pas atteint à l’ouverture.'', ''exempt'': ''L’ouverture relève du régime de seconde convocation.''}[facts.opening.quorum.verdict] }}
+{% if facts.noticeDate or decision.documentDate %}
+{% if facts.noticeDate %}Date de convocation : {{ facts.noticeDate | date }}{% if decision.documentDate %}  
+{% endif %}{% endif %}{% if decision.documentDate %}Date d’affichage : {{ decision.documentDate | date }}{% endif %}
 
 {% endif %}
-{% for status, label in [(''present'',''Présents''),(''represented'',''Absents avec pouvoir''),(''excused'',''Absents excusés''),(''absent'',''Absents'')] %}
-**{{ label }} :** {% for entry in attendance if entry.status == status %}{{ entry.member.name | text }}{% if entry.proxyHolder %} (pouvoir à {{ entry.proxyHolder.name | text }}){% endif %}{% if not loop.last %}, {% endif %}{% else %}Néant{% endfor %}
+Le {{ facts.meeting.startedAt | datetime }}, le conseil municipal s’est réuni {{ (''dans le lieu suivant : '' ~ facts.meeting.location if facts.meeting.location else ''en un lieu non renseigné'') | text }}, sous la présidence de {{ (facts.meeting.chair.name if facts.meeting.chair else ''une présidence non renseignée'') | text }}{% if facts.meeting.chairRole %}, {{ {''mayor'': ''maire'', ''deputyMayor'': ''adjoint au maire'', ''councillor'': ''membre du conseil municipal''}[facts.meeting.chairRole] }}{% endif %}.{% if facts.opening %} {{ {''met'': ''Le quorum a été constaté à l’ouverture.'', ''notMet'': ''Le quorum n’était pas atteint à l’ouverture.'', ''exempt'': ''L’ouverture relève du régime de seconde convocation.''}[facts.opening.quorum.verdict] }}{% endif %}
 
-{% endfor %}
-**Secrétaire de séance :** {{ (facts.meeting.secretary.name if facts.meeting.secretary else ''Non renseigné'') | text }}
-
-{% if facts.recusals %}
-**Déports pour cette délibération :** {% for entry in facts.recusals %}{{ entry.member.name | text }}{% if not loop.last %}, {% endif %}{% endfor %}
-
-{% endif %}
+{% for status, label in [(''present'',''Présents''),(''represented'',''Absents avec pouvoir''),(''excused'',''Absents excusés''),(''absent'',''Absents'')] %}**{{ label }} :** {% for entry in attendance if entry.status == status %}{{ entry.member.name | text }}{% if entry.proxyHolder %} (pouvoir à {{ entry.proxyHolder.name | text }}){% endif %}{% if not loop.last %}, {% endif %}{% else %}Néant{% endfor %}  
+{% endfor %}{% if decision.openingDiffersFromBallot is defined and decision.openingDiffersFromBallot %}**Mouvements avant ce scrutin :** {% for change in decision.attendanceChanges %}{{ change.member.name | text }} ({{ {''present'': ''présent(e)'', ''represented'': ''représenté(e)'', ''excused'': ''excusé(e)'', ''absent'': ''absent(e)''}[change.toStatus] }}{% if change.proxyHolder %}, pouvoir à {{ change.proxyHolder.name | text }}{% endif %}){% if not loop.last %}, {% endif %}{% endfor %}  
+{% endif %}**Secrétaire de séance :** {{ (facts.meeting.secretary.name if facts.meeting.secretary else ''Non renseigné'') | text }}{% if facts.recusals %}  
+**Déports pour cette délibération :** {% for entry in facts.recusals %}{{ entry.member.name | text }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}
 
 {% if decision.number %}
 Délibération n° {{ decision.number | text }}
@@ -846,7 +848,7 @@ Le maire
 </div>
 </div>
 </div>
-', 'h1, h2, h3, h4 { break-after: avoid; } p:has(+ blockquote) { break-after: avoid; } p, li { orphans: 3; widows: 3; } table { break-inside: avoid; } .hall-signatures { margin-top: 2rem; break-inside: avoid; page-break-inside: avoid; break-before: avoid; } .hall-document-body > :has(+ .hall-signatures) { break-after: avoid; } .hall-signatures p { margin: 0; } .hall-signatures > p { margin: 0 0 1rem 50%; } .hall-signatures:has(.hall-signature + .hall-signature) > p { margin-left: 0; } .hall-signatories { display: flex; justify-content: flex-end; } .hall-signature { box-sizing: border-box; width: 50%; padding-bottom: 25mm; } .hall-signature + .hall-signature { padding-left: 1rem; } .hall-signature p + p { margin-top: 0.25rem; } .hall-signatures-handwritten > p { margin: 1.5rem 0 2rem 0; line-height: 2; } .hall-fill { display: inline-block; border-bottom: 1px dotted #000; height: 1em; vertical-align: baseline; } .hall-fill-place { width: 60mm; } .hall-fill-date { width: 45mm; } .hall-fill-holder { width: 75mm; }', '{{ hall.name | text }}', 'Page :page-number / :page-count'),
+', 'h1, h2, h3, h4 { break-after: avoid; } p:has(+ blockquote) { break-after: avoid; } p, li { orphans: 3; widows: 3; } table { break-inside: avoid; } .hall-signatures { margin-top: 2rem; break-inside: avoid; page-break-inside: avoid; break-before: avoid; } .hall-document-body > :has(+ .hall-signatures) { break-after: avoid; } .hall-signatures p { margin: 0; } .hall-signatures > p { margin: 0 0 1rem 50%; } .hall-signatures:has(.hall-signature + .hall-signature) > p { margin-left: 0; } .hall-signatories { display: flex; justify-content: flex-end; } .hall-signature { box-sizing: border-box; width: 50%; padding-bottom: 25mm; } .hall-signature + .hall-signature { padding-left: 1rem; } .hall-signature p + p { margin-top: 0.25rem; } .hall-signatures-handwritten > p { margin: 1.5rem 0 2rem 0; line-height: 2; } .hall-fill { display: inline-block; border-bottom: 1px dotted #000; height: 1em; vertical-align: baseline; } .hall-fill-place { width: 60mm; } .hall-fill-date { width: 45mm; } .hall-fill-holder { width: 75mm; } .hall-document-body h1 { font-size: 13pt; margin: 0 0 0.2rem 0; line-height: 1.25; } .hall-document-body h1 + h1 { font-size: 12pt; margin-bottom: 0.35rem; } .hall-document-body h2 { font-size: 11pt; margin: 0.55rem 0 0.3rem 0; line-height: 1.3; } .hall-document-body p { margin: 0.3rem 0; line-height: 1.38; } .hall-document-body ul, .hall-document-body ol { margin: 0.3rem 0; padding-left: 1.3rem; } .hall-document-body li { margin: 0.12rem 0; } .hall-document-body table { width: auto; min-width: 55%; margin: 0.35rem 0; font-size: 9.5pt; } .hall-document-body th, .hall-document-body td { padding: 0.18rem 0.5rem; } .hall-signatures { margin-top: 1.25rem; }', '{{ hall.name | text }}', 'Page :page-number / :page-count'),
     ('deliberation-list', ARRAY['{# hall:jinja #}
 {{ hall.name | text }}
 

@@ -2063,6 +2063,8 @@ export const fr: Messages = {
     "Le document sera conservé et la rédaction ne sera plus modifiable. Vérifiez l’aperçu avant de confirmer.",
   "decisionDocument.formalities":
     "Le gel du document ne vaut ni signature, ni publication, ni transmission au contrôle de légalité.",
+  "decisionDocument.preparationNotice":
+    "Ce brouillon contient encore des éléments de préparation (cases à cocher ou formule de proposition). Relisez-le et retirez les notes internes avant de figer le PDF.",
   "ballot.resultInformation": "Règle de majorité et quorum",
   "ballot.voteDetails": "Détail des votes",
   "ballot.voteChoice": "Choix",

@@ -55,11 +55,19 @@ const attendanceSheetStylesheet =
 const minutesStylesheet =
   " .hall-commune { font-size: 26pt; font-weight: bold; text-align: center; margin-bottom: 1rem; } .hall-commune p { margin: 0; } .hall-signatures-handwritten > p { line-height: 2.6; } .hall-fill-place { width: 70mm; } .hall-fill-date { width: 60mm; }";
 
+/**
+ * Council decision extract: compact administrative header and spacing so the decision body starts
+ * continuously on page 1 instead of breaking after one line.
+ */
+const councilDecisionStylesheet =
+  " .hall-document-body h1 { font-size: 13pt; margin: 0 0 0.2rem 0; line-height: 1.25; } .hall-document-body h1 + h1 { font-size: 12pt; margin-bottom: 0.35rem; } .hall-document-body h2 { font-size: 11pt; margin: 0.55rem 0 0.3rem 0; line-height: 1.3; } .hall-document-body p { margin: 0.3rem 0; line-height: 1.38; } .hall-document-body ul, .hall-document-body ol { margin: 0.3rem 0; padding-left: 1.3rem; } .hall-document-body li { margin: 0.12rem 0; } .hall-document-body table { width: auto; min-width: 55%; margin: 0.35rem 0; font-size: 9.5pt; } .hall-document-body th, .hall-document-body td { padding: 0.18rem 0.5rem; } .hall-signatures { margin-top: 1.25rem; }";
+
 const familyStylesheet = (documentType: string): string =>
   pdfStylesheet +
   (signedDocumentTypes.includes(documentType) ? signatureStylesheet : "") +
   (documentType === "attendance-sheet" ? attendanceSheetStylesheet : "") +
-  (documentType === "minutes" ? minutesStylesheet : "");
+  (documentType === "minutes" ? minutesStylesheet : "") +
+  (documentType === "council-decision" ? councilDecisionStylesheet : "");
 
 // @implements-requirement HALL-FR-MIN-290
 /** The minutes carry no page header; their footer names the municipality, the document, the meeting and the page. */
