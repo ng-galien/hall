@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { createInterface } from "node:readline/promises";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { stdioMaxBufferBytes } from "./client.js";
 import { DemonstrationWorkspaceClient } from "./demonstration.js";
 import { createWorkspaceMcp, WorkspaceClient } from "./server.js";
 import { hallOrigin, loadSession, loginSession, logoutSession, sessionStatus } from "./session.js";
@@ -43,13 +44,26 @@ async function privatePassword(): Promise<string> {
 async function main() {
   const args = process.argv.slice(2);
   const origin = hallOrigin(process.env.HALL_URL ?? "http://127.0.0.1:3100");
+  const createStdioTransport = () => {
+    const transport = new StdioServerTransport(process.stdin, process.stdout, {
+      maxBufferSize: stdioMaxBufferBytes,
+    });
+    transport.onerror = (error) => {
+      console.error(error instanceof Error ? error.message : String(error));
+    };
+    return transport;
+  };
   if (args.length === 1 && args[0] === "--demonstration") {
-    await createWorkspaceMcp(new DemonstrationWorkspaceClient()).connect(new StdioServerTransport());
+    await createWorkspaceMcp(new DemonstrationWorkspaceClient({ allowLocalFiles: true }), {
+      allowLocalFiles: true,
+    }).connect(createStdioTransport());
     return;
   }
   if (!args.length) {
     const token = process.env.HALL_SESSION_TOKEN ?? (await loadSession(origin))?.token;
-    await createWorkspaceMcp(new WorkspaceClient(origin, token)).connect(new StdioServerTransport());
+    await createWorkspaceMcp(new WorkspaceClient(origin, token, { allowLocalFiles: true }), {
+      allowLocalFiles: true,
+    }).connect(createStdioTransport());
     return;
   }
   const [command, flag, url] = args;

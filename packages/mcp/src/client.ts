@@ -1,23 +1,153 @@
+import { open } from "node:fs/promises";
+import { basename, extname, isAbsolute } from "node:path";
 import { sirenActionSchema } from "@hall/api-contract";
 import { z } from "zod";
 import { describeAction, type HallAction, hallActions } from "./actions.js";
 
 const representationSchema = z.object({ actions: z.array(sirenActionSchema).optional() }).passthrough();
-export const uploadSchema = z.object({
-  name: z.string().min(1).max(255),
-  base64: z.string().max(34952536),
-  mediaType: z.string().default("application/octet-stream"),
-});
-export type Upload = z.infer<typeof uploadSchema>;
-const maximumBytes = 25 * 1024 * 1024;
+
+export const maximumTransferBytes = 25 * 1024 * 1024;
+const maximumBase64Chars = Math.ceil(maximumTransferBytes / 3) * 4;
+/** Stdio JSON-RPC buffer size: holds a 25 MiB base64 payload (~33.3 MiB) plus envelope and over-limit errors up to ~48 MiB raw. */
+export const stdioMaxBufferBytes = 64 * 1024 * 1024;
+
+export const uploadSchema = z
+  .object({
+    name: z.string().min(1).max(255),
+    base64: z.string(),
+    mediaType: z.string().default("application/octet-stream"),
+  })
+  .strict();
+export const localPathUploadSchema = z
+  .object({
+    localPath: z.string().min(1),
+    name: z.string().min(1).max(255).optional(),
+    mediaType: z.string().min(1).optional(),
+  })
+  .strict();
+export const localUploadSchema = z.union([uploadSchema, localPathUploadSchema]);
+export type Upload = z.infer<typeof localUploadSchema>;
+
+export interface WorkspaceClientOptions {
+  allowInternalHttp?: boolean;
+  allowLocalFiles?: boolean;
+}
+
+const mediaTypesByExtension: Readonly<Record<string, string>> = {
+  ".pdf": "application/pdf",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".gif": "image/gif",
+  ".svg": "image/svg+xml",
+  ".txt": "text/plain",
+  ".md": "text/markdown",
+  ".csv": "text/csv",
+  ".json": "application/json",
+  ".geojson": "application/geo+json",
+  ".doc": "application/msword",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  ".xls": "application/vnd.ms-excel",
+  ".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  ".odt": "application/vnd.oasis.opendocument.text",
+  ".ods": "application/vnd.oasis.opendocument.spreadsheet",
+  ".zip": "application/zip",
+};
+
+function inferMediaType(fileName: string): string {
+  const ext = extname(fileName).toLowerCase();
+  return mediaTypesByExtension[ext] ?? "application/octet-stream";
+}
+
+function sizeLimitError(bytes: number): Error {
+  const mib = (bytes / (1024 * 1024)).toFixed(1);
+  return new Error(`File exceeds the 25 MiB transfer limit (received ${mib} MiB).`);
+}
+
+async function readBoundedLocalFile(localPath: string): Promise<Buffer> {
+  let handle: Awaited<ReturnType<typeof open>>;
+  try {
+    handle = await open(localPath, "r");
+  } catch {
+    throw new Error(`Local file not found or unreadable: ${localPath}`);
+  }
+  try {
+    const info = await handle.stat();
+    if (!info.isFile()) {
+      throw new Error(`localPath must point to a regular file: ${localPath}`);
+    }
+    if (info.size > maximumTransferBytes) {
+      throw sizeLimitError(info.size);
+    }
+    const chunks: Buffer[] = [];
+    let total = 0;
+    const chunkSize = 1024 * 1024;
+    while (true) {
+      const remaining = maximumTransferBytes + 1 - total;
+      const toRead = Math.min(chunkSize, remaining);
+      const buffer = Buffer.allocUnsafe(toRead);
+      const { bytesRead } = await handle.read(buffer, 0, toRead, null);
+      if (bytesRead === 0) break;
+      total += bytesRead;
+      if (total > maximumTransferBytes) {
+        throw sizeLimitError(total);
+      }
+      chunks.push(bytesRead === toRead ? buffer : buffer.subarray(0, bytesRead));
+    }
+    return chunks.length === 1 ? chunks[0]! : Buffer.concat(chunks, total);
+  } finally {
+    await handle.close();
+  }
+}
+
+async function resolveUpload(
+  file: Upload,
+  allowLocalFiles: boolean,
+): Promise<{ name: string; mediaType: string; bytes: Buffer }> {
+  if ("localPath" in file) {
+    if (!allowLocalFiles) {
+      throw new Error(
+        "Local file paths (localPath) are only available on the local stdio connector; pass canonical base64 instead.",
+      );
+    }
+    if (!isAbsolute(file.localPath)) {
+      throw new Error("localPath must be an absolute path to a local file.");
+    }
+    const bytes = await readBoundedLocalFile(file.localPath);
+    const name = file.name ?? basename(file.localPath);
+    if (!name || name.length > 255) {
+      throw new Error("File name must be between 1 and 255 characters.");
+    }
+    return { name, mediaType: file.mediaType ?? inferMediaType(name), bytes };
+  }
+
+  if (file.base64.length > maximumBase64Chars) {
+    const approxBytes = Math.floor((file.base64.length * 3) / 4);
+    throw sizeLimitError(Math.max(approxBytes, maximumTransferBytes + 1));
+  }
+  const bytes = Buffer.from(file.base64, "base64");
+  if (bytes.length > maximumTransferBytes) {
+    throw sizeLimitError(bytes.length);
+  }
+  if (bytes.toString("base64") !== file.base64) {
+    throw new Error("File must be canonical base64, at most 25 MiB.");
+  }
+  return { name: file.name, mediaType: file.mediaType, bytes };
+}
 
 export class WorkspaceClient {
   private readonly base: URL;
+  private readonly allowLocalFiles: boolean;
+
   constructor(
     baseUrl: string,
     private readonly session?: string,
-    allowInternalHttp = false,
+    options: boolean | WorkspaceClientOptions = false,
   ) {
+    const allowInternalHttp = typeof options === "boolean" ? options : (options.allowInternalHttp ?? false);
+    this.allowLocalFiles = typeof options === "boolean" ? false : (options.allowLocalFiles ?? false);
     this.base = new URL(baseUrl);
     if (this.base.username || this.base.password || this.base.pathname !== "/" || this.base.search || this.base.hash)
       throw new Error("HALL_URL must be an origin without credentials or path");
@@ -97,35 +227,35 @@ export class WorkspaceClient {
     let body: BodyInit | undefined;
     const headers = new Headers();
     if (file) {
-      const bytes = Buffer.from(file.base64, "base64");
-      if (bytes.length > maximumBytes || bytes.toString("base64") !== file.base64)
-        throw new Error("File must be canonical base64, at most 25 MiB");
+      const resolved = await resolveUpload(file, this.allowLocalFiles);
       const form = new FormData();
       for (const [key, value] of Object.entries(parsed)) if (value !== undefined) form.set(key, String(value));
-      form.set("file", new Blob([bytes], { type: file.mediaType }), file.name);
+      const view = new Uint8Array(
+        resolved.bytes.buffer as ArrayBuffer,
+        resolved.bytes.byteOffset,
+        resolved.bytes.byteLength,
+      );
+      form.set("file", new Blob([view], { type: resolved.mediaType }), resolved.name);
       body = form;
     } else if (action.method !== "DELETE" && action.method !== "GET") {
       headers.set("Content-Type", "application/json");
       body = JSON.stringify(parsed);
     }
-    const response = await this.request(
-      action.href,
-      { method: action.method ?? "POST", headers, body },
-      name === "mail.send" ? 90000 : 30000,
-    );
+    const timeoutMs = name === "mail.send" ? 90000 : file ? 120000 : 30000;
+    const response = await this.request(action.href, { method: action.method ?? "POST", headers, body }, timeoutMs);
     return response.status === 204 ? { success: true } : response.json();
   }
 
   async binary(href: string, offset: number, length: number) {
     const response = await this.request(href);
-    if (Number(response.headers.get("content-length")) > maximumBytes)
+    if (Number(response.headers.get("content-length")) > maximumTransferBytes)
       throw new Error("Binary exceeds 25 MiB transfer limit");
     if (!response.body) throw new Error("Empty binary response");
     const chunks: Uint8Array[] = [];
     let size = 0;
     for await (const chunk of response.body) {
       size += chunk.length;
-      if (size > maximumBytes) {
+      if (size > maximumTransferBytes) {
         throw new Error("Binary exceeds 25 MiB transfer limit");
       }
       chunks.push(chunk);

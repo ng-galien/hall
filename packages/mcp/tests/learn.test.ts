@@ -18,11 +18,29 @@ it("teaches the current capabilities without reading instance data and maps unkn
     expect(overview.isError).not.toBe(true);
     expect(JSON.stringify(overview)).toContain("workspace_discover");
     expect(JSON.stringify(overview)).toContain("Windows private storage");
-    for (const topic of ["connection", "model", "documents", "configuration", "meetings", "protocol"]) {
+    for (const topic of ["connection", "model", "documents", "markdown", "configuration", "meetings", "protocol"]) {
       const learned = await client.callTool({ name: "hall_learn", arguments: { topic } });
       expect(learned.isError).not.toBe(true);
       expect(JSON.stringify(learned)).toContain(topic);
     }
+    const overviewText = JSON.parse((overview.content as Array<{ text: string }>)[0]!.text) as {
+      topics: Array<{ topic: string }>;
+    };
+    expect(overviewText.topics.map((entry) => entry.topic)).toContain("markdown");
+    const markdown = JSON.stringify(await client.callTool({ name: "hall_learn", arguments: { topic: "markdown" } }));
+    expect(markdown).toContain("::image[");
+    expect(markdown).toContain(":resource[");
+    expect(markdown).toContain("::resource-embed[");
+    expect(markdown).toContain("++underline++");
+    expect(markdown).toContain("resource.create-editor-asset");
+    expect(markdown).toContain("/api/resources?path=");
+    expect(markdown).toContain("image/jpeg");
+    expect(markdown).toContain("resource.update-content");
+    expect(markdown).not.toContain("::generated-content");
+    expect(markdown).not.toContain("::meeting-notice");
+    const protocol = JSON.stringify(await client.callTool({ name: "hall_learn", arguments: { topic: "protocol" } }));
+    expect(protocol).toContain("localPath");
+    expect(protocol).toContain("25 MiB");
     const documents = JSON.stringify(await client.callTool({ name: "hall_learn", arguments: { topic: "documents" } }));
     expect(documents).toContain("resource.update-metadata");
     expect(documents).toContain("#RRGGBB");

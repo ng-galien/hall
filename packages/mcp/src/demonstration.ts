@@ -69,11 +69,15 @@ function unreachable(error: unknown) {
 /** Workspace client that follows the demonstration application: the connection is read again on every call. */
 // @implements-requirement HALL-FR-WSP-470
 export class DemonstrationWorkspaceClient {
+  constructor(private readonly options: { allowLocalFiles?: boolean } = {}) {}
+
   private async call<T>(operation: (client: WorkspaceClient) => Promise<T>): Promise<T> {
     const connection = await loadDemonstrationConnection();
     if (!connection) throw new Error(closedMessage);
     try {
-      return await operation(new WorkspaceClient(connection.origin, connection.token));
+      return await operation(
+        new WorkspaceClient(connection.origin, connection.token, { allowLocalFiles: this.options.allowLocalFiles }),
+      );
     } catch (error) {
       if (unreachable(error)) throw new Error(closedMessage);
       if (error instanceof Error && error.message.startsWith("Hall HTTP 401"))

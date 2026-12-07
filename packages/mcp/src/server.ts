@@ -20,7 +20,7 @@ import {
   workspaceActionSchema,
   workspaceActions,
 } from "./actions.js";
-import { uploadSchema, WorkspaceClient } from "./client.js";
+import { localUploadSchema, uploadSchema, WorkspaceClient } from "./client.js";
 import { hallLearn } from "./learn.js";
 
 function result(value: unknown) {
@@ -41,7 +41,16 @@ async function report(operation: () => Promise<unknown>) {
 // @implements-requirement HALL-FR-WSP-470
 export type WorkspaceAccess = Pick<WorkspaceClient, "read" | "execute" | "binary">;
 
-export function createWorkspaceMcp(client: WorkspaceAccess) {
+export interface WorkspaceMcpOptions {
+  /** Allow `{ localPath }` file uploads read directly from disk (local stdio connector only; never enabled over HTTP). */
+  allowLocalFiles?: boolean;
+}
+
+export function createWorkspaceMcp(client: WorkspaceAccess, options: WorkspaceMcpOptions = {}) {
+  const fileUploadSchema = options.allowLocalFiles ? localUploadSchema : uploadSchema;
+  const uploadHint = options.allowLocalFiles
+    ? "File transfers up to 25 MiB: pass { localPath, name?, mediaType? } (preferred on local stdio to avoid base64 overhead) or { name, base64, mediaType? }."
+    : "File transfers limited to 25 MiB as canonical base64.";
   const server = new McpServer({ name: "hall-workspace", version: "1.0.0" });
   server.registerTool(
     "hall_learn",
@@ -86,13 +95,12 @@ export function createWorkspaceMcp(client: WorkspaceAccess) {
   server.registerTool(
     "mail_execute",
     {
-      description:
-        "Prepare shared mail, manage recipient groups or record an Outlook verification. Never sends email. Record a verification only after the user or an authorized operator actually checked Outlook; never infer not-sent from a timeout.",
+      description: `Prepare shared mail, manage recipient groups or record an Outlook verification. Never sends email. Record a verification only after the user or an authorized operator actually checked Outlook; never infer not-sent from a timeout. ${uploadHint}`,
       inputSchema: {
         href: z.string(),
         action: mailPreparationActionSchema,
         input: z.record(z.string(), z.unknown()).default({}),
-        file: uploadSchema.optional(),
+        file: fileUploadSchema.optional(),
       },
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
     },
@@ -130,8 +138,7 @@ export function createWorkspaceMcp(client: WorkspaceAccess) {
           preparedSubjects: "/api/council-business/prepared-subjects",
         },
         actions: Object.keys(workspaceActions).map((name) => describeAction(workspaceActionSchema.parse(name))),
-        workflow:
-          "Read entry point; follow links; call workspace_execute with the representation href, advertised action name and its input. Keep expectedVersion from the content you edited; never overwrite a conflict automatically. Upload files as canonical base64. Folder paths organize resources and do not imply business associations.",
+        workflow: `Read entry point; follow links; call workspace_execute with the representation href, advertised action name and its input. Keep expectedVersion from the content you edited; never overwrite a conflict automatically. ${uploadHint} Folder paths organize resources and do not imply business associations.`,
       }),
   );
   server.registerTool(
@@ -203,13 +210,12 @@ export function createWorkspaceMcp(client: WorkspaceAccess) {
   server.registerTool(
     "workspace_execute",
     {
-      description:
-        "Execute an existing workspace action after rechecking its availability. Discover action schemas first. The href is the representation which advertises the action, not its mutation endpoint. Existing Hall permissions, locks and optimistic versions apply. File transfers limited to 25 MiB.",
+      description: `Execute an existing workspace action after rechecking its availability. Discover action schemas first. The href is the representation which advertises the action, not its mutation endpoint. Existing Hall permissions, locks and optimistic versions apply. ${uploadHint}`,
       inputSchema: {
         href: z.string(),
         action: workspaceActionSchema,
         input: z.record(z.string(), z.unknown()).default({}),
-        file: uploadSchema.optional(),
+        file: fileUploadSchema.optional(),
       },
       annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
     },
