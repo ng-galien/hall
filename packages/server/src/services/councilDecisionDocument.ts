@@ -115,6 +115,33 @@ export function renderCouncilDecisionFacts(facts: CouncilDecisionFacts, document
     : "";
   const voters = totals.approve + totals.reject + totals.abstain + totals.blank + totals.invalid;
   const present = attendance.filter((entry) => entry.status === "present").length;
+  const ballotPresent = facts.attendance.filter((entry) => entry.status === "present").length;
+  const openingByMember = new Map((opening?.attendance ?? []).map((entry) => [entry.member.id, entry]));
+  const statusLabels: Record<CouncilDecisionFacts["attendance"][number]["status"], string> = {
+    present: "présent(e)",
+    represented: "représenté(e)",
+    excused: "excusé(e)",
+    absent: "absent(e)",
+  };
+  const changes = opening
+    ? facts.attendance.filter((entry) => {
+        const atOpening = openingByMember.get(entry.member.id);
+        return (
+          !atOpening ||
+          atOpening.status !== entry.status ||
+          (atOpening.proxyHolder?.id ?? null) !== (entry.proxyHolder?.id ?? null)
+        );
+      })
+    : [];
+  const ballotPresentRow = changes.length ? `<dt>Présents au scrutin</dt><dd>${ballotPresent}</dd>` : "";
+  const changesHtml = changes.length
+    ? `<p class="decision-attendance-changes"><strong>Mouvements avant ce scrutin :</strong> ${changes
+        .map(
+          (entry) =>
+            `${escapeHtml(entry.member.name)} (${statusLabels[entry.status]}${entry.proxyHolder ? `, pouvoir à ${escapeHtml(entry.proxyHolder.name)}` : ""})`,
+        )
+        .join(", ")}</p>`
+    : "";
   const counts = opening?.quorum ?? facts.quorum;
   const recusals = facts.recusals.length
     ? `<p><strong>Déports pour cette délibération :</strong> ${facts.recusals.map((entry) => escapeHtml(entry.member.name)).join(", ")}</p>`
@@ -124,9 +151,9 @@ export function renderCouncilDecisionFacts(facts: CouncilDecisionFacts, document
     <h1>Extrait du registre des délibérations du conseil municipal</h1>
     <h2>Séance du ${escapeHtml(dateText)}</h2>
     <div class="decision-facts-columns">
-      <div class="decision-counts"><dl><dt>Membres en exercice</dt><dd>${counts.memberCount}</dd><dt>Présents${opening ? " à l’ouverture" : " au scrutin"}</dt><dd>${present}</dd><dt>Votants au scrutin</dt><dd>${voters}</dd></dl><dl class="decision-dates"><dt>Date de convocation</dt><dd>${shortDate(facts.noticeDate)}</dd><dt>Date d’affichage</dt><dd>${shortDate(documentDate)}</dd></dl></div>
+      <div class="decision-counts"><dl><dt>Membres en exercice</dt><dd>${counts.memberCount}</dd><dt>Présents${opening ? " à l’ouverture" : " au scrutin"}</dt><dd>${present}</dd>${ballotPresentRow}<dt>Votants au scrutin</dt><dd>${voters}</dd></dl><dl class="decision-dates"><dt>Date de convocation</dt><dd>${shortDate(facts.noticeDate)}</dd><dt>Date d’affichage</dt><dd>${shortDate(documentDate)}</dd></dl></div>
       <div class="decision-opening"><p>L’an ${escapeHtml(frenchYear(year))}, le ${escapeHtml(formatted({ day: "numeric", month: "long" }))}, à ${escapeHtml(time)}, le conseil municipal ${hall} s’est réuni ${location}, sous la présidence de ${chair}.${quorum}</p>
-      <p class="decision-attendance"><strong>${opening ? "Présents" : "Présents au scrutin"} :</strong> ${names("present")}<br><strong>Absents avec pouvoir :</strong> ${names("represented")}<br><strong>Absents excusés :</strong> ${names("excused")}<br><strong>Absents :</strong> ${names("absent")}<br><strong>Secrétaire de séance :</strong> ${facts.meeting.secretary ? escapeHtml(facts.meeting.secretary.name) : "Non renseigné"}</p>${recusals}</div>
+      <p class="decision-attendance"><strong>${opening ? "Présents" : "Présents au scrutin"} :</strong> ${names("present")}<br><strong>Absents avec pouvoir :</strong> ${names("represented")}<br><strong>Absents excusés :</strong> ${names("excused")}<br><strong>Absents :</strong> ${names("absent")}<br><strong>Secrétaire de séance :</strong> ${facts.meeting.secretary ? escapeHtml(facts.meeting.secretary.name) : "Non renseigné"}</p>${changesHtml}${recusals}</div>
     </div>
   </section>`;
 }

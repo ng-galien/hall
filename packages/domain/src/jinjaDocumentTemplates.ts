@@ -27,6 +27,15 @@ Seconde convocation envoyée le {{ reconvocation.sentAt | datetime }} pour le {{
 - {{ entry.member.name | text }} : {{ {'present': 'Présent(e)', 'represented': 'Représenté(e)', 'excused': 'Excusé(e)', 'absent': 'Absent(e)'}[entry.status] }}{% if entry.proxyHolder %}, pouvoir à {{ entry.proxyHolder.name | text }}{% endif %}
 {% endfor %}
 
+{% if minutes.attendanceMovements %}
+Mouvements en cours de séance :
+
+{% for movement in minutes.attendanceMovements %}
+- {{ movement.observedAt | datetime }}, {{ movement.member.name | text }} : {{ {'present': 'Présent(e)', 'represented': 'Représenté(e)', 'excused': 'Excusé(e)', 'absent': 'Absent(e)'}[movement.status] }}{% if movement.proxyHolder %}, pouvoir à {{ movement.proxyHolder.name | text }}{% endif %}.
+{% endfor %}
+
+{% endif %}
+
 {% if minutes.conduct.auxiliaryAttendances %}
 Assistaient également :
 
@@ -239,7 +248,8 @@ export const jinjaDecisionFacts = `{% set facts = decision.facts %}
 | Effectif | Nombre |
 | --- | ---: |
 | Membres en exercice | {{ quorum.memberCount }} |
-| Présents {{ 'à l’ouverture' if facts.opening else 'au scrutin' }} | {{ attendance | selectattr('status', 'equalto', 'present') | list | length }} |
+| Présents {{ 'à l’ouverture' if facts.opening else 'au scrutin' }} | {{ attendance | selectattr('status', 'equalto', 'present') | list | length }} |{% if decision.openingDiffersFromBallot %}
+| Présents au scrutin | {{ decision.ballotPresentCount }} |{% endif %}
 | Votants au scrutin | {{ decision.totals.approve + decision.totals.reject + decision.totals.abstain + decision.totals.blank + decision.totals.invalid }} |
 
 Date de convocation : {{ facts.noticeDate | date if facts.noticeDate else 'Non renseignée' }}  
@@ -255,6 +265,10 @@ Le {{ facts.meeting.startedAt | datetime }}, le conseil municipal s’est réuni
 **{{ label }} :** {% for entry in attendance if entry.status == status %}{{ entry.member.name | text }}{% if entry.proxyHolder %} (pouvoir à {{ entry.proxyHolder.name | text }}){% endif %}{% if not loop.last %}, {% endif %}{% else %}Néant{% endfor %}
 
 {% endfor %}
+{% if decision.openingDiffersFromBallot %}
+**Mouvements avant ce scrutin :** {% for change in decision.attendanceChanges %}{{ change.member.name | text }} ({{ {'present': 'présent(e)', 'represented': 'représenté(e)', 'excused': 'excusé(e)', 'absent': 'absent(e)'}[change.toStatus] }}{% if change.proxyHolder %}, pouvoir à {{ change.proxyHolder.name | text }}{% endif %}){% if not loop.last %}, {% endif %}{% endfor %}
+
+{% endif %}
 **Secrétaire de séance :** {{ (facts.meeting.secretary.name if facts.meeting.secretary else 'Non renseigné') | text }}
 
 {% if facts.recusals %}

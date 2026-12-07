@@ -73,6 +73,9 @@ describe("council decision documentary facts", () => {
     expect(html).toContain("Présente au début");
     expect(html).toContain("Le quorum n’était pas atteint à l’ouverture");
     expect(html).not.toContain("Le quorum a été constaté");
+    expect(html).toContain("Présents au scrutin");
+    expect(html).toContain("Mouvements avant ce scrutin");
+    expect(html).toContain("Marie &lt;Martin&gt; (présent(e))");
     const signatures = renderCouncilDecisionResult(facts);
     expect(signatures).toContain("Le maire");
     expect(signatures).not.toContain("Marie &lt;Martin&gt;");

@@ -87,6 +87,44 @@ export function createPasswordLinkService({
     config.publicOrigin ? `${config.publicOrigin}${PASSWORD_LINK_PATH}#${token}` : null;
 
   const sendLink = async (userId: string, purpose: PasswordLinkPurpose): Promise<PasswordLinkDelivery> => {
+    // Pre-flight check: do not revoke any active link when the public origin or sender address is unconfigured.
+    if (!config.publicOrigin) {
+      const account = await securityRepository.findUserById(userId);
+      if (!account) return "not_found";
+      if (account.status !== "active") return "inactive";
+      await unitOfWork.execute(() =>
+        securityRepository.recordAccountMail(userId, {
+          kind: purpose,
+          outcome: "failed",
+          failureCode: "public_origin_not_configured",
+          sentAt: clock.now(),
+        }),
+      );
+      logger.warn(
+        { userId, kind: purpose, outcome: "failed", failureCode: "public_origin_not_configured" },
+        "Account email not sent",
+      );
+      return "failed";
+    }
+    const sender = await securityRepository.accountMailSender();
+    if (!z.email().safeParse(sender.senderAddress).success) {
+      const account = await securityRepository.findUserById(userId);
+      if (!account) return "not_found";
+      if (account.status !== "active") return "inactive";
+      await unitOfWork.execute(() =>
+        securityRepository.recordAccountMail(userId, {
+          kind: purpose,
+          outcome: "failed",
+          failureCode: "missing_sender",
+          sentAt: clock.now(),
+        }),
+      );
+      logger.warn(
+        { userId, kind: purpose, outcome: "failed", failureCode: "missing_sender" },
+        "Account email not sent",
+      );
+      return "failed";
+    }
     const token = randomBytes(32).toString("base64url");
     const issued = await unitOfWork.execute(() =>
       securityRepository.issuePasswordLink(userId, purpose, hashSessionToken(token), clock.now()),

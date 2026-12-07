@@ -101,6 +101,21 @@ export function minutesTemplateData(
   subjects: ReadonlyMap<string, ResolvedSubjectText>,
   directory: SignatoryDirectory = emptySignatoryDirectory,
 ) {
+  const attendanceById = new Map(minutes.facts.attendance.map((entry) => [entry.id, entry]));
+  const attendanceMovements = minutes.facts.conduct.attendanceEvents.flatMap((event) => {
+    const entry = attendanceById.get(event.meetingAttendanceId);
+    if (!entry) return [];
+    return [
+      {
+        observedAt: event.observedAt,
+        member: entry.member,
+        status: event.status,
+        proxyHolder: event.proxyHolderAttendanceId
+          ? (attendanceById.get(event.proxyHolderAttendanceId)?.member ?? null)
+          : null,
+      },
+    ];
+  });
   return {
     id: minutes.id,
     facts: minutes.facts,
@@ -119,6 +134,7 @@ export function minutesTemplateData(
         ...entry,
         proxyHolder: minutes.facts.attendance.find((candidate) => candidate.id === entry.proxyHolderId)?.member ?? null,
       })),
+    attendanceMovements,
     conduct: minutes.facts.conduct,
     points: minutes.facts.agenda.map((item) => {
       const ballot = minutes.facts.ballots.find((candidate) => candidate.agendaItemId === item.id);
@@ -178,6 +194,37 @@ export function minutesTemplateData(
   };
 }
 
+function decisionAttendanceSummary(facts: CouncilDecisionDetail["facts"]) {
+  const ballotPresentCount = facts.attendance.filter((entry) => entry.status === "present").length;
+  if (!facts.opening) {
+    return { openingDiffersFromBallot: false, ballotPresentCount, attendanceChanges: [] };
+  }
+  const openingByMember = new Map(facts.opening.attendance.map((entry) => [entry.member.id, entry]));
+  const attendanceChanges = facts.attendance.flatMap((entry) => {
+    const atOpening = openingByMember.get(entry.member.id);
+    if (
+      atOpening &&
+      atOpening.status === entry.status &&
+      (atOpening.proxyHolder?.id ?? null) === (entry.proxyHolder?.id ?? null)
+    ) {
+      return [];
+    }
+    return [
+      {
+        member: entry.member,
+        fromStatus: atOpening?.status ?? null,
+        toStatus: entry.status,
+        proxyHolder: entry.proxyHolder,
+      },
+    ];
+  });
+  return {
+    openingDiffersFromBallot: attendanceChanges.length > 0,
+    ballotPresentCount,
+    attendanceChanges,
+  };
+}
+
 /** `mayor.name`: the mayor in office when the document is rendered, or null. */
 export function documentTemplateData(input: {
   hall: HallSettings;
@@ -196,7 +243,13 @@ export function documentTemplateData(input: {
     meeting: input.meeting,
     notice: input.notice,
     minutes: input.minutes ? minutesTemplateData(input.minutes, input.subjects, directory) : null,
-    decision: input.decision ? { ...input.decision, totals: councilDecisionVoteTotals(input.decision.facts) } : null,
+    decision: input.decision
+      ? {
+          ...input.decision,
+          totals: councilDecisionVoteTotals(input.decision.facts),
+          ...decisionAttendanceSummary(input.decision.facts),
+        }
+      : null,
     deliberations: input.minutes ? examinedDeliberations(input.minutes.facts) : [],
     generated: input.generated,
     dossier: input.generated?.data?.dossier ?? null,
