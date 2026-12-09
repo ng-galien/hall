@@ -422,13 +422,8 @@ Secrétariat de séance
 
 ## Séance, présences et pouvoirs
 
-Séance n° {{ minutes.meeting.number }}  
-Ouverture : {{ minutes.meeting.startedAt | datetime }}  
-Clôture : {{ minutes.meeting.closedAt | datetime }}  
-Lieu : {{ (minutes.meeting.location or ''Non renseigné'') | text }}
-
-Président de séance : {{ (minutes.meeting.chair.name if minutes.meeting.chair else ''Non renseigné'') | text }}  
-Secrétaire de séance : {{ (minutes.meeting.secretary.name if minutes.meeting.secretary else ''Non renseigné'') | text }}
+Séance n° {{ minutes.meeting.number }} · Ouverture : {{ minutes.meeting.startedAt | datetime }} · Clôture : {{ minutes.meeting.closedAt | datetime }} · Lieu : {{ (minutes.meeting.location or ''Non renseigné'') | text }}  
+Président de séance : {{ (minutes.meeting.chair.name if minutes.meeting.chair else ''Non renseigné'') | text }} · Secrétaire de séance : {{ (minutes.meeting.secretary.name if minutes.meeting.secretary else ''Non renseigné'') | text }}
 
 {% for observation in minutes.conduct.quorumObservations if observation.agendaItemId == none %}
 Quorum à l’ouverture : {{ {''met'': ''atteint'', ''notMet'': ''non atteint'', ''exempt'': ''seconde convocation, sans condition de quorum''}[observation.facts.verdict] }}, {{ observation.facts.presentCount }} présents sur {{ observation.facts.requiredPresent }} requis.
@@ -442,8 +437,12 @@ Seconde convocation après la séance n° {{ minutes.meeting.reconvenedFrom.numb
 Seconde convocation envoyée le {{ reconvocation.sentAt | datetime }} pour le {{ reconvocation.scheduledAt | datetime }}.
 
 {% endfor %}
-{% for entry in minutes.attendance %}
-- {{ entry.member.name | text }} : {{ {''present'': ''Présent(e)'', ''represented'': ''Représenté(e)'', ''excused'': ''Excusé(e)'', ''absent'': ''Absent(e)''}[entry.status] }}{% if entry.proxyHolder %}, pouvoir à {{ entry.proxyHolder.name | text }}{% endif %}
+{% for status, label in [[''present'', ''Présents''], [''represented'', ''Représentés''], [''excused'', ''Excusés''], [''absent'', ''Absents'']] %}
+{% set group = minutes.attendance | selectattr(''status'', ''equalto'', status) | list %}
+{% if group %}
+{{ label }} ({{ group | length }}) : {% for entry in group %}{{ entry.member.name | text }}{% if entry.proxyHolder %} (pouvoir à {{ entry.proxyHolder.name | text }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.
+
+{% endif %}
 {% endfor %}
 
 {% if minutes.attendanceMovements is defined and minutes.attendanceMovements %}
@@ -454,13 +453,8 @@ Mouvements en cours de séance :
 {% endfor %}
 
 {% endif %}
-
 {% if minutes.conduct.auxiliaryAttendances %}
-Assistaient également :
-
-{% for entry in minutes.conduct.auxiliaryAttendances %}
-- {{ entry.name | text }}{% if entry.quality %} ({{ entry.quality | text }}){% endif %}
-{% endfor %}
+Assistaient également : {% for entry in minutes.conduct.auxiliaryAttendances %}{{ entry.name | text }}{% if entry.quality %} ({{ entry.quality | text }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.
 
 {% endif %}
 {% if minutes.conduct.officerChanges %}
@@ -483,6 +477,8 @@ Huis clos :
 ## Examen des points
 
 {% macro minutes_point(point) %}
+<div class="hall-point">
+
 ### {{ point.number }}. {{ point.title | text }}
 
 {% if point.introducedAt %}
@@ -501,8 +497,6 @@ Non examiné.
 
 {% endif %}
 {% if point.narrative %}
-#### Discussion
-
 {{ point.narrative | markdown }}
 
 {% endif %}
@@ -526,23 +520,24 @@ Quorum constaté le {{ observation.observedAt | datetime }} : {{ observation.fac
 {% else %}
 {% set outcome = ''Sans décision'' %}
 {% endif %}
-> **Scrutin {{ ''public'' if point.ballot.mode == ''public'' else ''secret'' }} : {{ outcome }}**
->
-> Pour : {{ point.ballot.totals.approve }} · Contre : {{ point.ballot.totals.reject }} · Abstentions : {{ point.ballot.totals.abstain }}{% if point.ballot.mode == ''secret'' %} · Blancs : {{ point.ballot.totals.blank }} · Nuls : {{ point.ballot.totals.invalid }}{% endif %} · Non-participations : {{ point.ballot.totals.nonParticipation }}{% if point.ballot.tieBreakApplied is defined and point.ballot.tieBreakApplied %} · Voix prépondérante du président{% endif %}
+> **Scrutin {{ ''public'' if point.ballot.mode == ''public'' else ''secret'' }} : {{ outcome }}** · Pour : {{ point.ballot.totals.approve }} · Contre : {{ point.ballot.totals.reject }} · Abstentions : {{ point.ballot.totals.abstain }}{% if point.ballot.mode == ''secret'' %} · Blancs : {{ point.ballot.totals.blank }} · Nuls : {{ point.ballot.totals.invalid }}{% endif %} · Non-participations : {{ point.ballot.totals.nonParticipation }}{% if point.ballot.tieBreakApplied is defined and point.ballot.tieBreakApplied %} · Voix prépondérante du président{% endif %}
 
 {% elif point.kind == ''minutesApproval'' %}
 Non arrêté.
 
 {% endif %}
+
+</div>
 {% endmacro %}
-{% for point in minutes.points if not point.introducedAt %}
+{% set added = minutes.points | selectattr(''introducedAt'') | list %}
+{% set closing = (added | last) if added else (minutes.points | last) %}
+{% for point in minutes.points if not point.introducedAt and point.id != closing.id %}
 {{ minutes_point(point) }}
 {% endfor %}
-{% set added = minutes.points | selectattr(''introducedAt'') | list %}
-{% if added %}
+{% if added | length > 1 %}
 ## Questions ajoutées en séance
 
-{% for point in added %}
+{% for point in added if point.id != closing.id %}
 {{ minutes_point(point) }}
 {% endfor %}
 {% endif %}
@@ -550,6 +545,15 @@ Non arrêté.
 {% set qualities = {''mayor'': ''maire'', ''deputyMayor'': ''adjoint au maire'', ''councillor'': ''membre du conseil municipal''} %}
 {% set chair = minutes.signatories.chair %}
 {% set secretary = minutes.signatories.secretary %}
+<div class="hall-closing">
+
+{% if added | length == 1 %}
+## Questions ajoutées en séance
+
+{% endif %}
+{% if minutes.points %}
+{{ minutes_point(closing) }}
+{% endif %}
 <div class="hall-signatures hall-signatures-handwritten">
 
 Fait à <span class="hall-fill hall-fill-place"></span>, le <span class="hall-fill hall-fill-date"></span>
@@ -575,7 +579,8 @@ Le président de séance
 </div>
 </div>
 </div>
-', 'h1, h2, h3, h4 { break-after: avoid; } p:has(+ blockquote) { break-after: avoid; } p, li { orphans: 3; widows: 3; } table { break-inside: avoid; } .hall-signatures { margin-top: 2rem; break-inside: avoid; page-break-inside: avoid; break-before: avoid; } .hall-document-body > :has(+ .hall-signatures) { break-after: avoid; } .hall-signatures p { margin: 0; } .hall-signatures > p { margin: 0 0 1rem 50%; } .hall-signatures:has(.hall-signature + .hall-signature) > p { margin-left: 0; } .hall-signatories { display: flex; justify-content: flex-end; } .hall-signature { box-sizing: border-box; width: 50%; padding-bottom: 25mm; } .hall-signature + .hall-signature { padding-left: 1rem; } .hall-signature p + p { margin-top: 0.25rem; } .hall-signatures-handwritten > p { margin: 1.5rem 0 2rem 0; line-height: 2; } .hall-fill { display: inline-block; border-bottom: 1px dotted #000; height: 1em; vertical-align: baseline; } .hall-fill-place { width: 60mm; } .hall-fill-date { width: 45mm; } .hall-fill-holder { width: 75mm; } .hall-commune { font-size: 26pt; font-weight: bold; text-align: center; margin-bottom: 1rem; } .hall-commune p { margin: 0; } .hall-signatures-handwritten > p { line-height: 2.6; } .hall-fill-place { width: 70mm; } .hall-fill-date { width: 60mm; }', '', '{{ hall.name | text }} · Procès-verbal du conseil · Séance du {{ minutes.meeting.startedAt | date }} · Page :page-number / :page-count'),
+</div>
+', 'h1, h2, h3, h4 { break-after: avoid; } p:has(+ blockquote) { break-after: avoid; } p, li { orphans: 3; widows: 3; } table { break-inside: avoid; } .hall-signatures { margin-top: 2rem; break-inside: avoid; page-break-inside: avoid; break-before: avoid; } .hall-document-body > :has(+ .hall-signatures) { break-after: avoid; } .hall-signatures p { margin: 0; } .hall-signatures > p { margin: 0 0 1rem 50%; } .hall-signatures:has(.hall-signature + .hall-signature) > p { margin-left: 0; } .hall-signatories { display: flex; justify-content: flex-end; } .hall-signature { box-sizing: border-box; width: 50%; padding-bottom: 25mm; } .hall-signature + .hall-signature { padding-left: 1rem; } .hall-signature p + p { margin-top: 0.25rem; } .hall-signatures-handwritten > p { margin: 1.5rem 0 2rem 0; line-height: 2; } .hall-fill { display: inline-block; border-bottom: 1px dotted #000; height: 1em; vertical-align: baseline; } .hall-fill-place { width: 60mm; } .hall-fill-date { width: 45mm; } .hall-fill-holder { width: 75mm; } .hall-commune { font-size: 16pt; font-weight: bold; text-align: center; margin-bottom: 0; } .hall-commune p { margin: 0; } .hall-signatures { margin-top: 8mm; } .hall-signatures-handwritten > p { margin: 3mm 0 5mm 0; line-height: 2.6; } .hall-fill-place { width: 70mm; } .hall-fill-date { width: 60mm; } @page { margin: 15mm 17mm 17mm 17mm; } :root { font-size: 10.5pt; line-height: 1.35; } h1 { font-size: 13.5pt; text-align: center; margin: 0 0 5mm 0; } h2 { font-size: 11.5pt; margin: 6mm 0 2.5mm 0; padding-bottom: 0.8mm; border-bottom: 0.5pt solid #000; } h3 { font-size: 10.5pt; margin: 4.5mm 0 1.2mm 0; } p { margin: 0 0 1.6mm 0; } .hall-point { break-inside: avoid; } blockquote { margin: 1.2mm 0 0 0; padding-inline-start: 2mm; border-inline-start: 1.5pt solid #73777f; } blockquote p { margin: 0; } .hall-closing { break-inside: avoid; }', '', '{{ hall.name | text }} · Procès-verbal du conseil · Séance du {{ minutes.meeting.startedAt | date }} · Page :page-number / :page-count'),
     ('meeting-notice', ARRAY['{# hall:jinja #}
 {{ notice.hall.name | text }}
 

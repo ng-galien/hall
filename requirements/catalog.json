@@ -11386,6 +11386,7 @@
       "acceptanceCriteria": [
         "Le procès-verbal de chaque séance est signé par le maire et le ou les secrétaires.",
         "Le modèle par défaut du procès-verbal se termine par un bloc de signature en mise en page administrative, sans tableau ni bordure : la ligne « Fait à …, le … » dont le lieu et la date restent à écrire à la main (HALL-FR-MIN-290), puis deux signataires côte à côte, à gauche « Le secrétaire de séance », à droite « Le président de séance », chacun suivi du nom de l’élu enregistré dans les faits de clôture, de sa qualité (« maire », « adjoint au maire » ou « membre du conseil municipal ») et d’un espace libre pour la signature manuscrite ; le bloc ne se coupe pas entre deux pages.",
+        "Le dernier point imprimé du procès-verbal et le bloc de signature sont sur la même page, et le bloc n’est jamais coupé entre deux pages, quelle que soit la longueur du procès-verbal et même quand la fin du procès-verbal tombe en bas de page.",
         "L’intitulé de droite est « Le président de séance » quel que soit l’élu qui préside : quand le maire préside, sa qualité « maire » figure sous son nom.",
         "La qualité est le rôle du mandat de l’élu lu dans l’annuaire au moment du rendu ; elle n’est pas figée dans les faits de clôture. Sans mandat lisible, le nom figure sans qualité ; sans président ou secrétaire de séance enregistré, le bloc garde l’intitulé et l’espace de signature avec un nom vide.",
         "Un modèle installé dont le texte est encore un modèle par défaut précédent reçoit ce bloc par le remplacement explicite des modèles par défaut ; un modèle personnalisé reste inchangé."
@@ -11424,6 +11425,12 @@
           "origin": "product",
           "statement": "Le bloc porte « Le secrétaire de séance » à gauche et « Le président de séance » à droite, chacun avec sa qualité de mandat. Mots de l’utilisateur du 16 novembre 2026 : « normalement la signature du maire a priori devrait être à droite, et il faudrait pas mettre le secrétariat, faudrait mettre […] secrétaire » ; « tu mets le président de séance. Hein, tu mets pas le maire, tu mets le président de séance. Avec sa qualité et le secrétaire de séance avec sa qualité. Conseil municipal ou adjoint, quand c'est un adjoint. »",
           "sourceIds": []
+        },
+        {
+          "key": "closing-page",
+          "origin": "product",
+          "statement": "Le dernier point imprimé et le bloc de signature restent ensemble sur une page et le bloc n’est jamais coupé. Mots d’Alexandre du 9 décembre 2026 : « on a la signature qui est sur, la seule sur la 3e, donc tu peux peut-être un tout petit peu espacer [...] un peu plus espacé, des sauts de page » ; « Oui, porte-le » (porter le modèle installé à la mairie dans le modèle par défaut).",
+          "sourceIds": []
         }
       ]
     },
@@ -11434,13 +11441,17 @@
         "state": "accepted",
         "since": "2026-11-14"
       },
-      "statement": "The default minutes template follows the minutes model of the municipality: discussions without the text of the subjects, the municipality at the head of the first page, a footer naming the document, and a place and date of signature written by hand.",
+      "statement": "The default minutes template follows the minutes model of the municipality: discussions without the text of the subjects, the municipality at the head of the first page, a footer naming the document, a place and date of signature written by hand, and a condensed layout whose page breaks fall between the points.",
       "acceptanceCriteria": [
         "The default minutes template prints, for each point, its title, its state, its discussion, its quorum observations, its recusals and its ballot; it does not print the text of the subject presented.",
         "The name of the municipality heads the first page of the minutes, above the title; the pages carry no header recalling the municipality.",
         "The footer of each page gives the name of the municipality, the title « Procès-verbal du conseil », the date of the meeting and « Page n / N ».",
-        "The attendance list gives each member with « Présent(e) », « Représenté(e) », « Excusé(e) » or « Absent(e) ».",
+        "The attendance gives one line per status present in the meeting, in this order: « Présents », « Représentés » with the holder of each proxy, « Excusés », « Absents », each with its number of members and the members in council table order. The meeting number, opening, closing and place form one line, the meeting chair and secretary the next; the persons attending the meeting form one line, each with the quality when it is recorded.",
         "Before the signatures of the meeting chair and secretary (HALL-FR-MIN-280), the line « Fait à …, le … » leaves the place and the date to be written by hand, with room enough for the handwriting.",
+        "Under the title of a point, the minutes print its discussion directly, without an intermediate heading; the result of its ballot forms one line: ballot mode, outcome, for, against, abstentions, blank and invalid for a secret ballot, non-participations.",
+        "A point whose content fits on one page is not split across two pages; page breaks fall between the points.",
+        "When a single question was added during the meeting, the title « Questions ajoutées en séance » stays on the page of that question.",
+        "The default minutes of a meeting without point, with one point, without added question, or with one or several added questions render without error.",
         "An installed minutes template whose body is still a previous default receives this default through the explicit replacement of the default templates, with its header and footer while these are still a previous default; a customized template is left unchanged. The Alésia demonstration uses this default."
       ],
       "clauses": [
@@ -11465,7 +11476,7 @@
         {
           "key": "criterion-4",
           "origin": "product",
-          "statement": "The attendance list gives each member with « Présent(e) », « Représenté(e) », « Excusé(e) » or « Absent(e) ».",
+          "statement": "The attendance gives one line per status present in the meeting, in this order: « Présents », « Représentés » with the holder of each proxy, « Excusés », « Absents », each with its number of members and the members in council table order. The meeting number, opening, closing and place form one line, the meeting chair and secretary the next; the persons attending the meeting form one line, each with the quality when it is recorded.",
           "sourceIds": []
         },
         {
@@ -11478,6 +11489,36 @@
           "key": "criterion-6",
           "origin": "product",
           "statement": "An installed minutes template whose body is still a previous default receives this default through the explicit replacement of the default templates, with its header and footer while these are still a previous default; a customized template is left unchanged. The Alésia demonstration uses this default.",
+          "sourceIds": []
+        },
+        {
+          "key": "criterion-7",
+          "origin": "product",
+          "statement": "Under the title of a point, the minutes print its discussion directly, without an intermediate heading; the result of its ballot forms one line: ballot mode, outcome, for, against, abstentions, blank and invalid for a secret ballot, non-participations.",
+          "sourceIds": []
+        },
+        {
+          "key": "criterion-8",
+          "origin": "product",
+          "statement": "A point whose content fits on one page is not split across two pages; page breaks fall between the points.",
+          "sourceIds": []
+        },
+        {
+          "key": "criterion-9",
+          "origin": "product",
+          "statement": "When a single question was added during the meeting, the title « Questions ajoutées en séance » stays on the page of that question.",
+          "sourceIds": []
+        },
+        {
+          "key": "criterion-10",
+          "origin": "product",
+          "statement": "The default minutes of a meeting without point, with one point, without added question, or with one or several added questions render without error.",
+          "sourceIds": []
+        },
+        {
+          "key": "condensed-layout",
+          "origin": "product",
+          "statement": "Owner words of 9 December 2026 on the printed minutes: « Il faut absolument réduire le nombre de pages au maximum. [...] si possible avoir des sauts de pages [...] il faut 3-4 pages maximum. [...] Dans le template, hein, on perd pas de contenu » ; « la première page, on peut énormément gagner, quoi, sur la liste des noms » ; « Oui, porte-le » (answer to: carry the model installed at the municipality into Hall's default model). The default follows the model installed at the municipality on 9 December 2026 and keeps every fact the former default printed.",
           "sourceIds": []
         },
         {

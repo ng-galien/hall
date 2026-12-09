@@ -23,7 +23,7 @@ The server supplies these read-only values:
 | Invitation | `event.name`, `event.content`, `event.schedule`, `event.location`, `event.method` |
 | Printing an authored document | `generated.bodyMarkdown` |
 
-For example, this minutes template places each subject before the council's narrative and totals:
+For example, this custom minutes template places each subject before the council's narrative and totals:
 
 ```jinja
 {% for point in minutes.points %}
@@ -114,6 +114,20 @@ with its number and the date it was added, under « Questions ajoutées en séan
 absent when no question was added. The name of the municipality heads the first page, the
 pages have no header, and the footer gives the municipality, « Procès-verbal du conseil », the
 date of the meeting and the page number.
+
+The default minutes are compact. The meeting number, opening, closing and place form one line,
+the meeting chair and secretary the next. Attendance is grouped by status with
+`selectattr('status', 'equalto', …)`: one line per status present, « Présents (n) »,
+« Représentés (n) » with the proxy holder, « Excusés (n) », « Absents (n) ». The persons attending
+form one line. Under the title of a point, the discussion follows directly, and the ballot result
+is one quoted line. The macro `minutes_point` wraps each point in `<div class="hall-point">`;
+the last printed point (`closing`: the last added question, or else the last point) is written
+after the other points, in `<div class="hall-closing">` together with the signature block, and
+with the title « Questions ajoutées en séance » when a single question was added. The stylesheet
+sets `break-inside: avoid` on `.hall-point` and `.hall-closing`: a point that fits on one page is
+not split, and the last point and the signatures stay on one page. Chromium does not apply
+`break-inside: avoid` to `.hall-signatures` alone reliably, so a custom minutes template keeps the
+signature block inside such a closing block.
 The meeting notice, dated by its issue date, and the examined deliberations list end with « Le
 maire »; the council decision ends with « Le secrétaire de séance » on the left and « Le maire »
 on the right, where the mayor is named only when the confirmed facts show that the mayor chaired. The proxy ends

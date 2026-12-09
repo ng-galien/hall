@@ -88,7 +88,7 @@ describe("meeting dossier point", () => {
   });
 
   it("renders an installed template that still refers to the business report without printing it", () => {
-    expect(jinjaBody("meeting-dossier-point")).toContain("{% if dossier.point.report %}");
+    expect(jinjaBody("meeting-dossier-point")).not.toContain("dossier.point.report");
     for (const [frozen, item, text] of [
       [facts.agenda[0]!, proposal, "Texte du projet de délibération."],
       [facts.agenda[1]!, question, "Texte de la question ouverte."],

@@ -1,15 +1,11 @@
 /** Editable Jinja sources produce Markdown; Hall owns the subsequent Markdown/PDF rendering. */
 // @implements-requirement HALL-FR-MIN-240 (the meeting chair and secretary at the opening of the minutes)
 // @implements-requirement HALL-FR-MIN-260 (the officer handovers)
+// @implements-requirement HALL-FR-MIN-290 (one line per attendance status, the persons attending on one line)
 // @implements-requirement HALL-FR-MTG-290 (the quorum observed at the opening)
 // @implements-requirement HALL-FR-MTG-350 (the closed sessions decided)
-export const jinjaMinutesFacts = `Séance n° {{ minutes.meeting.number }}  
-Ouverture : {{ minutes.meeting.startedAt | datetime }}  
-Clôture : {{ minutes.meeting.closedAt | datetime }}  
-Lieu : {{ (minutes.meeting.location or 'Non renseigné') | text }}
-
-Président de séance : {{ (minutes.meeting.chair.name if minutes.meeting.chair else 'Non renseigné') | text }}  
-Secrétaire de séance : {{ (minutes.meeting.secretary.name if minutes.meeting.secretary else 'Non renseigné') | text }}
+export const jinjaMinutesFacts = `Séance n° {{ minutes.meeting.number }} · Ouverture : {{ minutes.meeting.startedAt | datetime }} · Clôture : {{ minutes.meeting.closedAt | datetime }} · Lieu : {{ (minutes.meeting.location or 'Non renseigné') | text }}  
+Président de séance : {{ (minutes.meeting.chair.name if minutes.meeting.chair else 'Non renseigné') | text }} · Secrétaire de séance : {{ (minutes.meeting.secretary.name if minutes.meeting.secretary else 'Non renseigné') | text }}
 
 {% for observation in minutes.conduct.quorumObservations if observation.agendaItemId == none %}
 Quorum à l’ouverture : {{ {'met': 'atteint', 'notMet': 'non atteint', 'exempt': 'seconde convocation, sans condition de quorum'}[observation.facts.verdict] }}, {{ observation.facts.presentCount }} présents sur {{ observation.facts.requiredPresent }} requis.
@@ -23,8 +19,12 @@ Seconde convocation après la séance n° {{ minutes.meeting.reconvenedFrom.numb
 Seconde convocation envoyée le {{ reconvocation.sentAt | datetime }} pour le {{ reconvocation.scheduledAt | datetime }}.
 
 {% endfor %}
-{% for entry in minutes.attendance %}
-- {{ entry.member.name | text }} : {{ {'present': 'Présent(e)', 'represented': 'Représenté(e)', 'excused': 'Excusé(e)', 'absent': 'Absent(e)'}[entry.status] }}{% if entry.proxyHolder %}, pouvoir à {{ entry.proxyHolder.name | text }}{% endif %}
+{% for status, label in [['present', 'Présents'], ['represented', 'Représentés'], ['excused', 'Excusés'], ['absent', 'Absents']] %}
+{% set group = minutes.attendance | selectattr('status', 'equalto', status) | list %}
+{% if group %}
+{{ label }} ({{ group | length }}) : {% for entry in group %}{{ entry.member.name | text }}{% if entry.proxyHolder %} (pouvoir à {{ entry.proxyHolder.name | text }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.
+
+{% endif %}
 {% endfor %}
 
 {% if minutes.attendanceMovements is defined and minutes.attendanceMovements %}
@@ -35,13 +35,8 @@ Mouvements en cours de séance :
 {% endfor %}
 
 {% endif %}
-
 {% if minutes.conduct.auxiliaryAttendances %}
-Assistaient également :
-
-{% for entry in minutes.conduct.auxiliaryAttendances %}
-- {{ entry.name | text }}{% if entry.quality %} ({{ entry.quality | text }}){% endif %}
-{% endfor %}
+Assistaient également : {% for entry in minutes.conduct.auxiliaryAttendances %}{{ entry.name | text }}{% if entry.quality %} ({{ entry.quality | text }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.
 
 {% endif %}
 {% if minutes.conduct.officerChanges %}
@@ -62,14 +57,18 @@ Huis clos :
 {% endif %}`;
 
 // @implements-requirement HALL-FR-MIN-250 (council narrative and aggregate votes)
-// @implements-requirement HALL-FR-MIN-290 (each point gives its discussion, not the text of its subject)
+// @implements-requirement HALL-FR-MIN-290 (each point gives its discussion under its title and its vote on one line; a point is kept on one page)
 // @implements-requirement HALL-FR-AGI-410 (the questions added during the meeting form their own section)
 /**
  * The points of the convened agenda in agenda order, then, under « Questions ajoutées en séance », the
  * questions added during the meeting (`introducedAt`), each with its number; the section is absent
- * when no question was added.
+ * when no question was added. Each point is a `hall-point` block, not split across two pages. The
+ * last printed point (`closing`) is left to the closing block of the signatures; so is the section
+ * title when a single question was added.
  */
 export const jinjaMinutesProceedings = `{% macro minutes_point(point) %}
+<div class="hall-point">
+
 ### {{ point.number }}. {{ point.title | text }}
 
 {% if point.introducedAt %}
@@ -88,8 +87,6 @@ Non examiné.
 
 {% endif %}
 {% if point.narrative %}
-#### Discussion
-
 {{ point.narrative | markdown }}
 
 {% endif %}
@@ -113,23 +110,24 @@ Quorum constaté le {{ observation.observedAt | datetime }} : {{ observation.fac
 {% else %}
 {% set outcome = 'Sans décision' %}
 {% endif %}
-> **Scrutin {{ 'public' if point.ballot.mode == 'public' else 'secret' }} : {{ outcome }}**
->
-> Pour : {{ point.ballot.totals.approve }} · Contre : {{ point.ballot.totals.reject }} · Abstentions : {{ point.ballot.totals.abstain }}{% if point.ballot.mode == 'secret' %} · Blancs : {{ point.ballot.totals.blank }} · Nuls : {{ point.ballot.totals.invalid }}{% endif %} · Non-participations : {{ point.ballot.totals.nonParticipation }}{% if point.ballot.tieBreakApplied is defined and point.ballot.tieBreakApplied %} · Voix prépondérante du président{% endif %}
+> **Scrutin {{ 'public' if point.ballot.mode == 'public' else 'secret' }} : {{ outcome }}** · Pour : {{ point.ballot.totals.approve }} · Contre : {{ point.ballot.totals.reject }} · Abstentions : {{ point.ballot.totals.abstain }}{% if point.ballot.mode == 'secret' %} · Blancs : {{ point.ballot.totals.blank }} · Nuls : {{ point.ballot.totals.invalid }}{% endif %} · Non-participations : {{ point.ballot.totals.nonParticipation }}{% if point.ballot.tieBreakApplied is defined and point.ballot.tieBreakApplied %} · Voix prépondérante du président{% endif %}
 
 {% elif point.kind == 'minutesApproval' %}
 Non arrêté.
 
 {% endif %}
+
+</div>
 {% endmacro %}
-{% for point in minutes.points if not point.introducedAt %}
+{% set added = minutes.points | selectattr('introducedAt') | list %}
+{% set closing = (added | last) if added else (minutes.points | last) %}
+{% for point in minutes.points if not point.introducedAt and point.id != closing.id %}
 {{ minutes_point(point) }}
 {% endfor %}
-{% set added = minutes.points | selectattr('introducedAt') | list %}
-{% if added %}
+{% if added | length > 1 %}
 ## Questions ajoutées en séance
 
-{% for point in added %}
+{% for point in added if point.id != closing.id %}
 {{ minutes_point(point) }}
 {% endfor %}
 {% endif %}`;
@@ -174,13 +172,25 @@ const blank = "……";
 // @implements-requirement HALL-FR-MIN-280
 // @implements-requirement HALL-FR-MIN-290 (place and date of signature are filled in by hand)
 /**
- * Closing signature block of the minutes: a "Fait à …, le …" line to fill in by hand, then the meeting
- * secretary on the left and the meeting chair on the right, each with the name and, under it, the
- * quality of the mandate. The chair is « Le président de séance » even when the mayor chairs.
+ * Closing block of the minutes (`hall-closing`), never split across two pages: the title « Questions
+ * ajoutées en séance » when a single question was added, the last printed point, then the signature
+ * block: a "Fait à …, le …" line to fill in by hand, the meeting secretary on the left and the meeting
+ * chair on the right, each with the name and, under it, the quality of the mandate. The chair is « Le
+ * président de séance » even when the mayor chairs. It follows `jinjaMinutesProceedings`, whose
+ * `minutes_point`, `added` and `closing` it uses.
  */
 export const jinjaMinutesSignatures = `${qualities}
 {% set chair = minutes.signatories.chair %}
 {% set secretary = minutes.signatories.secretary %}
+<div class="hall-closing">
+
+{% if added | length == 1 %}
+## Questions ajoutées en séance
+
+{% endif %}
+{% if minutes.points %}
+{{ minutes_point(closing) }}
+{% endif %}
 ${jinjaSignatureBlock(null, null, [
   {
     office: "Le secrétaire de séance",
@@ -192,7 +202,8 @@ ${jinjaSignatureBlock(null, null, [
     name: "{{ (chair.name if chair else '') | text }}",
     quality: "{{ qualities[chair.role] if chair and chair.role else '' }}",
   },
-])}`;
+])}</div>
+`;
 
 // @implements-requirement HALL-FR-NOT-080
 // @implements-requirement HALL-FR-MIN-270
@@ -351,12 +362,6 @@ Conseil municipal n° {{ dossier.meeting.number }}, {{ dossier.meeting.scheduled
 `,
   "meeting-dossier-point": `## Point {{ dossier.point.number }} : {{ dossier.point.title | text }}
 
-{% if dossier.point.report %}
-### Rapport
-
-{{ dossier.point.report | markdown }}
-
-{% endif %}
 {% if dossier.point.subjectText %}
 ### {{ 'Projet de délibération' if dossier.point.kind == 'councilDecisionProposal' else 'Question' }}
 

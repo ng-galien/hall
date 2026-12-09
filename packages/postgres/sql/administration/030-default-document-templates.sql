@@ -28,12 +28,6 @@ SELECT 'pdf', 'meeting-dossier-point', 'Dossier de séance - point',
   '{# hall:jinja #}
 ## Point {{ dossier.point.number }} : {{ dossier.point.title | text }}
 
-{% if dossier.point.report %}
-### Rapport
-
-{{ dossier.point.report | markdown }}
-
-{% endif %}
 {% if dossier.point.subjectText %}
 ### {{ ''Projet de délibération'' if dossier.point.kind == ''councilDecisionProposal'' else ''Question'' }}
 

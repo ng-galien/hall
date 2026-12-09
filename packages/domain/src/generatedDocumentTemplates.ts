@@ -49,11 +49,13 @@ const attendanceSheetStylesheet =
   " .hall-document-body table { width: 100%; table-layout: fixed; border-collapse: collapse; break-inside: auto; } .hall-document-body th, .hall-document-body td { border: 1px solid #000; padding: 1.5mm 2mm; font-size: 10pt; text-align: left; vertical-align: middle; overflow-wrap: break-word; } .hall-document-body td { height: 12mm; } .hall-document-body tr { break-inside: avoid; } .hall-document-body th:nth-child(1) { width: 45%; } .hall-document-body th:nth-child(2) { width: 55%; }";
 
 /**
- * Minutes: the name of the municipality heads the first page (`.hall-commune`, written in the body), and
- * the "Fait à …, le …" line leaves room enough to write the place and the date by hand.
+ * Minutes: the name of the municipality heads the first page (`.hall-commune`, written in the body), the
+ * "Fait à …, le …" line leaves room enough to write the place and the date by hand, the text is set
+ * compact, each point (`.hall-point`) is kept on one page, and the last point stays with the signatures
+ * in the closing block (`.hall-closing`), which is never split across two pages.
  */
 const minutesStylesheet =
-  " .hall-commune { font-size: 26pt; font-weight: bold; text-align: center; margin-bottom: 1rem; } .hall-commune p { margin: 0; } .hall-signatures-handwritten > p { line-height: 2.6; } .hall-fill-place { width: 70mm; } .hall-fill-date { width: 60mm; }";
+  " .hall-commune { font-size: 16pt; font-weight: bold; text-align: center; margin-bottom: 0; } .hall-commune p { margin: 0; } .hall-signatures { margin-top: 8mm; } .hall-signatures-handwritten > p { margin: 3mm 0 5mm 0; line-height: 2.6; } .hall-fill-place { width: 70mm; } .hall-fill-date { width: 60mm; } @page { margin: 15mm 17mm 17mm 17mm; } :root { font-size: 10.5pt; line-height: 1.35; } h1 { font-size: 13.5pt; text-align: center; margin: 0 0 5mm 0; } h2 { font-size: 11.5pt; margin: 6mm 0 2.5mm 0; padding-bottom: 0.8mm; border-bottom: 0.5pt solid #000; } h3 { font-size: 10.5pt; margin: 4.5mm 0 1.2mm 0; } p { margin: 0 0 1.6mm 0; } .hall-point { break-inside: avoid; } blockquote { margin: 1.2mm 0 0 0; padding-inline-start: 2mm; border-inline-start: 1.5pt solid #73777f; } blockquote p { margin: 0; } .hall-closing { break-inside: avoid; }";
 
 /**
  * Council decision extract: compact administrative header and spacing so the decision body starts

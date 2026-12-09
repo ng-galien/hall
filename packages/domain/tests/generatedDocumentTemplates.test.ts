@@ -64,17 +64,27 @@ describe("canonical document template catalogue", () => {
       /^\{# hall:jinja #\}\n<div class="hall-commune">\n\n\{\{ hall\.name \| text \}\}\n\n<\/div>\n\n# Procès-verbal du conseil/,
     );
     expect(minutes.bodyMarkdown).not.toContain("Sujet présenté");
-    expect(minutes.bodyMarkdown).toContain("#### Discussion");
+    expect(minutes.bodyMarkdown).not.toContain("Discussion");
+    expect(minutes.bodyMarkdown).toContain('<div class="hall-point">');
+    expect(minutes.bodyMarkdown).toContain('<div class="hall-closing">');
     expect(minutes.headerHtml).toBe("");
     expect(minutes.footerHtml).toBe(
       "{{ hall.name | text }} · Procès-verbal du conseil · Séance du {{ minutes.meeting.startedAt | date }} · Page :page-number / :page-count",
     );
-    expect(minutes.stylesheet).toContain(".hall-commune { font-size: 26pt; font-weight: bold; text-align: center;");
-    expect(minutes.stylesheet).toContain(".hall-signatures-handwritten > p { line-height: 2.6; }");
+    expect(minutes.stylesheet).toContain(".hall-commune { font-size: 16pt; font-weight: bold; text-align: center;");
+    expect(minutes.stylesheet).toContain(".hall-signatures-handwritten > p { margin: 3mm 0 5mm 0; line-height: 2.6; }");
+    expect(minutes.stylesheet).toContain(".hall-point { break-inside: avoid; }");
+    expect(minutes.stylesheet).toContain(".hall-closing { break-inside: avoid; }");
     expect(minutes.stylesheet).toContain(".hall-fill-place { width: 70mm; } .hall-fill-date { width: 60mm; }");
     const proxy = defaultDocumentTemplates.find((entry) => entry.documentType === "proxy-form")!;
     expect(proxy.stylesheet).not.toContain("hall-commune");
     expect(proxy.stylesheet).not.toContain("width: 70mm");
+    expect(proxy.stylesheet).not.toContain("hall-closing");
+  });
+
+  it("gives the meeting dossier point no business report block", () => {
+    expect(jinjaBody("meeting-dossier-point")).not.toContain("dossier.point.report");
+    expect(jinjaBody("meeting-dossier-point")).not.toContain("Rapport");
   });
 
   it("initializes the four generated families with the same full canonical presentation", () => {

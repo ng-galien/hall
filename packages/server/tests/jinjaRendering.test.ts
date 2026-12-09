@@ -287,19 +287,30 @@ Paragraphe {{ paragraph }}. Le conseil examine la proposition présentée. Les m
   }, 30_000);
 });
 
-async function pdfText(bytes: Uint8Array): Promise<string> {
+/** Text of each page of a PDF, in reading order, with whitespace collapsed. */
+async function pdfPages(bytes: Uint8Array): Promise<string[]> {
   const loading = getDocument({ data: bytes, useSystemFonts: true });
   try {
     const pdf = await loading.promise;
     const pages: string[] = [];
     for (let number = 1; number <= pdf.numPages; number++) {
       const content = await (await pdf.getPage(number)).getTextContent();
-      pages.push(content.items.map((item) => ("str" in item ? item.str + (item.hasEOL ? " " : "") : "")).join(""));
+      pages.push(
+        content.items
+          .map((item) => ("str" in item ? item.str + (item.hasEOL ? " " : "") : ""))
+          .join("")
+          .replace(/\s+/g, " ")
+          .trim(),
+      );
     }
-    return pages.join(" ").replace(/\s+/g, " ").trim();
+    return pages;
   } finally {
     await loading.destroy();
   }
+}
+
+async function pdfText(bytes: Uint8Array): Promise<string> {
+  return (await pdfPages(bytes)).join(" ").replace(/\s+/g, " ").trim();
 }
 
 const defaultTemplate = (documentType: string) =>
@@ -381,7 +392,7 @@ describe("signature blocks of the default PDF documents", () => {
     ] as never);
     const preview = await renderer.preview(defaultTemplate("minutes"), { minutesId: fixture.id });
     const markdown = preview.resolvedMarkdown ?? "";
-    expect(markdown.indexOf("- Marie Martin : Présent")).toBeLessThan(markdown.indexOf("- Jean Dupont : Présent"));
+    expect(markdown).toContain("Présents (2) : Marie Martin, Jean Dupont.");
   });
 
   // @verifies-requirement HALL-FR-MIN-270
@@ -449,4 +460,82 @@ describe("signature blocks of the default PDF documents", () => {
     expect(text).toContain("Le mandant Jean Dupont");
     expect(text).toContain("article L2121-20");
   }, 30_000);
+});
+
+const letters = "ABCDEFGHIJKLMNO";
+
+/** Minutes of a meeting with one point per letter, each with its discussion ending on « Fin X. » and a public ballot. */
+function councilMinutes(count: number): MinutesDetail {
+  const points = [...letters.slice(0, count)];
+  const sentence = "Le conseil examine la proposition présentée et ses conditions de réalisation.";
+  return {
+    ...fixture,
+    sections: points.map((letter, index) => ({
+      agendaItemId: `point-${letter}`,
+      content: `${Array.from({ length: 3 + (index % 4) * 2 }, () => sentence).join(" ")}\n\n${sentence} Fin ${letter}.`,
+    })),
+    facts: {
+      ...fixture.facts,
+      agenda: points.map((letter, index) => ({
+        ...fixture.facts.agenda[0]!,
+        id: `point-${letter}`,
+        position: index + 1,
+        agendaNumber: index + 1,
+        kind: "councilDecisionProposal",
+        title: `Délibération ${letter}`,
+      })),
+      ballots: points.map((letter) => ({
+        ...fixture.facts.ballots[0]!,
+        id: `ballot-${letter}`,
+        agendaItemId: `point-${letter}`,
+      })),
+    },
+  };
+}
+
+/** Index of the first page whose text matches. */
+const pageOf = (pages: readonly string[], pattern: RegExp) => pages.findIndex((page) => pattern.test(page));
+
+describe("page breaks of the default minutes", () => {
+  // @verifies-requirement HALL-FR-MIN-280
+  // @verifies-requirement HALL-FR-MIN-290
+  it("keeps each point on one page and the last point with the whole signature block, wherever the page ends", async () => {
+    const minutes = councilMinutes(6);
+    const { renderer } = service(minutes);
+    const template = defaultTemplate("minutes");
+    const pdfRenderer = createDocumentRenderer();
+    const pageCounts = new Set<number>();
+    for (let offset = 0; offset <= 250; offset += 10) {
+      const preview = await renderer.preview(
+        { ...template, stylesheet: `${template.stylesheet} .hall-commune { padding-top: ${offset}mm; }` },
+        { minutesId: minutes.id },
+      );
+      expect(preview.diagnostics).toEqual([]);
+      const pages = await pdfPages(
+        new Uint8Array(
+          await pdfRenderer.pdf({
+            html: preview.printHtml,
+            headerHtml: preview.headerHtml,
+            footerHtml: preview.footerHtml,
+          }),
+        ),
+      );
+      pageCounts.add(pages.length);
+      for (const letter of letters.slice(0, 6))
+        expect(
+          pages.some((page) =>
+            new RegExp(
+              `Délibération ${letter} .*Fin ${letter}\\. Scrutin public : Adopté · Pour : 1 · Contre : 0`,
+            ).test(page),
+          ),
+          `offset ${offset} mm, point ${letter}`,
+        ).toBe(true);
+      const closing = pageOf(pages, /Délibération F /);
+      expect(closing, `offset ${offset} mm`).toBe(pages.length - 1);
+      expect(pages[closing], `offset ${offset} mm`).toMatch(
+        /Délibération F .*Fin F\. Scrutin public .*Fait à\s*,\s*le\s*Le secrétaire de séance Jean Dupont membre du conseil municipal Le président de séance Marie Martin maire/,
+      );
+    }
+    expect(pageCounts.size).toBeGreaterThan(1);
+  }, 180_000);
 });

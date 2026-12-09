@@ -116,10 +116,10 @@ const plainText = (markdown: string) =>
     .replaceAll(/\s+/g, " ")
     .trim();
 
-/** The signature block, and the municipality block of the minutes, are the only HTML written in the default sources. */
+/** The signature block, and the municipality, point and closing blocks of the minutes, are the only HTML written in the default sources. */
 const withoutSignatureMarkup = (value: string) =>
   value.replaceAll(
-    /<div class="hall-(?:commune|signature|signatures|signatories)(?: hall-signatures-handwritten)?">|<\/div>|<span class="hall-fill hall-fill-(?:place|date)"><\/span>/g,
+    /<div class="hall-(?:commune|point|closing|signature|signatures|signatories)(?: hall-signatures-handwritten)?">|<\/div>|<span class="hall-fill hall-fill-(?:place|date)"><\/span>/g,
     "",
   );
 
@@ -143,7 +143,8 @@ describe("editable Markdown/Jinja default models", () => {
     if (type === "minutes") {
       expect(output).not.toContain("Texte du sujet");
       expect(output).not.toContain("Sujet présenté");
-      expect(output).toContain("#### Discussion\n\nRédaction du conseil");
+      expect(output).not.toContain("Discussion");
+      expect(output).toMatch(/### 1\. Sujet précis\n+Rédaction du conseil/);
       expect(output.trimStart()).toMatch(
         /^<div class="hall-commune">\n\nCommune\n\n<\/div>\n\n# Procès-verbal du conseil/,
       );
@@ -200,15 +201,15 @@ describe("editable Markdown/Jinja default models", () => {
   it("names the meeting chair and secretary at the opening of the minutes", () => {
     const output = renderJinja(jinjaBody("minutes"), context);
     expect(plainText(output)).toContain(
-      "Lieu : Mairie Président de séance : Élue &#x3C;Une> Secrétaire de séance : Élue &#x3C;Une>",
+      "Séance n° 7 · Ouverture : 9 octobre 2026 à 20:00 · Clôture : 9 octobre 2026 à 22:00 · Lieu : Mairie Président de séance : Élue &#x3C;Une> · Secrétaire de séance : Élue &#x3C;Une>",
     );
-    expect(output).toMatch(/\nPrésident de séance : .+ {2}\nSecrétaire de séance : .+\n/);
+    expect(output).toMatch(/· Lieu : Mairie {2}\nPrésident de séance : .+ · Secrétaire de séance : .+\n/);
     const unrecorded = {
       ...context,
       minutes: { ...context.minutes, meeting: { ...meeting, chair: null, secretary: null } },
     };
     expect(plainText(renderJinja(jinjaBody("minutes"), unrecorded))).toContain(
-      "Président de séance : Non renseigné Secrétaire de séance : Non renseigné",
+      "Président de séance : Non renseigné · Secrétaire de séance : Non renseigné",
     );
   });
 
@@ -292,13 +293,129 @@ describe("editable Markdown/Jinja default models", () => {
       },
     });
     const text = plainText(output);
-    expect(text).toContain("Assistaient également : Claire &#x3C;Martin> (secrétaire de mairie) Jean Libre");
+    expect(text).toContain("Assistaient également : Claire &#x3C;Martin> (secrétaire de mairie), Jean Libre.");
+    expect(output).not.toMatch(/^- Claire/m);
     expect(text).toContain("présidence confiée à Paul Adjoint (adjoint dans l’ordre des nominations)");
     expect(text).toContain("secrétariat confié à Lise Conseillère (nomination par le conseil)");
     expect(text).toContain(
       "huis clos décidé sans débat sur demande de Maire, par 5 voix sur 9 membres présents ou représentés, pour le point 1.",
     );
     expect(text).toContain("1. Sujet précis Point examiné à huis clos.");
+  });
+
+  // @verifies-requirement HALL-FR-MIN-290
+  it("prints one line per attendance status and the vote of a point on one line, with every fact of the minutes", () => {
+    const members = ["Une", "Deux", "Trois", "Quatre", "Cinq"].map((name, index) => ({ id: `m${index}`, name }));
+    const output = renderJinja(jinjaBody("minutes"), {
+      ...context,
+      minutes: {
+        ...context.minutes,
+        meeting: { ...meeting, reconvenedFrom: { number: 6, scheduledAt: "2026-10-02T18:00:00Z" } },
+        attendance: [
+          { member: members[0], status: "present", proxyHolder: null },
+          { member: members[1], status: "present", proxyHolder: null },
+          { member: members[2], status: "represented", proxyHolder: members[0] },
+          { member: members[3], status: "excused", proxyHolder: null },
+        ],
+        attendanceMovements: [
+          { observedAt: "2026-10-09T19:00:00Z", member: members[1], status: "absent", proxyHolder: null },
+        ],
+        conduct: {
+          ...context.minutes.conduct,
+          quorumObservations: [
+            { agendaItemId: null, facts: { verdict: "met", presentCount: 2, requiredPresent: 2 } },
+            {
+              agendaItemId: "point",
+              observedAt: "2026-10-09T19:10:00Z",
+              facts: { verdict: "notMet", presentCount: 1, denominator: 5, requiredPresent: 3 },
+            },
+          ],
+          reconvocations: [{ sentAt: "2026-10-03T08:00:00Z", scheduledAt: "2026-10-09T18:00:00Z" }],
+        },
+        points: [
+          {
+            ...point,
+            quorumObservations: [
+              {
+                observedAt: "2026-10-09T19:10:00Z",
+                facts: { verdict: "notMet", presentCount: 1, denominator: 5, requiredPresent: 3 },
+              },
+            ],
+            recusals: [{ memberName: "Deux", legalBasis: "personalInterest", declaredAt: "2026-10-09T18:50:00Z" }],
+            ballot: {
+              mode: "secret",
+              result: "approve",
+              completedAt: meeting.closedAt,
+              tieBreakApplied: true,
+              totals: { approve: 2, reject: 2, abstain: 0, blank: 1, invalid: 0, nonParticipation: 0 },
+            },
+          },
+          { ...point, id: "adjourned", number: 2, title: "Ajourné", adjournedAt: meeting.closedAt, ballot: null },
+          { ...point, id: "open", number: 3, title: "Ouvert", completedAt: null, narrative: "", ballot: null },
+        ],
+      },
+    });
+    const text = plainText(output);
+    expect(text).toContain("Présents (2) : Une, Deux. Représentés (1) : Trois (pouvoir à Une). Excusés (1) : Quatre.");
+    expect(text).not.toContain("Absents (");
+    expect(output).not.toContain(": Présent(e)");
+    expect(text).toContain("Mouvements en cours de séance : 9 octobre 2026 à 21:00, Deux : Absent(e).");
+    expect(text).toContain("Quorum à l’ouverture : atteint, 2 présents sur 2 requis.");
+    expect(text).toContain("Seconde convocation après la séance n° 6 du 2 octobre 2026 à 20:00.");
+    expect(text).toContain("Seconde convocation envoyée le 3 octobre 2026 à 10:00 pour le 9 octobre 2026 à 20:00.");
+    expect(text).toContain(
+      "Quorum constaté le 9 octobre 2026 à 21:10 : 1 présents sur 5 membres pris en compte, seuil 3 : non atteint.",
+    );
+    expect(text).toContain("Déports déclarés Deux : Intérêt personnel, déport déclaré le 9 octobre 2026 à 20:50.");
+    expect(output).toContain(
+      "> **Scrutin secret : Adopté** · Pour : 2 · Contre : 2 · Abstentions : 0 · Blancs : 1 · Nuls : 0 · Non-participations : 0 · Voix prépondérante du président\n",
+    );
+    expect(output).not.toMatch(/>\n> Pour/);
+    expect(text).toContain("2. Ajourné Ajourné.");
+    expect(text).toContain("3. Ouvert Non examiné.");
+  });
+
+  // @verifies-requirement HALL-FR-MIN-280
+  // @verifies-requirement HALL-FR-AGI-410
+  it("keeps the last printed point, and the title of a single added question, in the closing block of the signatures", () => {
+    const html = (points: unknown[]) =>
+      renderHtml(parse(renderJinja(jinjaBody("minutes"), { ...context, minutes: { ...context.minutes, points } })));
+    const closing = (rendered: string) => rendered.slice(rendered.indexOf('<div class="hall-closing">'));
+    const added = (id: string, number: number) => ({
+      ...point,
+      id,
+      number,
+      title: `Question ${number}`,
+      kind: "openQuestion",
+      introducedAt: "2026-10-09T19:30:00Z",
+      ballot: null,
+    });
+    const second = { ...point, id: "second", number: 2, title: "Second point" };
+
+    const none = html([]);
+    expect(closing(none)).toContain('class="hall-signatures');
+    expect(none).not.toContain("hall-point");
+
+    const single = html([point]);
+    expect(single.match(/class="hall-point"/g)).toHaveLength(1);
+    expect(closing(single)).toContain("<h3>1. Sujet précis</h3>");
+
+    const convened = html([point, second]);
+    expect(convened.indexOf("<h3>1. Sujet précis</h3>")).toBeLessThan(convened.indexOf('<div class="hall-closing">'));
+    expect(closing(convened)).toContain("<h3>2. Second point</h3>");
+    expect(convened).not.toContain("Questions ajoutées en séance");
+
+    const one = html([point, added("a3", 3), second]);
+    expect(closing(one)).toMatch(/<h2>Questions ajoutées en séance<\/h2>[\s\S]*<h3>3. Question 3<\/h3>/);
+    expect(one.match(/Questions ajoutées en séance/g)).toHaveLength(1);
+
+    const many = html([point, added("a3", 3), added("a4", 4)]);
+    const section = many.indexOf("<h2>Questions ajoutées en séance</h2>");
+    expect(section).toBeGreaterThan(many.indexOf("<h3>1. Sujet précis</h3>"));
+    expect(section).toBeLessThan(many.indexOf("<h3>3. Question 3</h3>"));
+    expect(many.indexOf("<h3>3. Question 3</h3>")).toBeLessThan(many.indexOf('<div class="hall-closing">'));
+    expect(closing(many)).toContain("<h3>4. Question 4</h3>");
+    expect(closing(many)).not.toContain("Questions ajoutées en séance");
   });
 
   // @verifies-requirement HALL-FR-NOT-080
