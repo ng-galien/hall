@@ -837,15 +837,6 @@ export function ConductView({
                 documentId={selectedItem.business.minutesDocumentId ?? null}
               />
             ) : null}
-            {selectedItem.business.report ? (
-              <details className="conduct-block" open={!voteOpen} key={`report-${selectedItem.id}-${voteOpen}`}>
-                <summary data-testid="live-report-toggle">
-                  <ConductBlockTitle title={t("meeting.itemReport")} />
-                </summary>
-                <MarkdownView className="conduct-report" markdown={selectedItem.business.report} />
-              </details>
-            ) : null}
-
             {subjectText ? (
               <details
                 className="conduct-block conduct-draft-decision"

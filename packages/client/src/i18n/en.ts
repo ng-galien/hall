@@ -1400,7 +1400,6 @@ export const en = {
   "meeting.report": "Report",
   "meeting.generalProperties": "General properties",
   "meeting.emptyAgenda": "No agenda item has been added.",
-  "meeting.itemReport": "Report presented to the council",
   "meeting.itemReportEmpty": "No report has been prepared for this item.",
   "meeting.draftDecision": "Draft council decision",
   "meeting.supportingDocuments": "Supporting documents",
@@ -1994,7 +1993,6 @@ export const en = {
   "report.quorumProclaimed":
     "The quorum being reached ({present} physically present out of {roster} serving members, {required} required, art. L. 2121-17 CGCT), the validity of the meeting is declared.",
   "report.secretaryDesignated": "{secretary} is appointed secretary of the meeting (art. L. 2121-15 CGCT).",
-  "report.preparedBeforeMeeting": "Prepared before the meeting",
   "report.recordedDuringMeeting": "Recorded during the meeting",
   "report.recordedDuringItem": "Written while the item was examined",
   "report.sessionNotes": "Meeting notes",

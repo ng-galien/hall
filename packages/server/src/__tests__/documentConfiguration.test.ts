@@ -62,7 +62,7 @@ describe("generated document configuration", () => {
               number: 1,
               kind: "openQuestion",
               title: "Original fact",
-              report: "",
+              report: null,
               subjectText: "Content remains here.",
               pieces: [],
             },

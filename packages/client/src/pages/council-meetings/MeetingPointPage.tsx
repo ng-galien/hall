@@ -29,6 +29,7 @@ export function meetingPointHref(meetingReference: string, itemId: string) {
 }
 
 // @implements-requirement HALL-FR-LAY-010
+// @implements-requirement HALL-FR-MTG-360 (the page of an item presents the text of its subject, never the business report)
 /** Phone page of an agenda item: its texts, its result and its documents. */
 export function MeetingPointPage() {
   const { meetingId = "", pointId = "" } = useParams();
@@ -95,12 +96,6 @@ function MeetingPoint({ meetingId, pointId }: { meetingId: string; pointId: stri
       ) : null}
       {business.kind === "minutesApproval" && business.minutesId ? (
         <AgendaMinutesApproval minutesId={business.minutesId} itemId={item.id} />
-      ) : null}
-      {business.report ? (
-        <section className="phone-point-text">
-          <h3>{t("meeting.itemReport")}</h3>
-          <MarkdownView markdown={business.report} />
-        </section>
       ) : null}
       {submittedText ? (
         <section className="phone-point-text">

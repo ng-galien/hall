@@ -153,7 +153,6 @@ export function createTemplatePreviewContextService({
           );
           const frozen = facts.agenda.find((entry) => entry.id === item?.id) ?? facts.agenda[0]!;
           const business = item?.councilBusinessId ? await councilClient.openBusiness(item.councilBusinessId) : null;
-          const report = business ? (await resourcesClient.open(business.reportResourceId))?.data : null;
           const pieces: DossierPiece[] = [];
           if (business)
             for (const association of await councilClient.listBusinessResources(business.id)) {
@@ -161,9 +160,9 @@ export function createTemplatePreviewContextService({
               if (resource) pieces.push({ name: resource.name, pdf: null });
             }
           selected.generated = {
-            bodyMarkdown: pointMarkdown(frozen, item, report?.kind === "text" ? report.content : null, pieces),
+            bodyMarkdown: pointMarkdown(frozen, item, pieces),
             subject: null,
-            data: dossierTemplateData(facts, frozen, item, report?.kind === "text" ? report.content : null, pieces),
+            data: dossierTemplateData(facts, frozen, item, pieces),
           };
           selected.sourceLabel = `${selected.sourceLabel} · ${frozen.title}`;
         }

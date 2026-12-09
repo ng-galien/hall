@@ -59,14 +59,13 @@ function subjectHeading(item: AgendaItem): string | null {
   });
 }
 
+// @implements-requirement HALL-FR-NOT-120 (each point prints the text of its own subject, never the business report)
 export function pointMarkdown(
   frozen: MeetingNoticeMeetingFacts["agenda"][number],
   item: AgendaItem | undefined,
-  report: string | null,
   pieces: readonly DossierPiece[],
 ): string {
   const sections = [`## Point ${frozen.agendaNumber} : ${markdownText(itemTitle(frozen))}`];
-  if (report?.trim()) sections.push(`### Rapport\n\n${report}`);
   const heading = item ? subjectHeading(item) : null;
   if (heading && item && "content" in item.subject && item.subject.content.trim()) {
     sections.push(`### ${heading}\n\n${item.subject.content}`);
@@ -80,11 +79,11 @@ export function pointMarkdown(
   return `${sections.join("\n\n")}\n`;
 }
 
+/** Template data of the dossier; `point.report` stays null so that an installed template that still tests the business report renders without it. */
 export function dossierTemplateData(
   meeting: MeetingNoticeMeetingFacts,
   frozen?: MeetingNoticeMeetingFacts["agenda"][number],
   item?: AgendaItem,
-  report: string | null = null,
   pieces: readonly DossierPiece[] = [],
 ): GeneratedTemplateData {
   return {
@@ -96,7 +95,7 @@ export function dossierTemplateData(
             number: frozen.agendaNumber,
             title: itemTitle(frozen),
             kind: frozen.kind,
-            report,
+            report: null,
             subjectText: item && "content" in item.subject ? item.subject.content : "",
             pieces: pieces.map((piece) => ({ name: piece.name, attached: piece.pdf !== null })),
           }
@@ -150,13 +149,6 @@ export function createMeetingDossierService({
     return pieces;
   }
 
-  async function reportOf(businessId: string): Promise<string | null> {
-    const business = await councilClient.openBusiness(businessId);
-    if (!business) return null;
-    const report = await resourcesClient.open(business.reportResourceId);
-    return report?.data.kind === "text" ? report.data.content : null;
-  }
-
   async function pointPdf(
     markdown: string,
     literal: () => string,
@@ -191,21 +183,12 @@ export function createMeetingDossierService({
         const item = agenda.get(frozen.id);
         const businessId = item?.councilBusinessId ?? null;
         const pieces = businessId ? await piecesOf(businessId) : [];
-        const report = businessId ? await reportOf(businessId) : null;
         parts.push(
           await pointPdf(
-            pointMarkdown(frozen, item, report, pieces),
-            () =>
-              pointMarkdown(frozen, withLiteralColons(item), report === null ? null : literalColons(report), pieces),
-            dossierTemplateData(facts, frozen, item, report, pieces),
-            () =>
-              dossierTemplateData(
-                facts,
-                frozen,
-                withLiteralColons(item),
-                report === null ? null : literalColons(report),
-                pieces,
-              ),
+            pointMarkdown(frozen, item, pieces),
+            () => pointMarkdown(frozen, withLiteralColons(item), pieces),
+            dossierTemplateData(facts, frozen, item, pieces),
+            () => dossierTemplateData(facts, frozen, withLiteralColons(item), pieces),
           ),
         );
         for (const piece of pieces) if (piece.pdf) parts.push(piece.pdf);

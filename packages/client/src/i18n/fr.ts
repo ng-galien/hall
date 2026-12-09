@@ -1427,7 +1427,6 @@ export const fr: Messages = {
   "meeting.report": "Rapport",
   "meeting.generalProperties": "Propriétés générales",
   "meeting.emptyAgenda": "Aucun point inscrit.",
-  "meeting.itemReport": "Rapport présenté au conseil",
   "meeting.itemReportEmpty": "Aucun rapport n’a été préparé pour ce point.",
   "meeting.draftDecision": "Projet de délibération",
   "meeting.supportingDocuments": "Pièces présentées",
@@ -2032,7 +2031,6 @@ export const fr: Messages = {
   "report.quorumProclaimed":
     "Le quorum étant atteint ({present} présents physiquement sur {roster} membres en exercice, {required} requis, art. L. 2121-17 du CGCT), la validité de la séance est proclamée.",
   "report.secretaryDesignated": "{secretary} est désigné(e) secrétaire de séance (art. L. 2121-15 du CGCT).",
-  "report.preparedBeforeMeeting": "Préparé avant la séance",
   "report.recordedDuringMeeting": "Enregistré pendant la séance",
   "report.recordedDuringItem": "Saisies pendant l’examen du point",
   "report.sessionNotes": "Notes de séance",

@@ -8239,14 +8239,22 @@
         "state": "accepted",
         "since": "2026-10-28"
       },
-      "statement": "Une fois une révision de l’ordre du jour établie, Hall produit à la demande le dossier de séance : un PDF unique qui réunit l’ordre du jour de cette révision puis, point par point dans l’ordre de la séance, le rapport, le texte du projet ou de la question et les pièces de l’affaire.",
+      "statement": "Une fois une révision de l’ordre du jour établie, Hall produit à la demande le dossier de séance : un PDF unique qui réunit l’ordre du jour de cette révision puis, point par point dans l’ordre de la séance, le texte du sujet du point (projet de délibération ou question ouverte) et les pièces de l’affaire.",
       "acceptanceCriteria": [
         "Le dossier est proposé dans les documents d’une séance dont la révision est établie et refusé en révision ouverte par un message nommé.",
         "Les pièces PDF sont insérées à la suite de leur point ; les autres pièces sont nommées avec la mention « consultable dans Hall ».",
         "The on-demand dossier reflects the business documents when generated and does not create a separate versioned dossier resource. A copy attached to outgoing mail is retained with that message under HALL-FR-EML-040.",
-        "Le courriel de convocation préparé pour Outlook joint le dossier après la convocation."
+        "Le courriel de convocation préparé pour Outlook joint le dossier après la convocation.",
+        "Pour chaque point, le dossier imprime le texte de son sujet : le texte du projet de délibération ou le texte de la question ouverte. Deux points rattachés à la même affaire impriment chacun le texte de leur propre sujet.",
+        "Le rapport de l’affaire à laquelle le sujet est rattaché n’est pas imprimé sous un point, ni dans le dossier généré ni dans son aperçu, quel que soit le modèle de dossier installé : les données fournies au modèle ne contiennent pas ce rapport."
       ],
       "clauses": [
+        {
+          "key": "point-presents-its-subject-text",
+          "origin": "product",
+          "statement": "Mots du propriétaire du 9 décembre 2026 : « ce qu'on rapporte au conseil, d'accord, les sujets, ils sont rattachés à une affaire, mais c'est soit des projets de délibération, soit des questions ouvertes. C'est les textes de ça qu'il faut mettre, hein, pas les textes de l'affaire du conseil, pas le texte de l'affaire du conseil ».",
+          "sourceIds": []
+        },
         {
           "key": "dossier",
           "origin": "product",
@@ -11056,12 +11064,15 @@
         "state": "accepted",
         "since": "2026-11-06"
       },
-      "statement": "Pendant la conduite de séance, le point sélectionné affiche le texte de son sujet, avec les pièces qu’il cite, qu’il s’agisse d’un projet de délibération, d’une question ouverte ou du procès-verbal à arrêter.",
+      "statement": "Pendant la conduite de séance, le point sélectionné affiche le texte de son sujet, avec les pièces qu’il cite, qu’il s’agisse d’un projet de délibération, d’une question ouverte ou du procès-verbal à arrêter. Le déroulé de la page de la séance et la page d’un point présentent eux aussi le texte du sujet du point, jamais le rapport de l’affaire.",
       "acceptanceCriteria": [
         "Pour un point dont le sujet est un projet de délibération, l’écran de conduite affiche le texte du projet dans un bloc repliable « Projet de délibération » ; un texte vide affiche le message de texte incomplet.",
         "Pour un point dont le sujet est une question ouverte, préparée dans l’espace de travail ou ajoutée pendant la séance, l’écran de conduite affiche le texte de la question au même emplacement, dans le même bloc repliable, avec le même rendu Markdown, sous le titre « Question ouverte » ; une question au texte vide n’affiche pas ce bloc.",
         "Une pièce citée dans le texte d’un projet ou d’une question s’ouvre depuis ce texte dans la visionneuse partagée.",
-        "Pour le point d’arrêt du procès-verbal, l’écran de conduite affiche le document PDF du procès-verbal de la séance précédente dans le point, à chaque étape du point, discussion et vote compris, et l’ouvre en grand dans la visionneuse partagée ; sa fermeture revient au point. Quand le procès-verbal n’a pas de document PDF, le point mène à la page du procès-verbal."
+        "Pour le point d’arrêt du procès-verbal, l’écran de conduite affiche le document PDF du procès-verbal de la séance précédente dans le point, à chaque étape du point, discussion et vote compris, et l’ouvre en grand dans la visionneuse partagée ; sa fermeture revient au point. Quand le procès-verbal n’a pas de document PDF, le point mène à la page du procès-verbal.",
+        "Le déroulé de la page de la séance et la page d’un point présentent sous le point le texte de son sujet : pour un projet de délibération, le texte enregistré en séance quand il existe, sinon le texte du projet ; pour une question ouverte, le texte de la question.",
+        "Deux points rattachés à la même affaire présentent chacun le texte de leur propre sujet.",
+        "Le rapport de l’affaire à laquelle le sujet est rattaché n’est présenté sous un point ni dans l’écran de conduite, ni dans le déroulé de la page de la séance, ni dans la page d’un point ; il reste présenté dans la page de l’affaire."
       ],
       "clauses": [
         {
@@ -11074,6 +11085,12 @@
           "key": "subject-text-in-conduct",
           "origin": "product",
           "statement": "Demande du propriétaire du 2026-11-06 : pendant le déroulement de la séance, les pièces sont dans le texte du point ; le texte d’une question ouverte s’affiche exactement comme le texte d’un projet de délibération.",
+          "sourceIds": []
+        },
+        {
+          "key": "point-presents-its-subject-text",
+          "origin": "product",
+          "statement": "Mots du propriétaire du 9 décembre 2026 : « ce qu'on rapporte au conseil, d'accord, les sujets, ils sont rattachés à une affaire, mais c'est soit des projets de délibération, soit des questions ouvertes. C'est les textes de ça qu'il faut mettre, hein, pas les textes de l'affaire du conseil, pas le texte de l'affaire du conseil ». Une affaire porte un seul rapport ; un point de séance est un sujet, projet de délibération ou question ouverte, qui porte son propre texte.",
           "sourceIds": []
         }
       ]

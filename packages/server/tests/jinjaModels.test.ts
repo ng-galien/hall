@@ -75,7 +75,7 @@ const context = {
   deliberations: [{ agendaNumber: 1, title: point.title, outcome: "adopted" }],
   dossier: {
     meeting: { ...meeting, agenda: [point] },
-    point: { ...point, report: "Rapport dossier", pieces: [{ name: "Pièce A", attached: true }] },
+    point: { ...point, report: null, pieces: [{ name: "Pièce A", attached: true }] },
   },
   event: {
     name: "Réunion",
@@ -148,7 +148,6 @@ describe("editable Markdown/Jinja default models", () => {
         /^<div class="hall-commune">\n\nCommune\n\n<\/div>\n\n# Procès-verbal du conseil/,
       );
       expect(output).toContain("Pour : 8");
-      expect(output).not.toContain("Rapport dossier");
       expect(output.match(/Élue/g)).toHaveLength(3);
       expect(output).toContain("### 1. Sujet précis");
     }

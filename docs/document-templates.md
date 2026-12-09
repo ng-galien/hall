@@ -19,7 +19,7 @@ The server supplies these read-only values:
 | Deliberation list | `deliberations`: `agendaNumber`, `title`, `outcome` |
 | Attendance sheet | `attendanceSheet.meeting` (`number`, `startsAt`, `location`), `attendanceSheet.members`: `name` |
 | Proxy (« Pouvoir ») | `proxy.meeting`, `proxy.grantor` and, when chosen, `proxy.holder`: `name`, `role` |
-| Meeting dossier | `dossier.meeting`, `dossier.point`: `title`, `report`, `subjectText`, `pieces` |
+| Meeting dossier | `dossier.meeting`, `dossier.point`: `title`, `subjectText`, `pieces` |
 | Invitation | `event.name`, `event.content`, `event.schedule`, `event.location`, `event.method` |
 | Printing an authored document | `generated.bodyMarkdown` |
 

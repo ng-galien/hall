@@ -34,6 +34,7 @@ type Preview = {
 
 // @verifies-requirement HALL-FR-CFG-020
 // @verifies-requirement HALL-FR-DOC-480
+// @verifies-requirement HALL-FR-NOT-120
 it("previews the eleven configured families from real Alésia records as HTML and native PDFs without changing their sources", async () => {
   const { agent, url } = await createPostgresHttpTestServer();
   await execute(
@@ -195,12 +196,15 @@ it("previews the eleven configured families from real Alésia records as HTML an
     await agent.get(`/api/council-meetings/${meeting.id}/agenda-freeze`).expect(200),
   );
   expect(freeze.agenda.length).toBeGreaterThan(0);
-  const agenda = domainBody<Array<{ councilBusinessId: string | null }>>(
+  const agenda = domainBody<Array<{ councilBusinessId: string | null; subject: { kind: string; content?: string } }>>(
     await agent.get(`/api/council-meetings/${meeting.id}/agenda-items`).expect(200),
   );
-  const businessId = agenda.find((item) => item.councilBusinessId)!.councilBusinessId;
+  const plainRun = (content: string) =>
+    [...content.matchAll(/[A-Za-zÀ-ÿ’' ]{25,}/g)].map((match) => match[0].trim()).find((run) => run.length >= 25);
+  const item = agenda.find((entry) => entry.councilBusinessId && plainRun(entry.subject.content ?? ""))!;
+  const subjectRun = plainRun(item.subject.content!)!;
   const business = domainBody<{ reportResourceId: string }>(
-    await agent.get(`/api/council-business/${businessId}`).expect(200),
+    await agent.get(`/api/council-business/${item.councilBusinessId}`).expect(200),
   );
   const report = domainBody<{ version: number }>(
     await agent.get(`/api/resources/${business.reportResourceId}`).expect(200),
@@ -212,7 +216,9 @@ it("previews the eleven configured families from real Alésia records as HTML an
     .expect(200);
   const dossier = await fetch(`${url}/api/council-meetings/${meeting.id}/dossier`);
   expect(dossier.status).toBe(200);
-  expect(await pdfText(new Uint8Array(await dossier.arrayBuffer()))).toContain(reportSource);
+  const dossierText = await pdfText(new Uint8Array(await dossier.arrayBuffer()));
+  expect(dossierText).toContain(subjectRun);
+  expect(dossierText).not.toContain("Rapport conservé");
   expect(
     domainBody<{ content: string }>(await agent.get(`/api/resources/${business.reportResourceId}`).expect(200)).content,
   ).toBe(reportSource);

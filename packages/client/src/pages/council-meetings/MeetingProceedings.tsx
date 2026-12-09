@@ -1,4 +1,4 @@
-import { matchLiteral } from "@hall/domain";
+import { matchDiscriminated, matchLiteral } from "@hall/domain";
 import { type ReactNode, useMemo, useState } from "react";
 import { InfoIcon } from "../../components/icons";
 import { MarkdownView } from "../../components/MarkdownView";
@@ -40,7 +40,7 @@ function ReportTextBlock({
   children,
 }: {
   label: string;
-  context: string;
+  context?: string;
   tone: "source" | "decision" | "notes";
   children: ReactNode;
 }) {
@@ -48,11 +48,40 @@ function ReportTextBlock({
     <section className={`report-text-block report-text-block-${tone}`}>
       <header className="report-text-block-heading" data-layout-flow="true">
         <strong>{label}</strong>
-        <span>{context}</span>
+        {context ? <span>{context}</span> : null}
       </header>
       <div className="report-text-block-content">{children}</div>
     </section>
   );
+}
+
+interface AgendaItemSubjectText {
+  label: TranslationKey;
+  context: TranslationKey | null;
+  tone: "source" | "decision";
+  markdown: string;
+}
+
+// @implements-requirement HALL-FR-MTG-360 (the meeting page presents the text of the item's subject, never the business report)
+/** Text of the subject presented under an agenda item: the text recorded during the meeting, otherwise the subject's own text. */
+function agendaItemSubjectText(item: AgendaItem): AgendaItemSubjectText | null {
+  const subjectText = (kind: "councilDecisionProposal" | "openQuestion", content: string) =>
+    content.trim()
+      ? { label: agendaSubjectPresentation[kind].label, context: null, tone: "source" as const, markdown: content }
+      : null;
+  return matchDiscriminated(item.subject, "kind", {
+    councilDecisionProposal: ({ content }): AgendaItemSubjectText | null =>
+      item.councilDecisionSnapshot?.draftText
+        ? {
+            label: "report.submittedText",
+            context: "report.recordedDuringMeeting",
+            tone: "decision",
+            markdown: item.councilDecisionSnapshot.draftText,
+          }
+        : subjectText("councilDecisionProposal", content),
+    openQuestion: ({ content }): AgendaItemSubjectText | null => subjectText("openQuestion", content),
+    minutesApproval: (): AgendaItemSubjectText | null => null,
+  });
 }
 
 export function BallotOutcome({
@@ -310,12 +339,7 @@ export function MeetingProceedings({ aggregate }: { aggregate: LiveMeetingPresen
     [aggregate.agendaItems],
   );
   const hasRecord = (item: AgendaItem) =>
-    Boolean(
-      itemBallot(aggregate, item) ||
-        item.business.report ||
-        item.councilDecisionSnapshot?.draftText ||
-        item.discussionSummary,
-    );
+    Boolean(itemBallot(aggregate, item) || agendaItemSubjectText(item) || item.discussionSummary);
   const unfoldable = orderedItems.filter(hasRecord).map((item) => item.id);
   const allExpanded = unfoldable.length > 0 && unfoldable.every((id) => expandedItems.has(id));
   const toggleItem = (itemId: string) =>
@@ -347,6 +371,7 @@ export function MeetingProceedings({ aggregate }: { aggregate: LiveMeetingPresen
       <ListRows className="report-points">
         {orderedItems.map((item) => {
           const ballot = itemBallot(aggregate, item);
+          const subjectText = agendaItemSubjectText(item);
           const record = hasRecord(item);
           const expanded = record && expandedItems.has(item.id);
           const title = liveBusinessTitle(item.business, t("agendaSubject.minutesApproval"));
@@ -382,22 +407,13 @@ export function MeetingProceedings({ aggregate }: { aggregate: LiveMeetingPresen
                           <MarkdownView markdown={item.discussionSummary} />
                         </ReportTextBlock>
                       ) : null}
-                      {item.councilDecisionSnapshot?.draftText ? (
+                      {subjectText ? (
                         <ReportTextBlock
-                          label={t("report.submittedText")}
-                          context={t("report.recordedDuringMeeting")}
-                          tone="decision"
+                          label={t(subjectText.label)}
+                          context={subjectText.context ? t(subjectText.context) : undefined}
+                          tone={subjectText.tone}
                         >
-                          <MarkdownView markdown={item.councilDecisionSnapshot.draftText} />
-                        </ReportTextBlock>
-                      ) : null}
-                      {item.business.report ? (
-                        <ReportTextBlock
-                          label={t("meeting.itemReport")}
-                          context={t("report.preparedBeforeMeeting")}
-                          tone="source"
-                        >
-                          <MarkdownView markdown={item.business.report} />
+                          <MarkdownView markdown={subjectText.markdown} />
                         </ReportTextBlock>
                       ) : null}
                     </div>
