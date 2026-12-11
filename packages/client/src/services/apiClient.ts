@@ -152,6 +152,14 @@ export type ApiErrorCode =
   | "cemetery_reclaim_already_open"
   | "cemetery_holder_unavailable"
   | "cemetery_council_decision_not_found"
+  | "cemetery_concession_maintained_by_bequest"
+  | "cemetery_notoriety_act_required"
+  | "cemetery_burial_delay_attestation_required"
+  | "cemetery_died_for_france_protected"
+  | "cemetery_plan_calibration_changed"
+  | "cemetery_document_not_found"
+  | "cemetery_document_name_invalid"
+  | "cemetery_survey_invalid"
   | "mail_draft_changed"
   | "mail_review_changed"
   | "mail_submission_blocks_changes"
@@ -326,6 +334,14 @@ const apiErrorCodes = new Set<ApiErrorCode>([
   "cemetery_reclaim_already_open",
   "cemetery_holder_unavailable",
   "cemetery_council_decision_not_found",
+  "cemetery_concession_maintained_by_bequest",
+  "cemetery_notoriety_act_required",
+  "cemetery_burial_delay_attestation_required",
+  "cemetery_died_for_france_protected",
+  "cemetery_plan_calibration_changed",
+  "cemetery_document_not_found",
+  "cemetery_document_name_invalid",
+  "cemetery_survey_invalid",
   "mail_draft_changed",
   "mail_review_changed",
   "mail_submission_blocks_changes",

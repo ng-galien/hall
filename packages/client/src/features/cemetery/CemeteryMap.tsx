@@ -1,18 +1,18 @@
-import type { CemeteryPlotOutline, CemeteryPlotStatus } from "@hall/api-contract";
+import type { CemeteryLandmark, CemeteryPlotOutline, CemeteryPlotStatus } from "@hall/api-contract";
 import { defaults as defaultControls } from "ol/control/defaults";
-import { isEmpty } from "ol/extent";
+import { createEmpty, type Extent, extend, isEmpty } from "ol/extent";
 import Feature from "ol/Feature";
+import Point from "ol/geom/Point";
 import Polygon from "ol/geom/Polygon";
 import Draw from "ol/interaction/Draw";
 import VectorLayer from "ol/layer/Vector";
 import OlMap from "ol/Map";
-import { fromLonLat, toLonLat } from "ol/proj";
+import Projection from "ol/proj/Projection";
 import VectorSource from "ol/source/Vector";
-import { Fill, Stroke, Style, Text } from "ol/style";
+import { Circle, Fill, Stroke, Style, Text } from "ol/style";
 import View from "ol/View";
 import { useEffect, useRef } from "react";
 import "ol/ol.css";
-import { createGeographicTileLayers } from "../geographic/geographicOpenLayersAdapter";
 
 export interface CemeteryMapPlot {
   id: string;
@@ -21,103 +21,161 @@ export interface CemeteryMapPlot {
   outline: CemeteryPlotOutline | null;
 }
 
-const statusColors: Record<CemeteryPlotStatus, string> = {
-  free: "#2e7d32",
+export type CemeteryPlanPoint = [number, number];
+
+/** Colours of the plot states; a cool palette, each state distinct. */
+export const cemeteryStatusColors: Record<CemeteryPlotStatus, string> = {
   conceded: "#1565c0",
-  expired: "#ef6c00",
-  reclaiming: "#c62828",
+  expired: "#6a1b9a",
+  reclaiming: "#c2185b",
+  free: "#2e7d32",
+  reclaimed: "#00838f",
+  commonGround: "#3949ab",
+  unidentified: "#607d8b",
 };
 
-const FRANCE = { center: [2.35, 46.6] as [number, number], zoom: 6 };
+const landmarkFill: Record<CemeteryLandmark["kind"], string> = { building: "#cfd8dc", wall: "#546e7a" };
+
+/** The plan counts y downwards: the view draws it upwards with y negated. */
+const planProjection = new Projection({
+  code: "hall-cemetery-plan",
+  units: "pixels",
+  extent: [-20000, -20000, 20000, 20000],
+});
+const toView = ([x, y]: readonly [number, number]): number[] => [x, -y];
+const fromView = ([x, y]: number[]): CemeteryPlanPoint => [
+  Math.round((x ?? 0) * 10) / 10,
+  Math.round(-(y ?? 0) * 10) / 10,
+];
 
 function plotStyle(feature: Feature, selected: boolean): Style {
-  const color = statusColors[feature.get("status") as CemeteryPlotStatus] ?? "#455a64";
+  const color = cemeteryStatusColors[feature.get("status") as CemeteryPlotStatus] ?? "#607d8b";
   return new Style({
-    stroke: new Stroke({ color, width: selected ? 4 : 2 }),
-    fill: new Fill({ color: `${color}${selected ? "66" : "33"}` }),
+    stroke: new Stroke({ color, width: selected ? 4 : 1.5 }),
+    fill: new Fill({ color: `${color}${selected ? "99" : "40"}` }),
     text: new Text({
       text: String(feature.get("reference") ?? ""),
-      font: "600 12px system-ui, sans-serif",
-      fill: new Fill({ color: "#111" }),
-      stroke: new Stroke({ color: "#fff", width: 3 }),
+      font: `${selected ? 700 : 600} 11px system-ui, sans-serif`,
+      fill: new Fill({ color: "#0d1b2a" }),
+      stroke: new Stroke({ color: "#ffffff", width: 3 }),
       overflow: true,
+    }),
+    zIndex: selected ? 2 : 1,
+  });
+}
+
+function landmarkStyle(feature: Feature): Style {
+  const kind = feature.get("kind") as CemeteryLandmark["kind"];
+  return new Style({
+    stroke: new Stroke({ color: "#37474f", width: 1 }),
+    fill: new Fill({ color: landmarkFill[kind] ?? "#cfd8dc" }),
+    text:
+      kind === "building"
+        ? new Text({
+            text: String(feature.get("name") ?? ""),
+            font: "600 13px system-ui, sans-serif",
+            fill: new Fill({ color: "#263238" }),
+          })
+        : undefined,
+  });
+}
+
+function markerStyle(feature: Feature): Style {
+  return new Style({
+    image: new Circle({
+      radius: 9,
+      fill: new Fill({ color: "#0d47a1" }),
+      stroke: new Stroke({ color: "#ffffff", width: 2 }),
+    }),
+    text: new Text({
+      text: String(feature.get("label") ?? ""),
+      font: "700 11px system-ui",
+      fill: new Fill({ color: "#fff" }),
     }),
   });
 }
 
-function outlineFeature(plot: CemeteryMapPlot): Feature | null {
-  if (!plot.outline) return null;
-  const feature = new Feature(
-    new Polygon(plot.outline.coordinates.map((ring) => ring.map((position) => fromLonLat(position)))),
-  );
-  feature.setId(plot.id);
-  feature.setProperties({ reference: plot.reference, status: plot.status });
-  return feature;
-}
-
-function lonLatOutline(polygon: Polygon): CemeteryPlotOutline {
-  return {
-    type: "Polygon",
-    coordinates: polygon.getCoordinates().map((ring) =>
-      ring.map((coordinate) => {
-        const [longitude, latitude] = toLonLat(coordinate);
-        return [Number(longitude.toFixed(7)), Number(latitude.toFixed(7))] as [number, number];
-      }),
-    ),
-  };
+function polygonOf(outline: CemeteryPlotOutline): Polygon {
+  return new Polygon(outline.coordinates.map((ring) => ring.map(toView)));
 }
 
 // @implements-requirement HALL-FR-CEM-020
-/** The plan of the cemetery over the aerial view and the cadastre: one outline per plot, coloured by its state. */
+// @implements-requirement HALL-FR-CEM-150
+// @implements-requirement HALL-FR-CEM-170
+/**
+ * The plan of the cemetery in the coordinates of its survey: the church and the wall, one outline per plot with its
+ * printed number, coloured by its state. A highlighted plot is centred.
+ */
 export function CemeteryMap({
   plots,
+  landmarks = [],
   selectedId = null,
-  center = null,
+  focusId = null,
   drawing = false,
+  picking = false,
+  markers = [],
   onSelect,
   onOutline,
+  onPick,
   testId = "cemetery-map",
 }: {
   plots: readonly CemeteryMapPlot[];
+  landmarks?: readonly CemeteryLandmark[];
   selectedId?: string | null;
-  center?: [number, number] | null;
+  /** The plot to centre and highlight, for instance the result of a search. */
+  focusId?: string | null;
   drawing?: boolean;
+  picking?: boolean;
+  markers?: readonly { label: string; point: CemeteryPlanPoint }[];
   onSelect?(id: string): void;
   onOutline?(outline: CemeteryPlotOutline): void;
+  onPick?(point: CemeteryPlanPoint): void;
   testId?: string;
 }) {
   const elementRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<OlMap | null>(null);
-  const sourceRef = useRef(new VectorSource<Feature>());
-  const selectedRef = useRef(selectedId);
-  const onSelectRef = useRef(onSelect);
-  onSelectRef.current = onSelect;
-  const onOutlineRef = useRef(onOutline);
-  onOutlineRef.current = onOutline;
+  const plotSourceRef = useRef(new VectorSource<Feature>());
+  const landmarkSourceRef = useRef(new VectorSource<Feature>());
+  const markerSourceRef = useRef(new VectorSource<Feature>());
+  const highlightRef = useRef<string | null>(focusId ?? selectedId);
+  const callbacks = useRef({ onSelect, onOutline, onPick, picking });
+  callbacks.current = { onSelect, onOutline, onPick, picking };
   const framedRef = useRef(false);
 
   useEffect(() => {
     if (!elementRef.current) return;
-    const tiles = createGeographicTileLayers([
-      { id: "ORTHOIMAGERY.ORTHOPHOTOS", visible: true, opacity: 1 },
-      { id: "CADASTRALPARCELS.PARCELLAIRE_EXPRESS", visible: true, opacity: 0.7 },
-    ]).ordered;
-    const vector = new VectorLayer({
-      source: sourceRef.current,
-      zIndex: 10,
-      style: (feature) => plotStyle(feature as Feature, feature.getId() === selectedRef.current),
-    });
     const map = new OlMap({
       target: elementRef.current,
-      layers: [...tiles, vector],
-      controls: defaultControls({ rotate: false }),
-      view: new View({ center: fromLonLat(FRANCE.center), zoom: FRANCE.zoom, maxZoom: 22 }),
+      layers: [
+        new VectorLayer({ source: landmarkSourceRef.current, style: (feature) => landmarkStyle(feature as Feature) }),
+        new VectorLayer({
+          source: plotSourceRef.current,
+          zIndex: 10,
+          declutter: true,
+          style: (feature) => plotStyle(feature as Feature, feature.getId() === highlightRef.current),
+        }),
+        new VectorLayer({
+          source: markerSourceRef.current,
+          zIndex: 20,
+          style: (feature) => markerStyle(feature as Feature),
+        }),
+      ],
+      controls: defaultControls({ rotate: false, attribution: false }),
+      view: new View({ projection: planProjection, center: [2000, -1800], zoom: 2, maxZoom: 8, minZoom: -4 }),
     });
     map.on("singleclick", (event) => {
-      if (!onSelectRef.current) return;
-      const hit = map.forEachFeatureAtPixel(event.pixel, (feature) => feature, { hitTolerance: 4 });
+      const { onSelect: select, onPick: pick, picking: isPicking } = callbacks.current;
+      if (isPicking && pick) {
+        pick(fromView(event.coordinate));
+        return;
+      }
+      if (!select) return;
+      const hit = map.forEachFeatureAtPixel(event.pixel, (feature) => feature, {
+        hitTolerance: 3,
+        layerFilter: (layer) => layer.getSource() === plotSourceRef.current,
+      });
       const id = hit?.getId();
-      if (id !== undefined) onSelectRef.current(String(id));
+      if (id !== undefined) select(String(id));
     });
     mapRef.current = map;
     return () => {
@@ -127,32 +185,76 @@ export function CemeteryMap({
   }, []);
 
   useEffect(() => {
-    const source = sourceRef.current;
-    source.clear();
-    source.addFeatures(plots.flatMap((plot) => outlineFeature(plot) ?? []));
+    const landmarkSource = landmarkSourceRef.current;
+    landmarkSource.clear();
+    landmarkSource.addFeatures(
+      landmarks.map((landmark) => {
+        const feature = new Feature(polygonOf(landmark.outline));
+        feature.setProperties({ kind: landmark.kind, name: landmark.name });
+        return feature;
+      }),
+    );
+    const plotSource = plotSourceRef.current;
+    plotSource.clear();
+    plotSource.addFeatures(
+      plots.flatMap((plot) => {
+        if (!plot.outline) return [];
+        const feature = new Feature(polygonOf(plot.outline));
+        feature.setId(plot.id);
+        feature.setProperties({ reference: plot.reference, status: plot.status });
+        return [feature];
+      }),
+    );
     const map = mapRef.current;
     if (!map || framedRef.current) return;
-    const extent = source.getExtent();
-    if (extent && !isEmpty(extent)) {
-      map.getView().fit(extent, { padding: [40, 40, 40, 40], maxZoom: 20 });
+    const extent: Extent = [...(plotSource.getExtent() ?? createEmpty())];
+    const landmarkExtent = landmarkSource.getExtent();
+    if (landmarkExtent && !isEmpty(landmarkExtent)) extend(extent, landmarkExtent);
+    const focused = highlightRef.current ? plotSource.getFeatureById(highlightRef.current) : null;
+    const focusExtent = focused?.getGeometry()?.getExtent();
+    if (focusExtent && !isEmpty(focusExtent)) {
+      map.getView().fit(focusExtent, { padding: [120, 120, 120, 120], maxZoom: 3 });
       framedRef.current = true;
-    } else if (center) {
-      map.getView().setCenter(fromLonLat(center));
-      map.getView().setZoom(18);
+    } else if (!isEmpty(extent)) {
+      map.getView().fit(extent, { padding: [24, 24, 24, 24] });
+      framedRef.current = true;
     }
-  }, [plots, center]);
+  }, [plots, landmarks]);
 
   useEffect(() => {
-    selectedRef.current = selectedId;
-    sourceRef.current.changed();
-  }, [selectedId]);
+    highlightRef.current = focusId ?? selectedId;
+    plotSourceRef.current.changed();
+    const map = mapRef.current;
+    const feature = focusId ? plotSourceRef.current.getFeatureById(focusId) : null;
+    const extent = feature?.getGeometry()?.getExtent();
+    if (map && extent && !isEmpty(extent)) {
+      map.getView().fit(extent, { padding: [120, 120, 120, 120], maxZoom: 3, duration: 250 });
+      framedRef.current = true;
+    }
+  }, [focusId, selectedId]);
+
+  useEffect(() => {
+    const source = markerSourceRef.current;
+    source.clear();
+    source.addFeatures(
+      markers.map((marker) => {
+        const feature = new Feature(new Point(toView(marker.point)));
+        feature.set("label", marker.label);
+        return feature;
+      }),
+    );
+  }, [markers]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !drawing) return;
     const draw = new Draw({ type: "Polygon" });
     draw.on("drawend", (event) => {
-      onOutlineRef.current?.(lonLatOutline(event.feature.getGeometry() as Polygon));
+      const polygon = event.feature.getGeometry() as Polygon;
+      callbacks.current.onOutline?.({
+        type: "Polygon",
+        coordinates: polygon.getCoordinates().map((ring) => ring.map(fromView)),
+      });
     });
     map.addInteraction(draw);
     return () => {
@@ -160,5 +262,13 @@ export function CemeteryMap({
     };
   }, [drawing]);
 
-  return <div ref={elementRef} className="cemetery-map" data-testid={testId} data-drawing={drawing || undefined} />;
+  return (
+    <div
+      ref={elementRef}
+      className="cemetery-map"
+      data-testid={testId}
+      data-drawing={drawing || picking || undefined}
+      data-focus={focusId ?? undefined}
+    />
+  );
 }

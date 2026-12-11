@@ -20,6 +20,7 @@ import { useI18n } from "../../i18n/I18nProvider";
 import { useResourceSaveStatus } from "../../pages/workspace/saveStatusStore";
 import { ApiError, type ApiErrorCode, apiErrorCode } from "../../services/apiClient";
 import { useWorkspaceResourcesStore } from "../../stores/workspaceResourcesStore";
+import { useCemeteryMapLayer } from "../cemetery/useCemeteryMapLayer";
 import { photoFile } from "../documents/photoFile";
 import { useEditorDocumentUpload } from "../documents/useEditorDocumentUpload";
 import { useDisplayedResourceState } from "../documents/useResourcePrint";
@@ -158,6 +159,7 @@ export function GeographicResourceMap({
   const [workspaceMode, setWorkspaceMode] = useState<GeographicWorkspaceMode>("map");
   const [drawTool, setDrawTool] = useState<GeographicDrawTool>("select");
   const [hallLayerVisible, setHallLayerVisible] = useState(true);
+  const [cemeteryLayerVisible, setCemeteryLayerVisible] = useState(true);
   const [editingFeatureId, setEditingFeatureId] = useState<string | null>(null);
   const [renameArmedFeatureId, setRenameArmedFeatureId] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
@@ -311,6 +313,7 @@ export function GeographicResourceMap({
   const readerInspection = (embedded || workspaceMode !== "draw" || !canUpdate) && !measuring;
   const [inspectedDrawingId, setInspectedDrawingId] = useState<string | null>(null);
   const olMap = mapRuntime.map;
+  const cemeteryLayer = useCemeteryMapLayer(olMap, !embedded, cemeteryLayerVisible);
   const measureClickedDrawing = workspaceMode === "measure";
   const inspectionCallbacks = useRef({ drawingIdAt, setSelection, measureClickedDrawing });
   inspectionCallbacks.current = { drawingIdAt, setSelection, measureClickedDrawing };
@@ -648,6 +651,9 @@ export function GeographicResourceMap({
           layers={draft.layers}
           onToggleMode={toggleWorkspaceMode}
           onHallLayerVisible={setHallLayerVisible}
+          cemeteryLayer={
+            cemeteryLayer.available ? { visible: cemeteryLayerVisible, onVisible: setCemeteryLayerVisible } : undefined
+          }
           onLayerVisibility={setLayerVisibility}
           onLayerOpacity={(id, opacity) =>
             updateLayers(draft.layers.map((layer) => (layer.id === id ? { ...layer, opacity } : layer)))

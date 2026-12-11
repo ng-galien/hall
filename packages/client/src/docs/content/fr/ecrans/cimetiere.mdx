@@ -1,6 +1,6 @@
 ---
 title: "Cimetière"
-summary: "Le registre du cimetière communal : emplacements, concessions, défunts, plan, échéances et reprises."
+summary: "Le registre du cimetière communal : relevé, plan, recherche, emplacements, concessions, défunts, documents, échéances et reprises."
 order: 11.5
 screen: /cemetery
 ---
@@ -9,32 +9,97 @@ L’écran **Cimetière** tient le registre du cimetière communal.
 Le secrétariat le tient à jour ; les élus le consultent sans pouvoir le modifier.
 Il a quatre onglets :
 
-- **Plan** : les emplacements sur la vue aérienne et le cadastre, chacun coloré selon son état ; un clic sur un emplacement l’ouvre ;
-- **Emplacements** : la liste des emplacements, avec leur carré, leur titulaire, le nombre de défunts et leur état, **Libre**, **Concédé**, **Échu** ou **En reprise** ;
-- **Échéances** : les concessions qui arrivent à échéance dans les douze mois, celles qui sont échues et encore renouvelables, et celles échues depuis plus de deux ans ;
+- **Plan** : le plan du cimetière dans les coordonnées de son relevé, avec l’église, le mur et chaque emplacement numéroté, coloré selon son état ; un clic sur un emplacement ouvre sa fiche ;
+- **Emplacements** : la liste des emplacements, avec leurs numéros, leur nom sur le plan, leur mention, leur titulaire, le nombre de défunts et leur état ;
+- **Échéances** : les concessions qui arrivent à échéance dans les douze mois, celles qui sont échues, et à part celles dont l’échéance est inconnue ;
 - **Reprises** : les reprises en cours et l’étape qu’elles attendent.
 
-**Nouveau**, dans l’onglet **Emplacements**, crée un emplacement ; sa référence suffit pour commencer.
+Les états d’un emplacement sont **Concédé**, **Échu** et **En reprise** quand une concession existe ; sans concession, l’emplacement est **À identifier**, **Libre**, **Repris** ou **Terrain commun**.
+
+## Le relevé
+
+**Importer un relevé**, dans l’onglet **Plan**, lit un fichier JSON et crée ou met à jour les emplacements sans saisie.
+Le fichier est une liste d’emplacements, ou un objet `{ "plots": [...], "landmarks": [...] }` :
+
+```json
+{
+  "plots": [
+    {
+      "number": "12",
+      "handwritten": "12 bis",
+      "name": "Famille Exemple",
+      "source_note": "2 places",
+      "polygon": [[100, 200], [130, 200], [130, 260], [100, 260]]
+    }
+  ],
+  "landmarks": [
+    { "kind": "building", "name": "Église", "polygon": [[0, 0], [80, 0], [80, 40], [0, 40]] },
+    { "kind": "wall", "polygon": [[-10, -10], [400, -10], [400, 600], [-10, 600]] }
+  ]
+}
+```
+
+- `number` est le numéro imprimé : il est la référence de l’emplacement, affichée partout, et ne doit pas se répéter dans le fichier ;
+- `handwritten` est le numéro manuscrit : il est conservé, affiché en second sur la fiche et trouvé par la recherche ;
+- `name` est le nom porté sur le plan ; « Sans nom indiqué » vaut un nom vide ;
+- `source_note` est la mention ; « LIBRE » rend l’emplacement libre, « Reprise » le rend repris, « 2 places » donne son nombre de places ;
+- `polygon` est le contour, en coordonnées du plan, l’axe vertical vers le bas ;
+- `landmarks` donne l’église (`building`) et le mur (`wall`) ; quand le fichier en porte, ils remplacent ceux du plan.
+
+Un fichier refusé n’importe rien et donne la liste de ses erreurs.
+Un second import du même fichier ne change rien ; un import corrigé ne met à jour que les numéros manuscrits, les noms, les mentions et les contours.
+
+## Le calage du plan
+
+**Caler le plan** place le plan sur la vue aérienne.
+On clique un point du plan, puis le même point sur la vue aérienne : un angle de l’église, un angle du mur.
+Deux paires suffisent ; à partir de trois, l’écart de chaque paire s’affiche en mètres, et une paire mal placée se retire.
+Une fois le plan calé, les emplacements apparaissent aussi dans [Cartes](/docs/ecrans/cartes), sous la couche **Cimetière** ; un clic sur un emplacement ouvre sa fiche.
+
+## La recherche
+
+Le champ de recherche de l’onglet **Plan** trouve un emplacement par le nom d’un défunt, le nom d’un titulaire, le nom sur le plan, la mention, le numéro imprimé ou le numéro manuscrit.
+Les accents et les majuscules ne comptent pas.
+Un numéro exact passe en premier : chercher « 60 » donne l’emplacement au numéro manuscrit 60, puis 60-E et 60-M.
+Le premier résultat est centré et mis en avant sur le plan ; **Situer** centre un autre résultat.
 
 ## La fiche d’un emplacement
 
-La fiche montre la référence, le carré, le type, **Pleine terre** ou **Caveau**, et les observations.
-**Tracer le contour** dessine l’emplacement sur le plan : un clic sur chaque angle, puis un double-clic sur le dernier.
+La fiche montre le numéro imprimé, le numéro manuscrit, le carré, le nom sur le plan, la mention, le type, **Pleine terre**, **Caveau** ou inconnu, le nombre de places, l’état hors concession et les observations.
+**Tracer le contour** corrige le contour sur le plan : un clic sur chaque angle, puis un double-clic sur le dernier.
 
-**Concession en cours** donne le titulaire, choisi dans l’annuaire des [Contacts](/docs/ecrans/contacts), la nature de la concession, sa durée, sa date et son échéance.
+**Concession en cours** donne le titulaire, la nature de la concession, sa durée, sa date et son échéance.
+Le titulaire est un contact de l’annuaire des [Contacts](/docs/ecrans/contacts), un nom seul, ou inconnu.
+La date d’octroi, la nature et la durée peuvent rester inconnues ; une concession sans date ou sans durée n’a pas d’échéance calculée.
 Une concession dure de un à quinze ans, trente ans, cinquante ans, ou elle est perpétuelle.
+Une date se tape sous la forme jj/mm/aaaa, ancienne date comprise, ou se choisit dans le calendrier.
 Un emplacement n’a qu’une concession en cours à la fois ; les précédentes restent visibles sous **Concessions précédentes**, avec la raison de leur fin.
 
-- **Renouveler** prolonge une concession temporaire : la nouvelle période commence à l’échéance de la précédente. Le renouvellement reste possible jusqu’à deux ans après l’échéance.
-- **Enregistrer une rétrocession** termine la concession que le titulaire rend à la commune.
-- **Reprendre après échéance** termine, par arrêté, une concession échue depuis plus de deux ans et non renouvelée.
-- **Engager une reprise pour abandon** ouvre la procédure de reprise d’une concession de plus de trente ans dont la dernière inhumation date de plus de dix ans.
+- **Renouveler** prolonge une concession temporaire. Le renouvellement est daté de son acte : on saisit ainsi l’historique des papiers, par exemple 1966, 1996 puis 2026. La nouvelle période commence à l’échéance de la précédente, ou à la date saisie quand l’échéance est inconnue. Un renouvellement daté d’aujourd’hui reste possible jusqu’à deux ans après l’échéance.
+- **Enregistrer une rétrocession** termine la concession que le titulaire rend à la commune ; l’emplacement devient libre.
+- **Reprendre après échéance** termine, par arrêté, une concession échue depuis plus de deux ans et non renouvelée ; l’emplacement devient repris.
+- **Engager une reprise pour abandon** ouvre la procédure décrite plus bas.
+- **Reprendre le terrain commun**, sur un emplacement sans concession, reprend une sépulture en terrain commun cinq ans au moins après la dernière inhumation.
 
-**Défunts** liste les personnes inhumées dans l’emplacement, avec leurs dates de naissance, de décès, d’inhumation et, le cas échéant, d’exhumation.
+**Défunts** liste les personnes inhumées dans l’emplacement.
+Le nom suffit ; les dates de naissance, de décès, d’inhumation et d’exhumation s’ajoutent quand elles sont connues, et **Mort pour la France** se coche.
+
+**Documents** rattache à l’emplacement une photo, un acte numérisé ou un courrier.
+**Joindre un fichier** le range dans le dossier `Cimetière/Emplacement <numéro>` des [Documents](/docs/ecrans/documents) ; **Rattacher un document** choisit un document déjà présent.
+**Détacher** retire le lien sans supprimer le document.
 
 ## La reprise pour abandon
 
-La reprise pour abandon suit ses étapes dans l’ordre : premier procès-verbal, second procès-verbal au moins trois ans plus tard, délibération du conseil, puis arrêté.
-La délibération se choisit parmi les [Délibérations](/docs/ecrans/deliberations) de Hall.
-L’arrêté termine la concession et rend l’emplacement libre.
+La reprise pour abandon (CGCT, articles L2223-13 à L2223-18 et R2223-12 à R2223-23) suit ses étapes dans l’ordre :
+
+1. premier procès-verbal de constat d’abandon ;
+2. affichage du procès-verbal, commencé dans les huit jours et tenu un mois au moins, puis certificat d’affichage ;
+3. second procès-verbal, un an au moins après le certificat d’affichage, si l’abandon persiste ;
+4. délibération du conseil municipal, dont la séance a lieu un mois au moins après le second procès-verbal ; elle se choisit parmi les [Délibérations](/docs/ecrans/deliberations) de Hall ;
+5. arrêté du maire, daté du jour de la séance ou après ; il termine la concession et rend l’emplacement repris.
+
+La concession doit avoir plus de trente ans et la dernière inhumation plus de dix ans.
+Quand la date de la dernière inhumation est inconnue, le délai de dix ans s’atteste en cochant la case prévue.
+Sans titre de concession connu, la reprise demande la date de l’acte de notoriété qui établit que l’emplacement est concédé depuis plus de trente ans.
+Une concession entretenue par legs ne se reprend pas pour abandon ; une concession perpétuelle où repose une personne morte pour la France depuis moins de cinquante ans non plus.
 Une reprise peut être abandonnée à toute étape, avec son motif.

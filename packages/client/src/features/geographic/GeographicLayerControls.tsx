@@ -30,6 +30,8 @@ interface GeographicLayerControlsProps {
   /** Opens the mode, or returns to the plain map when the mode is already active. */
   onToggleMode(mode: GeographicPanelMode): void;
   onHallLayerVisible(visible: boolean): void;
+  /** The plots of the calibrated cemetery plan, when the person can read them. */
+  cemeteryLayer?: { visible: boolean; onVisible(visible: boolean): void };
   onLayerVisibility(id: GeographicLayerId, visible: boolean): void;
   onLayerOpacity(id: GeographicLayerId, opacity: number): void;
   onMoveLayer(sourceId: GeographicLayerId, targetId: GeographicLayerId): void;
@@ -63,6 +65,7 @@ export function GeographicLayerControls({
   layers,
   onToggleMode,
   onHallLayerVisible,
+  cemeteryLayer,
   onLayerVisibility,
   onLayerOpacity,
   onMoveLayer,
@@ -175,6 +178,27 @@ export function GeographicLayerControls({
                   <span className="geographic-layer-name">{t("geographic.drawingLayer")}</span>
                   <span />
                 </li>
+                {cemeteryLayer ? (
+                  <li
+                    className={`geographic-layer-row geographic-layer-fixed${cemeteryLayer.visible ? " geographic-layer-enabled" : ""}`}
+                    data-testid="geographic-layer-cemetery"
+                  >
+                    <span />
+                    <Button
+                      variant="plain"
+                      size="icon"
+                      type="button"
+                      aria-pressed={cemeteryLayer.visible}
+                      aria-label={t("geographic.layerVisible", { name: t("cemetery.title") })}
+                      title={t("geographic.layerVisible", { name: t("cemetery.title") })}
+                      onClick={() => cemeteryLayer.onVisible(!cemeteryLayer.visible)}
+                    >
+                      {cemeteryLayer.visible ? <VisibleIcon /> : <HiddenIcon />}
+                    </Button>
+                    <span className="geographic-layer-name">{t("cemetery.title")}</span>
+                    <span />
+                  </li>
+                ) : null}
               </ul>
               <section className="geographic-layers-section">
                 <h3 className="geographic-layers-section-title">{t("geographic.baseLayers")}</h3>

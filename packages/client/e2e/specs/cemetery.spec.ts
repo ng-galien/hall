@@ -109,3 +109,120 @@ test("records a plot, its outline on the plan, a concession and a deceased perso
   await page.getByTestId("cemetery-tab-plots").click();
   await expect(page.getByTestId(`cemetery-plot-status-${plotId}`)).toHaveText("Conceded");
 });
+
+/** A fictitious survey shaped like a real one: rows of quadrilaterals, a church, a wall, the mentions of the plan. */
+function fictitiousSurvey() {
+  const names = ["Famille Aubépine", "Sans nom indiqué", "Famille Châtaignier", "Famille Exemple", "Famille Bérard"];
+  const notes = ["", "LIBRE", "Reprise", "2 places", ""];
+  const plots = Array.from({ length: 10 }, (_, index) => {
+    const x = 120 + (index % 5) * 40;
+    const y = 200 + Math.floor(index / 5) * 80;
+    return {
+      number: String(index + 1),
+      handwritten: index === 6 ? "60" : "",
+      name: names[index % names.length] ?? "",
+      source_note: notes[index % notes.length] ?? "",
+      polygon: [
+        [x, y],
+        [x + 34, y],
+        [x + 34, y + 70],
+        [x, y + 70],
+      ],
+    };
+  });
+  for (const [index, number] of ["60-E", "60-M"].entries())
+    plots.push({
+      number,
+      handwritten: "",
+      name: "Sans nom indiqué",
+      source_note: "",
+      polygon: [
+        [360 + index * 40, 200],
+        [394 + index * 40, 200],
+        [394 + index * 40, 270],
+        [360 + index * 40, 270],
+      ],
+    });
+  return {
+    plots,
+    landmarks: [
+      {
+        kind: "building",
+        name: "Église",
+        polygon: [
+          [140, 40],
+          [320, 40],
+          [320, 140],
+          [140, 140],
+        ],
+      },
+      {
+        kind: "wall",
+        polygon: [
+          [80, 20],
+          [460, 20],
+          [460, 400],
+          [80, 400],
+        ],
+      },
+    ],
+  };
+}
+
+// @verifies-requirement HALL-FR-CEM-030
+// @verifies-requirement HALL-FR-CEM-080
+// @verifies-requirement HALL-FR-CEM-150
+// @verifies-requirement HALL-FR-CEM-170
+// @verifies-requirement HALL-FR-CEM-200
+test("imports a survey, holds a partially known grave and finds it by its deceased person", async ({
+  appPage: page,
+}) => {
+  test.setTimeout(90_000);
+  await page.getByTestId("navigation-cemetery").click();
+  await expect(page.getByTestId("cemetery-tab-plan")).toHaveAttribute("data-state", "active");
+  await page.getByTestId("cemetery-survey-file").setInputFiles({
+    name: "releve.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(fictitiousSurvey())),
+  });
+  await expect(page.getByTestId("cemetery-survey-result")).toContainText("12 created");
+  await expect(page.getByTestId("cemetery-plan-empty")).toHaveCount(0);
+  await expect(page.getByTestId("cemetery-map")).toBeVisible();
+
+  await page.getByTestId("cemetery-tab-plots").click();
+  await expect(page.locator('[data-testid^="cemetery-plot-status-"]')).toHaveCount(12);
+  await page.getByTestId("collection-search").fill("Bérard");
+  await expect(page.locator('[data-testid^="cemetery-plot-open-"]')).toHaveCount(2);
+  await page.locator('[data-testid^="cemetery-plot-open-"]').first().click();
+  await expect(page.getByTestId("cemetery-plot")).toHaveAttribute("data-status", "unidentified");
+  await expect(page.getByTestId("cemetery-plot-plan-name")).toHaveValue("Famille Bérard");
+  const plotId = page.url().split("/").pop() ?? "";
+
+  await page.getByTestId("cemetery-burial-record-open").click();
+  await page.getByTestId("cemetery-burial-record-last-name").fill("Bérard");
+  await page.getByTestId("cemetery-burial-record-first-name").fill("Honorine");
+  await page.getByTestId("cemetery-burial-record-submit").click();
+  await expect(page.getByTestId("cemetery-burial-record")).toHaveCount(0);
+
+  await page.getByTestId("cemetery-concession-grant-open").click();
+  await page.getByTestId("cemetery-concession-grant-holder-mode").click();
+  await page.getByTestId("cemetery-concession-grant-holder-mode-name").click();
+  await page.getByTestId("cemetery-concession-grant-holder-name").fill("Famille Bérard");
+  await page.getByTestId("cemetery-concession-grant-duration").click();
+  await page.getByTestId("cemetery-concession-grant-duration-unknown").click();
+  await page.getByTestId("cemetery-concession-grant-submit").click();
+  await expect(page.getByTestId("cemetery-plot")).toHaveAttribute("data-status", "conceded");
+  await expect(page.getByTestId("cemetery-current-concession-status")).toHaveText("Unknown expiry");
+  await expect(page.getByTestId("cemetery-current-concession")).toContainText("unknown date");
+
+  await page.getByTestId("navigation-cemetery").click();
+  await page.getByTestId("cemetery-tab-plan").click();
+  await page.getByTestId("cemetery-search").fill("honorine berard");
+  await expect(page.locator('[data-testid^="cemetery-search-open-"]')).toHaveCount(1);
+  await expect(page.getByTestId("cemetery-search-results")).toContainText("Deceased");
+  await expect(page.getByTestId("cemetery-map")).toHaveAttribute("data-focus", plotId);
+
+  await page.getByTestId("cemetery-search").fill("60");
+  await expect(page.locator('[data-testid^="cemetery-search-open-"]')).toHaveCount(3);
+  await expect(page.getByTestId("cemetery-search-results")).toContainText("handwritten 60");
+});

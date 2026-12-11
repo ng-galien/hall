@@ -33,3 +33,40 @@
   font-weight: var(--hall-font-weight-medium);
   color: var(--hall-color-text-muted);
 }
+
+.cemetery-plan,
+.cemetery-calibration {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hall-space-3);
+}
+
+.cemetery-calibration-head {
+  display: flex;
+  align-items: center;
+  gap: var(--hall-space-2);
+}
+
+.cemetery-calibration-maps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--hall-size-cemetery-calibration-map-min)), 1fr));
+  gap: var(--hall-space-3);
+}
+
+.cemetery-calibration-maps .cemetery-map {
+  height: min(60vh, var(--hall-size-cemetery-plot-map));
+}
+
+.cemetery-search-results {
+  max-height: var(--hall-size-cemetery-search-results);
+  overflow-y: auto;
+}
+
+.cemetery-import-result {
+  font-size: var(--hall-font-size-body);
+  color: var(--hall-color-text-muted);
+}
+
+.cemetery-document-link {
+  min-width: 0;
+}

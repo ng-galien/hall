@@ -1,13 +1,20 @@
-import type { CemeteryExpiry, CemeteryPlotSummary, CemeteryReclaim, SirenEntity } from "@hall/api-contract";
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import type {
+  CemeteryControlPoint,
+  CemeteryExpiry,
+  CemeteryPlotSummary,
+  CemeteryReclaim,
+  CemeterySearchResult,
+  SirenEntity,
+} from "@hall/api-contract";
+import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Field, FieldRow } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { LoadingIndicator } from "@/components/ui/loading-indicator";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { SearchInput } from "@/components/ui/search-input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { MapIcon } from "../../components/icons";
+import { CenterOnFeatureIcon, MapIcon, UploadIcon } from "../../components/icons";
 import {
   CollectionToolbar,
   EmptyState,
@@ -19,17 +26,23 @@ import {
 } from "../../components/Ui";
 import { CreateButton } from "../../components/ui/create-button";
 import { ListRow, type ListRowStatusTone, ListRows } from "../../components/ui/list-row";
+import { CemeteryCalibration } from "../../features/cemetery/CemeteryCalibration";
 import { CemeteryMap } from "../../features/cemetery/CemeteryMap";
 import { useSubmitting } from "../../hooks/useSubmitting";
 import { useI18n } from "../../i18n/I18nProvider";
 import { type ApiErrorCode, apiErrorCode } from "../../services/apiClient";
 import {
+  type CemeteryPlanView,
+  calibrateCemeteryPlan,
   cemeteryCan,
+  importCemeterySurvey,
   listCemeteryExpiries,
   listCemeteryPlots,
   listCemeteryReclaims,
+  loadCemeteryPlan,
   loadCemeteryRoot,
   runCemeteryAction,
+  searchCemetery,
 } from "../../services/cemeteryApi";
 import { loadCommunePosition } from "../../services/hallSettingsApi";
 
@@ -37,16 +50,22 @@ const tabs = ["plan", "plots", "expiries", "reclaims"] as const;
 type CemeteryTab = (typeof tabs)[number];
 
 export const plotStatusTones: Record<CemeteryPlotSummary["status"], ListRowStatusTone> = {
-  free: "success",
   conceded: "neutral",
   expired: "action",
   reclaiming: "danger",
+  free: "success",
+  reclaimed: "success",
+  commonGround: "neutral",
+  unidentified: "action",
 };
 
 // @implements-requirement HALL-FR-CEM-020
 // @implements-requirement HALL-FR-CEM-090
 // @implements-requirement HALL-FR-CEM-140
-/** The cemetery: its plan, the register of plots, the concessions that come to expiry and the open reclaims. */
+// @implements-requirement HALL-FR-CEM-150
+// @implements-requirement HALL-FR-CEM-160
+// @implements-requirement HALL-FR-CEM-170
+/** The cemetery: its plan and its search, the register of plots, the concessions to renew and the open reclaims. */
 export function CemeteryPage() {
   const { t, formatDate } = useI18n();
   const navigate = useNavigate();
@@ -56,23 +75,31 @@ export function CemeteryPage() {
   const { submitting, run } = useSubmitting();
   const { query, setQuery } = useCollectionView();
   const [root, setRoot] = useState<SirenEntity | null>(null);
+  const [plan, setPlan] = useState<CemeteryPlanView | null>(null);
   const [plots, setPlots] = useState<CemeteryPlotSummary[] | null>(null);
   const [expiries, setExpiries] = useState<CemeteryExpiry[]>([]);
   const [reclaims, setReclaims] = useState<CemeteryReclaim[]>([]);
   const [center, setCenter] = useState<[number, number] | null>(null);
   const [error, setError] = useState<ApiErrorCode | null>(null);
+  const [imported, setImported] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
-  const [kind, setKind] = useState<"inGround" | "vault">("inGround");
+  const [calibrating, setCalibrating] = useState(false);
+  const [search, setSearch] = useState("");
+  const [results, setResults] = useState<CemeterySearchResult[] | null>(null);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const surveyRef = useRef<HTMLInputElement | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [rootResult, plotList, expiryList, reclaimList] = await Promise.all([
+      const [rootResult, planView, plotList, expiryList, reclaimList] = await Promise.all([
         loadCemeteryRoot(),
+        loadCemeteryPlan(),
         listCemeteryPlots(),
         listCemeteryExpiries(),
         listCemeteryReclaims(),
       ]);
       setRoot(rootResult.representation);
+      setPlan(planView);
       setPlots(plotList);
       setExpiries(expiryList);
       setReclaims(reclaimList);
@@ -90,10 +117,39 @@ export function CemeteryPage() {
       .catch(() => setCenter(null));
   }, [load]);
 
+  useEffect(() => {
+    const words = search.trim();
+    if (!words) {
+      setResults(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void searchCemetery(words)
+        .then((found) => {
+          setResults(found);
+          setFocusId(found[0]?.id ?? null);
+        })
+        .catch((caught) => setError(apiErrorCode(caught)));
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+
   const canCreate = cemeteryCan(root, "cemetery.create-plot");
+  const canImport = cemeteryCan(plan?.representation ?? null, "cemetery.import-survey");
+  const canCalibrate = cemeteryCan(plan?.representation ?? null, "cemetery.calibrate-plan");
   const visiblePlots = (plots ?? []).filter((plot) =>
-    matchesQuery(query, plot.reference, plot.section, plot.currentConcession?.holder?.name),
+    matchesQuery(
+      query,
+      plot.reference,
+      plot.handwrittenNumber,
+      plot.planName,
+      plot.mention,
+      plot.section,
+      plot.currentConcession?.holder?.name,
+    ),
   );
+  const datedExpiries = expiries.filter((expiry) => expiry.expiryStatus !== "undetermined");
+  const undeterminedExpiries = expiries.filter((expiry) => expiry.expiryStatus === "undetermined");
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -102,8 +158,13 @@ export function CemeteryPage() {
       try {
         const created = await runCemeteryAction(root, "cemetery.create-plot", {
           reference: String(form.get("reference") ?? "").trim(),
+          handwrittenNumber: String(form.get("handwrittenNumber") ?? "").trim(),
+          planName: "",
+          mention: "",
           section: String(form.get("section") ?? "").trim(),
-          kind,
+          kind: null,
+          places: null,
+          recordedState: "free",
           notes: "",
           outline: null,
         });
@@ -115,11 +176,50 @@ export function CemeteryPage() {
     });
   };
 
+  const importSurvey = (file: File) =>
+    run(async () => {
+      try {
+        const survey: unknown = JSON.parse(await file.text());
+        const result = await importCemeterySurvey(plan?.representation ?? null, survey);
+        setImported(
+          t("cemetery.surveyImported", {
+            created: result.created,
+            updated: result.updated,
+            unchanged: result.unchanged,
+          }),
+        );
+        await load();
+      } catch (caught) {
+        setError(caught instanceof SyntaxError ? "cemetery_survey_invalid" : apiErrorCode(caught));
+      }
+    });
+
+  const saveCalibration = (controlPoints: CemeteryControlPoint[]) =>
+    run(async () => {
+      try {
+        setPlan(await calibrateCemeteryPlan(plan?.representation ?? null, controlPoints));
+        setCalibrating(false);
+      } catch (caught) {
+        setError(apiErrorCode(caught));
+      }
+    });
+
+  const matchText = (result: CemeterySearchResult) =>
+    result.matches
+      .filter((match) => match.field !== "reference")
+      .map((match) => `${t(`cemetery.searchField.${match.field}`)} ${match.text}`)
+      .join(" · ");
+
   return (
     <div className="page">
       <PageHeader title={t("cemetery.title")} hint={t("cemetery.hint")} />
       <div className="page-content">
         <RequestErrorBanner error={error} onDismiss={() => setError(null)} />
+        {imported ? (
+          <p className="cemetery-import-result" role="status" data-testid="cemetery-survey-result">
+            {imported}
+          </p>
+        ) : null}
         <Tabs value={tab} onValueChange={(next) => setSearchParams({ tab: next }, { replace: true })}>
           <TabsList>
             {tabs.map((entry) => (
@@ -133,10 +233,120 @@ export function CemeteryPage() {
           ) : (
             <>
               <TabsContent value="plan">
-                {plots.every((plot) => plot.outline === null) ? (
-                  <EmptyState testId="cemetery-plan-empty">{t("cemetery.planEmpty")}</EmptyState>
-                ) : null}
-                <CemeteryMap plots={plots} center={center} onSelect={(id) => navigate(`/cemetery/plots/${id}`)} />
+                {calibrating && plan ? (
+                  <CemeteryCalibration
+                    plots={plots}
+                    landmarks={plan.plan.landmarks}
+                    initial={plan.plan.calibration.controlPoints}
+                    center={center}
+                    submitting={submitting}
+                    onSave={(controlPoints) => void saveCalibration(controlPoints)}
+                    onCancel={() => setCalibrating(false)}
+                  />
+                ) : (
+                  <div className="cemetery-plan">
+                    <div className="collection-toolbar">
+                      <SearchInput
+                        type="search"
+                        value={search}
+                        placeholder={t("cemetery.searchPlaceholder")}
+                        aria-label={t("cemetery.search")}
+                        onChange={(event) => setSearch(event.currentTarget.value)}
+                        data-testid="cemetery-search"
+                      />
+                      <div className="collection-toolbar-side">
+                        {canImport ? (
+                          <>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              disabled={submitting}
+                              onClick={() => surveyRef.current?.click()}
+                              data-testid="cemetery-survey-import"
+                            >
+                              <UploadIcon aria-hidden="true" />
+                              {t("cemetery.importSurvey")}
+                            </Button>
+                            <input
+                              ref={surveyRef}
+                              type="file"
+                              accept="application/json,.json"
+                              hidden
+                              data-testid="cemetery-survey-file"
+                              onChange={(event) => {
+                                const file = event.target.files?.[0];
+                                event.target.value = "";
+                                if (file) void importSurvey(file);
+                              }}
+                            />
+                          </>
+                        ) : null}
+                        {canCalibrate ? (
+                          <Button
+                            type="button"
+                            variant="secondary"
+                            onClick={() => setCalibrating(true)}
+                            data-testid="cemetery-calibrate"
+                          >
+                            <CenterOnFeatureIcon aria-hidden="true" />
+                            {t("cemetery.calibratePlan")}
+                          </Button>
+                        ) : null}
+                      </div>
+                    </div>
+                    {results !== null ? (
+                      results.length === 0 ? (
+                        <EmptyState testId="cemetery-search-empty">{t("common.noSearchResults")}</EmptyState>
+                      ) : (
+                        <ListRows className="cemetery-search-results" data-testid="cemetery-search-results">
+                          {results.map((result) => (
+                            <ListRow
+                              key={result.id}
+                              to={`/cemetery/plots/${result.id}`}
+                              openFromTitle
+                              openTestId={`cemetery-search-open-${result.id}`}
+                              openLabel={t("cemetery.openPlot", { reference: result.reference })}
+                              title={result.reference}
+                              detail={[
+                                result.handwrittenNumber
+                                  ? t("cemetery.handwrittenNumberShort", { number: result.handwrittenNumber })
+                                  : null,
+                                matchText(result) || result.planName || null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                              status={{
+                                tone: plotStatusTones[result.status],
+                                label: t(`cemetery.status.${result.status}`),
+                              }}
+                              action={
+                                <Button
+                                  type="button"
+                                  variant={focusId === result.id ? "secondary" : "plain"}
+                                  aria-pressed={focusId === result.id}
+                                  onClick={() => setFocusId(result.id)}
+                                  data-testid={`cemetery-search-locate-${result.id}`}
+                                >
+                                  <MapIcon aria-hidden="true" />
+                                  {t("cemetery.locate")}
+                                </Button>
+                              }
+                            />
+                          ))}
+                        </ListRows>
+                      )
+                    ) : null}
+                    {plots.every((plot) => plot.outline === null) ? (
+                      <EmptyState testId="cemetery-plan-empty">{t("cemetery.planEmpty")}</EmptyState>
+                    ) : null}
+                    <CemeteryMap
+                      plots={plots}
+                      landmarks={plan?.plan.landmarks ?? []}
+                      focusId={results === null ? null : focusId}
+                      onSelect={(id) => navigate(`/cemetery/plots/${id}`)}
+                    />
+                  </div>
+                )}
               </TabsContent>
               <TabsContent value="plots">
                 <CollectionToolbar query={query} onQueryChange={setQuery}>
@@ -172,10 +382,15 @@ export function CemeteryPage() {
                         openLabel={t("cemetery.openPlot", { reference: plot.reference })}
                         title={plot.reference}
                         detail={[
+                          plot.handwrittenNumber
+                            ? t("cemetery.handwrittenNumberShort", { number: plot.handwrittenNumber })
+                            : null,
+                          plot.planName,
+                          plot.mention,
                           plot.section,
-                          t(`cemetery.kind.${plot.kind}`),
+                          plot.kind ? t(`cemetery.kind.${plot.kind}`) : null,
                           plot.currentConcession?.holder?.name,
-                          t("cemetery.burialCount", { count: plot.burialCount }),
+                          plot.burialCount > 0 ? t("cemetery.burialCount", { count: plot.burialCount }) : null,
                         ]
                           .filter(Boolean)
                           .join(" · ")}
@@ -192,9 +407,10 @@ export function CemeteryPage() {
               <TabsContent value="expiries">
                 {expiries.length === 0 ? (
                   <EmptyState testId="cemetery-expiries-empty">{t("cemetery.expiriesEmpty")}</EmptyState>
-                ) : (
+                ) : null}
+                {datedExpiries.length > 0 ? (
                   <ListRows className="list-full-titles">
-                    {expiries.map((expiry) => (
+                    {datedExpiries.map((expiry) => (
                       <ListRow
                         key={expiry.id}
                         to={`/cemetery/plots/${expiry.plot.id}`}
@@ -216,7 +432,30 @@ export function CemeteryPage() {
                       />
                     ))}
                   </ListRows>
-                )}
+                ) : null}
+                {undeterminedExpiries.length > 0 ? (
+                  <>
+                    <h3 className="cemetery-subtitle">{t("cemetery.expiry.undeterminedList")}</h3>
+                    <ListRows className="list-full-titles" data-testid="cemetery-expiries-undetermined">
+                      {undeterminedExpiries.map((expiry) => (
+                        <ListRow
+                          key={expiry.id}
+                          to={`/cemetery/plots/${expiry.plot.id}`}
+                          openFromTitle
+                          openTestId={`cemetery-expiry-open-${expiry.id}`}
+                          openLabel={t("cemetery.openPlot", { reference: expiry.plot.reference })}
+                          title={expiry.plot.reference}
+                          detail={expiry.holder?.name ?? t("cemetery.holderUnknown")}
+                          status={{
+                            tone: "neutral",
+                            label: t("cemetery.expiry.undetermined"),
+                            testId: `cemetery-expiry-status-${expiry.id}`,
+                          }}
+                        />
+                      ))}
+                    </ListRows>
+                  </>
+                ) : null}
               </TabsContent>
               <TabsContent value="reclaims">
                 {reclaims.length === 0 ? (
@@ -235,7 +474,7 @@ export function CemeteryPage() {
                           title={reclaim.plot.reference}
                           detail={t(`cemetery.reclaimKind.${reclaim.kind}`)}
                           status={{
-                            tone: "action",
+                            tone: reclaim.step === "completed" || reclaim.step === "cancelled" ? "neutral" : "action",
                             label: t(`cemetery.step.${reclaim.step}`),
                             testId: `cemetery-reclaim-step-${reclaim.id}`,
                           }}
@@ -253,21 +492,13 @@ export function CemeteryPage() {
               <Field label={t("cemetery.reference")}>
                 <Input name="reference" required maxLength={40} data-testid="cemetery-plot-reference" />
               </Field>
+              <Field label={t("cemetery.handwrittenNumber")}>
+                <Input name="handwrittenNumber" maxLength={40} data-testid="cemetery-plot-handwritten" />
+              </Field>
               <Field label={t("cemetery.section")}>
                 <Input name="section" maxLength={80} data-testid="cemetery-plot-section" />
               </Field>
             </FieldRow>
-            <Field label={t("cemetery.kind")}>
-              <Select value={kind} onValueChange={(next) => setKind(next as "inGround" | "vault")}>
-                <SelectTrigger className="w-full" data-testid="cemetery-plot-kind">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="inGround">{t("cemetery.kind.inGround")}</SelectItem>
-                  <SelectItem value="vault">{t("cemetery.kind.vault")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
             <div className="dialog-actions">
               <Button variant="secondary" type="button" onClick={() => setAddOpen(false)}>
                 {t("common.cancel")}
