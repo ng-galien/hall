@@ -419,6 +419,7 @@ export function CemeteryPlotPage() {
       reclaim.secondReportOn ? `${t("cemetery.secondReportOn")} ${formatDate(reclaim.secondReportOn)}` : null,
       reclaim.councilMeetingOn ? `${t("cemetery.councilMeetingOn")} ${formatDate(reclaim.councilMeetingOn)}` : null,
       reclaim.orderOn ? `${t("cemetery.orderOn")} ${formatDate(reclaim.orderOn)}` : null,
+      reclaim.burialDelayAttested ? t("cemetery.burialDelayAttestedRecorded") : null,
       reclaim.cancellationReason || null,
     ]
       .filter(Boolean)

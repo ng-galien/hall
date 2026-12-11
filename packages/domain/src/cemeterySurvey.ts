@@ -1,4 +1,10 @@
-import type { CemeteryPlotOutline, CemeteryRecordedState, CemeterySurvey, CemeterySurveyFile } from "@hall/contracts";
+import {
+  type CemeteryPlotOutline,
+  type CemeteryRecordedState,
+  type CemeterySurvey,
+  type CemeterySurveyFile,
+  cemeterySurveyFileSchema,
+} from "@hall/contracts";
 
 export type CemeterySurveyIssue = Readonly<{ path: readonly (string | number)[]; message: string }>;
 export type CemeterySurveyReading =
@@ -72,5 +78,98 @@ export function readCemeterySurvey(file: CemeterySurveyFile): CemeterySurveyRead
               outline: closedOutline(landmark.polygon),
             })),
     },
+  };
+}
+
+/** One refusal of a survey file, named by its line: the rank of the plot or landmark in the file, from 1. */
+export type CemeterySurveyError = Readonly<{
+  part: "plot" | "landmark" | "file";
+  line: number | null;
+  number: string | null;
+  reason: "duplicateNumber" | "missingNumber" | "invalidOutline" | "invalidValue" | "emptySurvey" | "notASurvey";
+  previousLine: number | null;
+}>;
+export type CemeterySurveyFileReading =
+  | Readonly<{ ok: true; survey: CemeterySurvey }>
+  | Readonly<{ ok: false; errors: readonly CemeterySurveyError[] }>;
+
+const [plotListSchema, plotsWithLandmarksSchema] = cemeterySurveyFileSchema.options;
+
+function lineNumber(entry: unknown): string | null {
+  if (typeof entry !== "object" || entry === null || !("number" in entry)) return null;
+  const value = (entry as { number: unknown }).number;
+  return typeof value === "string" || typeof value === "number" ? String(value).trim() || null : null;
+}
+
+function itemsOf(body: unknown, part: "plots" | "landmarks"): readonly unknown[] {
+  if (Array.isArray(body)) return part === "plots" ? body : [];
+  if (typeof body !== "object" || body === null) return [];
+  const items = (body as Record<string, unknown>)[part];
+  return Array.isArray(items) ? items : [];
+}
+
+// @implements-requirement HALL-FR-CEM-150
+/**
+ * Reads a survey file as it was sent: the survey, or every refusal with its line, the number of that line and the
+ * reason, so that the person corrects the file in one pass.
+ */
+export function readCemeterySurveyFile(body: unknown): CemeterySurveyFileReading {
+  const bare = Array.isArray(body);
+  const parsed = bare
+    ? plotListSchema.safeParse(body)
+    : typeof body === "object" && body !== null && "plots" in body
+      ? plotsWithLandmarksSchema.safeParse(body)
+      : null;
+  if (parsed === null)
+    return {
+      ok: false,
+      errors: [{ part: "file", line: null, number: null, reason: "notASurvey", previousLine: null }],
+    };
+  if (!parsed.success) {
+    const errors = new Map<string, CemeterySurveyError>();
+    for (const issue of parsed.error.issues) {
+      const path = bare ? ["plots", ...issue.path] : issue.path;
+      const [collection, index, field] = path;
+      if ((collection !== "plots" && collection !== "landmarks") || typeof index !== "number") {
+        errors.set(`file:${String(collection)}`, {
+          part: "file",
+          line: null,
+          number: null,
+          reason: "notASurvey",
+          previousLine: null,
+        });
+        continue;
+      }
+      const part = collection === "plots" ? "plot" : "landmark";
+      const number = part === "plot" ? lineNumber(itemsOf(body, "plots")[index]) : null;
+      const reason =
+        field === "polygon"
+          ? "invalidOutline"
+          : field === "number" && number === null
+            ? "missingNumber"
+            : "invalidValue";
+      const key = `${part}:${index}:${reason}`;
+      if (!errors.has(key)) errors.set(key, { part, line: index + 1, number, reason, previousLine: null });
+    }
+    return { ok: false, errors: [...errors.values()] };
+  }
+  const reading = readCemeterySurvey(parsed.data);
+  if (reading.ok) return reading;
+  return {
+    ok: false,
+    errors: reading.issues.map((issue) => {
+      const [, index] = issue.path;
+      if (issue.message.startsWith("duplicate_number:")) {
+        const [, number = null, previous] = issue.message.split(":");
+        return {
+          part: "plot" as const,
+          line: typeof index === "number" ? index + 1 : null,
+          number,
+          reason: "duplicateNumber" as const,
+          previousLine: previous === undefined ? null : Number(previous) + 1,
+        };
+      }
+      return { part: "file" as const, line: null, number: null, reason: "emptySurvey" as const, previousLine: null };
+    }),
   };
 }

@@ -46,7 +46,7 @@ Le fichier est une liste d’emplacements, ou un objet `{ "plots": [...], "landm
 - `polygon` est le contour, en coordonnées du plan, l’axe vertical vers le bas ;
 - `landmarks` donne l’église (`building`) et le mur (`wall`) ; quand le fichier en porte, ils remplacent ceux du plan.
 
-Un fichier refusé n’importe rien et donne la liste de ses erreurs.
+Un fichier refusé n’importe rien et donne la liste de ses erreurs : la ligne, son numéro et la raison, par exemple un numéro en double ou un contour de moins de trois points.
 Un second import du même fichier ne change rien ; un import corrigé ne met à jour que les numéros manuscrits, les noms, les mentions et les contours.
 
 ## Le calage du plan
@@ -62,6 +62,7 @@ Le champ de recherche de l’onglet **Plan** trouve un emplacement par le nom d�
 Les accents et les majuscules ne comptent pas.
 Un numéro exact passe en premier : chercher « 60 » donne l’emplacement au numéro manuscrit 60, puis 60-E et 60-M.
 Le premier résultat est centré et mis en avant sur le plan ; **Situer** centre un autre résultat.
+Le champ de recherche de l’onglet **Emplacements** emploie la même recherche.
 
 ## La fiche d’un emplacement
 
@@ -79,7 +80,7 @@ Un emplacement n’a qu’une concession en cours à la fois ; les précédentes
 - **Enregistrer une rétrocession** termine la concession que le titulaire rend à la commune ; l’emplacement devient libre.
 - **Reprendre après échéance** termine, par arrêté, une concession échue depuis plus de deux ans et non renouvelée ; l’emplacement devient repris.
 - **Engager une reprise pour abandon** ouvre la procédure décrite plus bas.
-- **Reprendre le terrain commun**, sur un emplacement sans concession, reprend une sépulture en terrain commun cinq ans au moins après la dernière inhumation.
+- **Reprendre le terrain commun**, sur un emplacement sans concession dont l’état hors concession est **Terrain commun**, reprend une sépulture en terrain commun cinq ans au moins après la dernière inhumation.
 
 **Défunts** liste les personnes inhumées dans l’emplacement.
 Le nom suffit ; les dates de naissance, de décès, d’inhumation et d’exhumation s’ajoutent quand elles sont connues, et **Mort pour la France** se coche.
@@ -99,7 +100,7 @@ La reprise pour abandon (CGCT, articles L2223-13 à L2223-18 et R2223-12 à R222
 5. arrêté du maire, daté du jour de la séance ou après ; il termine la concession et rend l’emplacement repris.
 
 La concession doit avoir plus de trente ans et la dernière inhumation plus de dix ans.
-Quand la date de la dernière inhumation est inconnue, le délai de dix ans s’atteste en cochant la case prévue.
-Sans titre de concession connu, la reprise demande la date de l’acte de notoriété qui établit que l’emplacement est concédé depuis plus de trente ans.
+Quand la date de la dernière inhumation est inconnue, le délai de dix ans s’atteste en cochant la case prévue ; la fiche de la reprise garde cette attestation.
+Une tombe sans titre connu, à identifier, relève de cette procédure et non de la reprise du terrain commun. Sans titre de concession connu, la reprise demande la date de l’acte de notoriété qui établit que l’emplacement est concédé depuis plus de trente ans.
 Une concession entretenue par legs ne se reprend pas pour abandon ; une concession perpétuelle où repose une personne morte pour la France depuis moins de cinquante ans non plus.
 Une reprise peut être abandonnée à toute étape, avec son motif.

@@ -159,6 +159,7 @@ export type ApiErrorCode =
   | "cemetery_plan_calibration_changed"
   | "cemetery_document_not_found"
   | "cemetery_document_name_invalid"
+  | "cemetery_plot_not_common_ground"
   | "cemetery_survey_invalid"
   | "mail_draft_changed"
   | "mail_review_changed"
@@ -341,6 +342,7 @@ const apiErrorCodes = new Set<ApiErrorCode>([
   "cemetery_plan_calibration_changed",
   "cemetery_document_not_found",
   "cemetery_document_name_invalid",
+  "cemetery_plot_not_common_ground",
   "cemetery_survey_invalid",
   "mail_draft_changed",
   "mail_review_changed",

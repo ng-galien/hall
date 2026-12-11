@@ -13994,7 +13994,7 @@
         "À la création, la mention « LIBRE » rend l’emplacement libre, « Reprise » le rend repris et « N places » donne le nombre de places ; sinon l’emplacement est à identifier.",
         "Un nouvel import retrouve les emplacements par leur numéro imprimé, met à jour les numéros manuscrits, noms, mentions et contours, ne crée aucun doublon et garde l’état saisi depuis.",
         "Un relevé qui porte l’église et le mur les remplace ; un relevé qui n’en porte pas les garde.",
-        "Un fichier invalide est refusé en entier avec la liste de ses erreurs."
+        "Un fichier invalide est refusé en entier avec la liste de ses erreurs ; chaque erreur nomme sa ligne, le numéro de cette ligne quand il existe et la raison, numéro manquant compris."
       ],
       "clauses": [
         {
@@ -14038,6 +14038,7 @@
       "acceptanceCriteria": [
         "La recherche ignore les accents et la casse ; chaque mot cherché figure dans le texte trouvé.",
         "Les titulaires et défunts passés sont cherchés comme les actuels.",
+        "La liste des emplacements cherche avec la même recherche que le plan.",
         "Un numéro trouve l’emplacement de ce numéro imprimé et celui de ce numéro manuscrit, qui restent distincts.",
         "Le résultat présente le numéro imprimé, le numéro manuscrit en second et le texte trouvé ; choisir un résultat centre le plan sur l’emplacement et le met en évidence."
       ],
@@ -14082,7 +14083,7 @@
       },
       "statement": "Une sépulture en terrain commun, sans concession, est reprise par un arrêté du maire au moins cinq ans après la dernière inhumation (CGCT R2223-5).",
       "acceptanceCriteria": [
-        "La reprise en terrain commun ne s’applique qu’à un emplacement sans concession en cours.",
+        "La reprise en terrain commun ne s’applique qu’à un emplacement sans concession en cours dont l’état enregistré est « terrain commun » ; un emplacement à identifier relève de la reprise pour abandon, avec l’acte de notoriété.",
         "La date de l’arrêté est postérieure de plus de cinq ans à la dernière inhumation connue ; si un défunt n’a pas de date d’inhumation, l’attestation du délai est exigée.",
         "L’arrêté rend l’emplacement repris."
       ],

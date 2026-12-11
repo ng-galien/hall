@@ -168,6 +168,7 @@ export type ErrorCode =
   | "cemetery_plan_calibration_changed"
   | "cemetery_document_not_found"
   | "cemetery_document_name_invalid"
+  | "cemetery_plot_not_common_ground"
   | "cemetery_survey_invalid"
   | "too_many_login_attempts"
   | "unsupported_document_format"

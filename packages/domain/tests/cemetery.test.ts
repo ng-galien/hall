@@ -2,7 +2,7 @@ import type { CemeteryConcession, CemeteryReclaim } from "@hall/contracts";
 import { describe, expect, it } from "vitest";
 import { cemeteryConcessionOperations } from "../src/cemetery.js";
 import { cemeteryPlanTransform } from "../src/cemeteryPlan.js";
-import { readCemeterySurvey } from "../src/cemeterySurvey.js";
+import { readCemeterySurvey, readCemeterySurveyFile } from "../src/cemeterySurvey.js";
 
 const concession = (overrides: Partial<CemeteryConcession> = {}): CemeteryConcession => ({
   id: "6f1e1b8e-1d1a-4c6b-9a43-2b8f7a1f0001",
@@ -92,14 +92,14 @@ describe("cemetery concession operations", () => {
   });
 });
 
-describe("cemetery survey", () => {
-  const square = (x: number, y: number): [number, number][] => [
-    [x, y],
-    [x + 80, y],
-    [x + 80, y + 120],
-    [x, y + 120],
-  ];
+const square = (x: number, y: number): [number, number][] => [
+  [x, y],
+  [x + 80, y],
+  [x + 80, y + 120],
+  [x, y + 120],
+];
 
+describe("cemetery survey", () => {
   // @verifies-requirement HALL-FR-CEM-150
   it("reads the bare survey list: numbers, name, mention, state, places and a closed outline", () => {
     const reading = readCemeterySurvey([
@@ -159,6 +159,39 @@ describe("cemetery survey", () => {
       landmarks: [{ kind: "building", name: "Église", polygon: square(500, 0) }],
     });
     expect(accepted.ok && accepted.survey.landmarks?.[0]?.kind).toBe("building");
+  });
+});
+
+describe("cemetery survey file", () => {
+  // @verifies-requirement HALL-FR-CEM-150
+  it("names every refused line with its number and its reason", () => {
+    const reading = readCemeterySurveyFile({
+      plots: [
+        { number: "X1", polygon: square(0, 0) },
+        { number: "X1", polygon: square(100, 0) },
+        { name: "sans numéro", polygon: square(200, 0) },
+        {
+          number: 7,
+          polygon: [
+            [0, 0],
+            [1, 1],
+          ],
+        },
+      ],
+    });
+    expect(reading.ok).toBe(false);
+    expect(!reading.ok && reading.errors).toEqual([
+      { part: "plot", line: 3, number: null, reason: "missingNumber", previousLine: null },
+      { part: "plot", line: 4, number: "7", reason: "invalidOutline", previousLine: null },
+    ]);
+    const duplicate = readCemeterySurveyFile([
+      { number: "X1", polygon: square(0, 0) },
+      { number: "X1", polygon: square(100, 0) },
+    ]);
+    expect(!duplicate.ok && duplicate.errors).toEqual([
+      { part: "plot", line: 2, number: "X1", reason: "duplicateNumber", previousLine: 1 },
+    ]);
+    expect(readCemeterySurveyFile("texte").ok).toBe(false);
   });
 });
 

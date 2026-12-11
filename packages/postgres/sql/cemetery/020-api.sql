@@ -28,9 +28,9 @@ PARALLEL SAFE
 SET search_path = pg_catalog
 AS $function$
   SELECT lower(translate(
-    coalesce(value, ''),
-    'ÀÁÂÃÄÅàáâãäåÇçÈÉÊËèéêëÌÍÎÏìíîïÑñÒÓÔÕÖòóôõöÙÚÛÜùúûüÝýÿŒœÆæ',
-    'AAAAAAaaaaaaCcEEEEeeeeIIIIiiiiNnOOOOOoooooUUUUuuuuYyyOoAa'
+    replace(replace(replace(replace(coalesce(value, ''), 'Œ', 'OE'), 'œ', 'oe'), 'Æ', 'AE'), 'æ', 'ae'),
+    'ÀÁÂÃÄÅàáâãäåÇçÈÉÊËèéêëÌÍÎÏìíîïÑñÒÓÔÕÖòóôõöÙÚÛÜùúûüÝýÿ',
+    'AAAAAAaaaaaaCcEEEEeeeeIIIIiiiiNnOOOOOoooooUUUUuuuuYyy'
   ))
 $function$;
 
@@ -1159,7 +1159,8 @@ REVOKE ALL ON FUNCTION hall_api.reclaim_cemetery_concession_after_expiry(UUID, I
 
 -- @implements-requirement HALL-FR-CEM-190
 -- A grave in common ground is taken back by a decision of the mayor, five years at least after
--- the last burial (CGCT R2223-5); the abandonment procedure applies to concessions only.
+-- the last burial (CGCT R2223-5); only a plot recorded as common ground; the abandonment procedure
+-- applies to concessions, those with no known title included.
 CREATE FUNCTION hall_api.reclaim_cemetery_common_ground(target_plot UUID, expected_version INTEGER, input JSONB)
 RETURNS JSONB
 LANGUAGE plpgsql
@@ -1174,6 +1175,9 @@ BEGIN
   PERFORM hall.lock_active_cemetery_plot(target_plot, expected_version);
   IF EXISTS (SELECT FROM hall.cemetery_concession c WHERE c.plot = target_plot AND c.ended_on IS NULL) THEN
     RAISE EXCEPTION USING ERRCODE = 'HV878', MESSAGE = 'Cemetery plot has a current concession';
+  END IF;
+  IF NOT EXISTS (SELECT FROM hall.cemetery_plot p WHERE p.id = target_plot AND p.recorded_state = 'commonGround') THEN
+    RAISE EXCEPTION USING ERRCODE = 'HV897', MESSAGE = 'Cemetery plot is not recorded as common ground';
   END IF;
   IF order_date IS NULL OR order_date > CURRENT_DATE THEN
     RAISE EXCEPTION USING ERRCODE = 'HV886', MESSAGE = 'The order of the mayor is dated';

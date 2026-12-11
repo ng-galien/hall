@@ -230,7 +230,11 @@ SELECT is(
   'conceded', 'a cancelled reclaim leaves the concession current');
 
 -- Common ground
-SELECT hall_api.record_cemetery_burial((SELECT id FROM plot_ids WHERE name='4'), '{"lastName":"Exemple","firstName":"Marc","buriedOn":"2019-06-01"}');
+SELECT hall_api.record_cemetery_burial((SELECT id FROM plot_ids WHERE name='4'), '{"lastName":"Bœuf","firstName":"Marc","buriedOn":"2019-06-01"}');
+SELECT is(hall_api.search_cemetery_plots('boeuf')->0->>'reference', '4', 'a ligature is found written in two letters');
+UPDATE hall.cemetery_plot SET recorded_state = 'unidentified' WHERE id = (SELECT id FROM plot_ids WHERE name='4');
+SELECT throws_ok(format($$SELECT hall_api.reclaim_cemetery_common_ground(%L, %s, '{"orderOn":"2024-06-02"}')$$, (SELECT id FROM plot_ids WHERE name='4'), (SELECT version FROM hall.cemetery_plot WHERE id=(SELECT id FROM plot_ids WHERE name='4'))), 'HV897', NULL, 'a plot to identify is not taken back as common ground');
+UPDATE hall.cemetery_plot SET recorded_state = 'commonGround' WHERE id = (SELECT id FROM plot_ids WHERE name='4');
 SELECT throws_ok(format($$SELECT hall_api.reclaim_cemetery_common_ground(%L, %s, '{"orderOn":"2024-01-01"}')$$, (SELECT id FROM plot_ids WHERE name='4'), (SELECT version FROM hall.cemetery_plot WHERE id=(SELECT id FROM plot_ids WHERE name='4'))), 'HV886', NULL, 'a common grave is taken back five years after the burial');
 SELECT is(
   hall_api.reclaim_cemetery_common_ground((SELECT id FROM plot_ids WHERE name='4'), (SELECT version FROM hall.cemetery_plot WHERE id=(SELECT id FROM plot_ids WHERE name='4')), '{"orderOn":"2024-06-02"}')->>'status',

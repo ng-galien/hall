@@ -60,7 +60,10 @@ export function cemeteryPlotOperations(plot: CemeteryPlotRecord) {
     grantConcession: unconceded,
     recordBurial: active,
     reclaimCommonGround:
-      unconceded && plot.burials.length > 0 && !plot.reclaims.some((reclaim) => cemeteryReclaimIsOpen(reclaim)),
+      unconceded &&
+      plot.recordedState === "commonGround" &&
+      plot.burials.length > 0 &&
+      !plot.reclaims.some((reclaim) => cemeteryReclaimIsOpen(reclaim)),
     attachDocument: active,
   } as const;
 }

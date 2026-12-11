@@ -2,7 +2,6 @@ import {
   calibrateCemeteryPlanSchema,
   cancelCemeteryReclaimSchema,
   cemeterySearchQuerySchema,
-  cemeterySurveyFileSchema,
   cemeteryVersionSchema,
   grantCemeteryConcessionSchema,
   linkCemeteryDocumentSchema,
@@ -17,7 +16,7 @@ import {
   updateCemeteryBurialSchema,
   updateCemeteryConcessionSchema,
 } from "@hall/api-contract";
-import { readCemeterySurvey } from "@hall/domain";
+import { readCemeterySurveyFile } from "@hall/domain";
 import { Router } from "express";
 import { z } from "zod";
 import type { Cradle } from "../../core/container.js";
@@ -70,14 +69,9 @@ export function createCemeteryRouter({ cemeteryService, requestContext }: Cradle
   });
 
   router.post("/plan/survey", requireActionPermission("cemetery.import-survey"), async (request, response) => {
-    const file = cemeterySurveyFileSchema.safeParse(request.body);
-    if (!file.success) {
-      sendProblem(request, response, 422, "cemetery_survey_invalid", { errors: file.error.issues });
-      return;
-    }
-    const reading = readCemeterySurvey(file.data);
+    const reading = readCemeterySurveyFile(request.body);
     if (!reading.ok) {
-      sendProblem(request, response, 422, "cemetery_survey_invalid", { errors: [...reading.issues] });
+      sendProblem(request, response, 422, "cemetery_survey_invalid", { errors: [...reading.errors] });
       return;
     }
     response.json(await cemeteryService.importSurvey(reading.survey));

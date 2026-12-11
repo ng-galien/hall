@@ -32,6 +32,7 @@
 -- HV894  CEMETERY_PLAN_CALIBRATION_CHANGED                HALL-FR-CEM-160
 -- HV895  CEMETERY_DOCUMENT_NOT_FOUND                      HALL-FR-CEM-180
 -- HV896  CEMETERY_DOCUMENT_NAME_INVALID                   HALL-FR-CEM-180
+-- HV897  CEMETERY_PLOT_NOT_COMMON_GROUND                  HALL-FR-CEM-190
 
 -- @implements-requirement HALL-FR-CEM-010
 -- The register holds the plots of the single municipal cemetery. A plot is

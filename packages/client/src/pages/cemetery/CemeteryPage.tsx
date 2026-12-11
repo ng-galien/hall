@@ -6,6 +6,7 @@ import type {
   CemeterySearchResult,
   SirenEntity,
 } from "@hall/api-contract";
+import type { CemeterySurveyError } from "@hall/domain";
 import { type FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
@@ -19,7 +20,6 @@ import {
   CollectionToolbar,
   EmptyState,
   Modal,
-  matchesQuery,
   PageHeader,
   RequestErrorBanner,
   useCollectionView,
@@ -30,7 +30,7 @@ import { CemeteryCalibration } from "../../features/cemetery/CemeteryCalibration
 import { CemeteryMap } from "../../features/cemetery/CemeteryMap";
 import { useSubmitting } from "../../hooks/useSubmitting";
 import { useI18n } from "../../i18n/I18nProvider";
-import { type ApiErrorCode, apiErrorCode } from "../../services/apiClient";
+import { ApiError, type ApiErrorCode, apiErrorCode } from "../../services/apiClient";
 import {
   type CemeteryPlanView,
   calibrateCemeteryPlan,
@@ -82,6 +82,8 @@ export function CemeteryPage() {
   const [center, setCenter] = useState<[number, number] | null>(null);
   const [error, setError] = useState<ApiErrorCode | null>(null);
   const [imported, setImported] = useState<string | null>(null);
+  const [surveyErrors, setSurveyErrors] = useState<readonly CemeterySurveyError[]>([]);
+  const [listResults, setListResults] = useState<CemeterySearchResult[] | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [calibrating, setCalibrating] = useState(false);
   const [search, setSearch] = useState("");
@@ -134,20 +136,32 @@ export function CemeteryPage() {
     return () => window.clearTimeout(timer);
   }, [search]);
 
+  useEffect(() => {
+    const words = query.trim();
+    if (!words) {
+      setListResults(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      void searchCemetery(words)
+        .then(setListResults)
+        .catch((caught) => setError(apiErrorCode(caught)));
+    }, 200);
+    return () => window.clearTimeout(timer);
+  }, [query]);
+
   const canCreate = cemeteryCan(root, "cemetery.create-plot");
   const canImport = cemeteryCan(plan?.representation ?? null, "cemetery.import-survey");
   const canCalibrate = cemeteryCan(plan?.representation ?? null, "cemetery.calibrate-plan");
-  const visiblePlots = (plots ?? []).filter((plot) =>
-    matchesQuery(
-      query,
-      plot.reference,
-      plot.handwrittenNumber,
-      plot.planName,
-      plot.mention,
-      plot.section,
-      plot.currentConcession?.holder?.name,
-    ),
-  );
+  const plotsById = new Map((plots ?? []).map((plot) => [plot.id, plot]));
+  const visiblePlots =
+    query.trim() === ""
+      ? (plots ?? [])
+      : (listResults ?? []).flatMap((result) => {
+          const plot = plotsById.get(result.id);
+          return plot ? [plot] : [];
+        });
+  const listMatches = new Map((listResults ?? []).map((result) => [result.id, result]));
   const datedExpiries = expiries.filter((expiry) => expiry.expiryStatus !== "undetermined");
   const undeterminedExpiries = expiries.filter((expiry) => expiry.expiryStatus === "undetermined");
 
@@ -179,18 +193,29 @@ export function CemeteryPage() {
   const importSurvey = (file: File) =>
     run(async () => {
       try {
+        setImported(null);
+        setSurveyErrors([]);
         const survey: unknown = JSON.parse(await file.text());
         const result = await importCemeterySurvey(plan?.representation ?? null, survey);
         setImported(
-          t("cemetery.surveyImported", {
-            created: result.created,
-            updated: result.updated,
-            unchanged: result.unchanged,
-          }),
+          [
+            t("cemetery.surveyImported", {
+              created: result.created,
+              updated: result.updated,
+              unchanged: result.unchanged,
+            }),
+            result.landmarks ? t("cemetery.surveyLandmarks", { count: result.landmarks }) : null,
+          ]
+            .filter(Boolean)
+            .join(" "),
         );
         await load();
       } catch (caught) {
-        setError(caught instanceof SyntaxError ? "cemetery_survey_invalid" : apiErrorCode(caught));
+        if (caught instanceof SyntaxError)
+          setSurveyErrors([{ part: "file", line: null, number: null, reason: "notASurvey", previousLine: null }]);
+        else if (caught instanceof ApiError && caught.code === "cemetery_survey_invalid")
+          setSurveyErrors(caught.problemErrors as CemeterySurveyError[]);
+        else setError(apiErrorCode(caught));
       }
     });
 
@@ -203,6 +228,19 @@ export function CemeteryPage() {
         setError(apiErrorCode(caught));
       }
     });
+
+  const surveyErrorText = (entry: CemeterySurveyError) =>
+    [
+      entry.line === null
+        ? null
+        : t(entry.part === "landmark" ? "cemetery.surveyError.landmarkLine" : "cemetery.surveyError.line", {
+            line: entry.line,
+          }),
+      entry.number ? t("cemetery.surveyError.number", { number: entry.number }) : null,
+      t(`cemetery.surveyError.${entry.reason}`, { line: entry.previousLine ?? "" }),
+    ]
+      .filter(Boolean)
+      .join(" · ");
 
   const matchText = (result: CemeterySearchResult) =>
     result.matches
@@ -219,6 +257,16 @@ export function CemeteryPage() {
           <p className="cemetery-import-result" role="status" data-testid="cemetery-survey-result">
             {imported}
           </p>
+        ) : null}
+        {surveyErrors.length > 0 ? (
+          <div className="cemetery-survey-errors" role="alert" data-testid="cemetery-survey-errors">
+            <strong>{t("error.cemetery_survey_invalid")}</strong>
+            <ul>
+              {surveyErrors.map((entry) => (
+                <li key={`${entry.part}:${entry.line}:${entry.reason}:${entry.number}`}>{surveyErrorText(entry)}</li>
+              ))}
+            </ul>
+          </div>
         ) : null}
         <Tabs value={tab} onValueChange={(next) => setSearchParams({ tab: next }, { replace: true })}>
           <TabsList>
@@ -391,6 +439,10 @@ export function CemeteryPage() {
                           plot.kind ? t(`cemetery.kind.${plot.kind}`) : null,
                           plot.currentConcession?.holder?.name,
                           plot.burialCount > 0 ? t("cemetery.burialCount", { count: plot.burialCount }) : null,
+                          (() => {
+                            const found = listMatches.get(plot.id);
+                            return found ? matchText(found) || null : null;
+                          })(),
                         ]
                           .filter(Boolean)
                           .join(" · ")}

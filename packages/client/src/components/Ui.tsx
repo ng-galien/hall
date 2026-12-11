@@ -328,6 +328,7 @@ export const errorTranslationKeys: Record<ApiErrorCode, TranslationKey> = {
   cemetery_plan_calibration_changed: "error.cemetery_plan_calibration_changed",
   cemetery_document_not_found: "error.cemetery_document_not_found",
   cemetery_document_name_invalid: "error.cemetery_document_name_invalid",
+  cemetery_plot_not_common_ground: "error.cemetery_plot_not_common_ground",
   cemetery_survey_invalid: "error.cemetery_survey_invalid",
   mail_draft_changed: "error.mail_draft_changed",
   mail_review_changed: "error.mail_review_changed",

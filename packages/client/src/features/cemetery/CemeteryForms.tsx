@@ -98,7 +98,7 @@ export function CemeteryDateField({
     >
       <Input
         value={written}
-        required={required}
+        aria-required={required || undefined}
         inputMode="numeric"
         placeholder={t("cemetery.datePlaceholder")}
         aria-invalid={invalid || undefined}
@@ -138,10 +138,26 @@ function CheckboxField({
   );
 }
 
-function DialogActions({ submitting, onCancel, testId }: { submitting: boolean; onCancel(): void; testId: string }) {
+function DialogActions({
+  submitting,
+  missing = [],
+  onCancel,
+  testId,
+}: {
+  submitting: boolean;
+  /** The labels of the required fields left empty at the last attempt to save. */
+  missing?: readonly string[];
+  onCancel(): void;
+  testId: string;
+}) {
   const { t } = useI18n();
   return (
     <div className="dialog-actions">
+      {missing.length > 0 ? (
+        <p className="field-error" role="alert" data-testid={`${testId}-missing`}>
+          {t("cemetery.missingFields", { fields: missing.join(", ") })}
+        </p>
+      ) : null}
       <Button variant="secondary" type="button" onClick={onCancel}>
         {t("common.cancel")}
       </Button>
@@ -208,8 +224,16 @@ export function CemeteryConcessionForm({
   useEffect(() => {
     if (contacts.length === 0) void load();
   }, [contacts.length, load]);
+  const [shownMissing, setShownMissing] = useState<readonly string[]>([]);
+  const missing = [
+    holderMode === "contact" && !holder ? t("cemetery.holderContact") : null,
+    mode === "renew" && !renewedOn ? t("cemetery.renewedOn") : null,
+    mode === "renew" && !previousExpiryKnown && !grantedOn ? t("cemetery.grantedOn") : null,
+  ].filter((label): label is string => label !== null);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setShownMissing(missing);
+    if (missing.length > 0) return;
     const form = new FormData(event.currentTarget);
     const amount = text(form, "amountPaid").replace(",", ".");
     onSubmit({
@@ -226,8 +250,6 @@ export function CemeteryConcessionForm({
       ...(mode === "renew" ? { renewedOn } : {}),
     });
   };
-  const missing =
-    (holderMode === "contact" && !holder) || (mode === "renew" && (!renewedOn || (!previousExpiryKnown && !grantedOn)));
   return (
     <form className="modal-form" onSubmit={submit} data-testid={testId}>
       {mode === "renew" ? (
@@ -361,7 +383,12 @@ export function CemeteryConcessionForm({
         onChange={setBequest}
         testId={`${testId}-bequest`}
       />
-      <DialogActions submitting={submitting || missing} onCancel={onCancel} testId={testId} />
+      <DialogActions
+        submitting={submitting}
+        missing={shownMissing.filter((label) => missing.includes(label))}
+        onCancel={onCancel}
+        testId={testId}
+      />
     </form>
   );
 }
@@ -489,8 +516,15 @@ export function CemeteryStepForm({
   useEffect(() => {
     if (withDecision && councilDecisions.length === 0) void load();
   }, [withDecision, councilDecisions.length, load]);
+  const [shownMissing, setShownMissing] = useState<readonly string[]>([]);
+  const missing = [
+    ...dates.filter((entry) => entry.required !== false && !values[entry.name]).map((entry) => entry.label),
+    ...(withDecision && !decision ? [t("cemetery.councilDecision")] : []),
+  ];
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setShownMissing(missing);
+    if (missing.length > 0) return;
     const form = new FormData(event.currentTarget);
     onSubmit({
       ...Object.fromEntries(dates.map((entry) => [entry.name, values[entry.name] ?? null])),
@@ -499,7 +533,6 @@ export function CemeteryStepForm({
       ...(withDecision ? { councilDecisionId: decision } : {}),
     });
   };
-  const missing = dates.some((entry) => entry.required !== false && !values[entry.name]) || (withDecision && !decision);
   return (
     <form className="modal-form" onSubmit={submit} data-testid={testId}>
       {dates.map((entry, index) => (
@@ -543,7 +576,12 @@ export function CemeteryStepForm({
           <Textarea name="reason" required rows={2} data-testid={`${testId}-reason`} />
         </Field>
       ) : null}
-      <DialogActions submitting={submitting || missing} onCancel={onCancel} testId={testId} />
+      <DialogActions
+        submitting={submitting}
+        missing={shownMissing.filter((label) => missing.includes(label))}
+        onCancel={onCancel}
+        testId={testId}
+      />
     </form>
   );
 }

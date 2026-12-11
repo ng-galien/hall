@@ -181,12 +181,46 @@ test("imports a survey, holds a partially known grave and finds it by its deceas
   test.setTimeout(90_000);
   await page.getByTestId("navigation-cemetery").click();
   await expect(page.getByTestId("cemetery-tab-plan")).toHaveAttribute("data-state", "active");
+  const square = [
+    [0, 0],
+    [10, 0],
+    [10, 10],
+  ];
+  await page.getByTestId("cemetery-survey-file").setInputFiles({
+    name: "releve-errone.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify([
+        { number: "X1", polygon: square },
+        { number: "X1", polygon: square },
+        { name: "sans numéro", polygon: square },
+        { number: "X3", polygon: [[0, 0]] },
+      ]),
+    ),
+  });
+  const errors = page.getByTestId("cemetery-survey-errors");
+  await expect(errors.locator("li")).toHaveCount(2);
+  await expect(errors).toContainText("Line 3 · missing number");
+  await expect(errors).toContainText("Line 4 · no. X3 · outline under three points");
+  await page.getByTestId("cemetery-survey-file").setInputFiles({
+    name: "releve-double.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify([
+        { number: "X1", polygon: square },
+        { number: "X1", polygon: square },
+      ]),
+    ),
+  });
+  await expect(errors).toContainText("Line 2 · no. X1 · number already on line 1");
   await page.getByTestId("cemetery-survey-file").setInputFiles({
     name: "releve.json",
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(fictitiousSurvey())),
   });
   await expect(page.getByTestId("cemetery-survey-result")).toContainText("12 created");
+  await expect(page.getByTestId("cemetery-survey-result")).toContainText("Plan landmarks imported: 2.");
+  await expect(page.getByTestId("cemetery-survey-errors")).toHaveCount(0);
   await expect(page.getByTestId("cemetery-plan-empty")).toHaveCount(0);
   await expect(page.getByTestId("cemetery-map")).toBeVisible();
 
@@ -206,6 +240,9 @@ test("imports a survey, holds a partially known grave and finds it by its deceas
   await expect(page.getByTestId("cemetery-burial-record")).toHaveCount(0);
 
   await page.getByTestId("cemetery-concession-grant-open").click();
+  await expect(page.getByTestId("cemetery-concession-grant-submit")).not.toHaveAttribute("data-pending", "true");
+  await page.getByTestId("cemetery-concession-grant-submit").click();
+  await expect(page.getByTestId("cemetery-concession-grant-missing")).toHaveText("To fill in: Contact");
   await page.getByTestId("cemetery-concession-grant-holder-mode").click();
   await page.getByTestId("cemetery-concession-grant-holder-mode-name").click();
   await page.getByTestId("cemetery-concession-grant-holder-name").fill("Famille Bérard");
@@ -217,6 +254,11 @@ test("imports a survey, holds a partially known grave and finds it by its deceas
   await expect(page.getByTestId("cemetery-current-concession")).toContainText("Grant date unknown");
 
   await page.getByTestId("navigation-cemetery").click();
+  await page.getByTestId("cemetery-tab-plots").click();
+  await page.getByTestId("collection-search").fill("honorine");
+  await expect(page.locator('[data-testid^="cemetery-plot-open-"]')).toHaveCount(1);
+  await expect(page.getByTestId(`cemetery-plot-open-${plotId}`)).toBeVisible();
+  await page.getByTestId("collection-search").fill("");
   await page.getByTestId("cemetery-tab-plan").click();
   await page.getByTestId("cemetery-search").fill("honorine berard");
   await expect(page.locator('[data-testid^="cemetery-search-open-"]')).toHaveCount(1);

@@ -50,6 +50,7 @@ const postgresProblems: ReadonlyMap<string, { readonly status: number; readonly 
   ["HV894", { status: 409, code: "cemetery_plan_calibration_changed" }],
   ["HV895", { status: 404, code: "cemetery_document_not_found" }],
   ["HV896", { status: 400, code: "cemetery_document_name_invalid" }],
+  ["HV897", { status: 409, code: "cemetery_plot_not_common_ground" }],
   ["HV801", { status: 409, code: "built_in_administrator_protected" }],
   ["HV802", { status: 400, code: "invalid_authorization_grant" }],
   ["HV803", { status: 409, code: "authorization_role_changed" }],

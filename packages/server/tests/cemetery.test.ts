@@ -439,10 +439,29 @@ describe("cemetery HTTP, Siren and access", () => {
       .send([...survey, { ...survey[0], polygon: square(400, 400) }])
       .expect(422);
     expect(refused.body.code).toBe("cemetery_survey_invalid");
-    await clerk
+    expect(refused.body.errors).toEqual([
+      { part: "plot", line: 4, number: "60-E", reason: "duplicateNumber", previousLine: 1 },
+    ]);
+    const unreadable = await clerk
       .post("/api/cemetery/plan/survey")
-      .send([{ number: "", polygon: [] }])
+      .send([
+        survey[0],
+        { number: "", polygon: [] },
+        {
+          name: "x",
+          polygon: [
+            [0, 0],
+            [1, 1],
+          ],
+        },
+      ])
       .expect(422);
+    expect(unreadable.body.errors).toEqual([
+      { part: "plot", line: 2, number: null, reason: "missingNumber", previousLine: null },
+      { part: "plot", line: 2, number: null, reason: "invalidOutline", previousLine: null },
+      { part: "plot", line: 3, number: null, reason: "missingNumber", previousLine: null },
+      { part: "plot", line: 3, number: null, reason: "invalidOutline", previousLine: null },
+    ]);
     expect(
       domainBody(
         await clerk
