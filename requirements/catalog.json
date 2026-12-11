@@ -13662,10 +13662,11 @@
         "state": "accepted",
         "since": "2026-12-11"
       },
-      "statement": "Hall tient le registre des emplacements du cimetière communal : chaque emplacement a un repère unique, un carré, une nature (pleine terre ou caveau) et des notes.",
+      "statement": "Hall tient le registre des emplacements du cimetière communal : chaque emplacement a son numéro imprimé du plan, son numéro manuscrit, le nom porté sur le plan, sa mention, un carré, une nature, un nombre de places et des notes.",
       "acceptanceCriteria": [
-        "Une personne autorisée crée un emplacement avec un repère, un carré facultatif, une nature pleine terre ou caveau et des notes facultatives.",
-        "Deux emplacements non archivés ne portent pas le même repère.",
+        "Le numéro imprimé est le repère de l’emplacement, affiché partout ; deux emplacements non archivés ne portent pas le même numéro imprimé.",
+        "Le numéro manuscrit, le nom porté sur le plan et la mention sont conservés tels que relevés ; le numéro manuscrit est présenté en second sur la fiche.",
+        "La nature (pleine terre ou caveau) et le nombre de places sont facultatifs.",
         "Un emplacement est archivé et jamais supprimé ; un emplacement archivé ne reçoit ni concession ni défunt nouveaux.",
         "Un emplacement qui a une concession en cours ne peut pas être archivé."
       ],
@@ -13673,7 +13674,7 @@
         {
           "key": "cemetery-plot-register",
           "origin": "product",
-          "statement": "Un seul cimetière communal ; registre des emplacements sans columbarium.",
+          "statement": "Un seul cimetière communal ; le numéro imprimé du plan est le repère principal d’un emplacement.",
           "sourceIds": []
         }
       ]
@@ -13685,17 +13686,18 @@
         "state": "accepted",
         "since": "2026-12-11"
       },
-      "statement": "Le contour d’un emplacement est dessiné sur la carte de Hall et le plan du cimetière ouvre la fiche de l’emplacement choisi.",
+      "statement": "Le plan du cimetière montre chaque emplacement à sa place et ouvre sa fiche ; le contour se corrige à la main.",
       "acceptanceCriteria": [
-        "Une personne autorisée dessine ou remplace le contour d’un emplacement par un polygone GeoJSON.",
-        "Le plan du cimetière affiche tous les emplacements non archivés qui ont un contour et distingue les emplacements libres, concédés, échus et en reprise.",
-        "Choisir un emplacement sur le plan ouvre sa fiche."
+        "Le plan affiche les emplacements non archivés qui ont un contour, avec leur numéro imprimé, l’église et le mur.",
+        "Le plan distingue les emplacements concédés, échus, en reprise, libres, repris, en terrain commun et à identifier.",
+        "Choisir un emplacement sur le plan ouvre sa fiche.",
+        "Une personne autorisée dessine ou remplace le contour d’un emplacement dans le repère du plan."
       ],
       "clauses": [
         {
-          "key": "cemetery-plot-map",
+          "key": "cemetery-plot-plan",
           "origin": "product",
-          "statement": "Le plan du cimetière réutilise la carte de Hall.",
+          "statement": "Le plan reprend le relevé de la commune ; le dessin à la main corrige un contour.",
           "sourceIds": []
         }
       ]
@@ -13707,18 +13709,19 @@
         "state": "accepted",
         "since": "2026-12-11"
       },
-      "statement": "Une concession attribue un emplacement à un titulaire, contact de l’annuaire, pour une durée, à une date, avec un type, des ayants droit, un montant payé et un numéro d’acte.",
+      "statement": "Une concession attribue un emplacement à un titulaire connu par un contact de l’annuaire, par un nom seul ou inconnu, avec ce que les papiers en disent.",
       "acceptanceCriteria": [
-        "Une concession désigne un emplacement et un titulaire qui est un contact non archivé de l’annuaire.",
-        "Le type est individuel, collectif ou familial ; les ayants droit sont un texte libre.",
-        "La date d’attribution est obligatoire ; le montant payé et le numéro d’acte sont facultatifs ; le montant n’est pas négatif.",
-        "L’échéance est calculée à partir de la date d’attribution et de la durée ; une concession perpétuelle n’a pas d’échéance."
+        "Le titulaire est un contact non archivé de l’annuaire, un nom saisi sans contact, ou inconnu.",
+        "Le type, la date d’attribution, le montant payé et le numéro d’acte sont facultatifs ; le montant n’est pas négatif.",
+        "La durée est temporaire, perpétuelle ou inconnue.",
+        "L’échéance est calculée à partir de la date d’attribution et de la durée ; sans l’une ou l’autre, l’échéance est indéterminée ; une concession perpétuelle n’a pas d’échéance.",
+        "Une concession entretenue par la commune au titre d’une donation ou d’un legs le porte."
       ],
       "clauses": [
         {
           "key": "cemetery-concession-record",
           "origin": "product",
-          "statement": "Titulaire pris dans l’annuaire de Hall (Contact).",
+          "statement": "Tombes connues en partie : un nom, une mention, un titulaire sans coordonnées, une date inconnue.",
           "sourceIds": []
         }
       ]
@@ -13773,18 +13776,19 @@
         "state": "accepted",
         "since": "2026-12-11"
       },
-      "statement": "Le renouvellement d’une concession temporaire crée une nouvelle concession liée à la précédente, qui prend effet à l’échéance de la précédente (CGCT L2223-15).",
+      "statement": "Le renouvellement d’une concession temporaire crée une nouvelle concession liée à la précédente ; il est daté par son acte, du jour ou ancien (CGCT L2223-15).",
       "acceptanceCriteria": [
         "Seule une concession en cours et non perpétuelle est renouvelée.",
-        "Le renouvellement est possible jusqu’à deux ans après l’échéance.",
-        "La nouvelle concession reprend l’emplacement, prend effet à la date d’échéance de la précédente et désigne la précédente ; titulaire, type, durée, montant et acte sont saisis.",
-        "La concession précédente est terminée avec le motif « renouvelée » à sa date d’échéance."
+        "La date du renouvellement n’est pas postérieure au jour de la saisie ni à plus de deux ans après l’échéance connue.",
+        "Une chaîne ancienne, par exemple 1966, 1996 puis 2026, se saisit telle qu’elle est dans les papiers ; chaque concession désigne celle qu’elle renouvelle.",
+        "La nouvelle concession prend effet à l’échéance de la précédente, ou à la date saisie quand cette échéance est inconnue.",
+        "La concession précédente est terminée avec le motif « renouvelée » à la date d’effet de la nouvelle."
       ],
       "clauses": [
         {
           "key": "cemetery-concession-renewal",
           "origin": "product",
-          "statement": "Le renouvellement garde l’historique par une nouvelle concession liée.",
+          "statement": "La secrétaire saisit l’historique d’une concession tel qu’il est dans ses papiers ; les délais restent contrôlés.",
           "sourceIds": []
         }
       ]
@@ -13818,18 +13822,18 @@
         "state": "accepted",
         "since": "2026-12-11"
       },
-      "statement": "Hall enregistre les défunts inhumés dans chaque emplacement, avec leurs dates de naissance, de décès, d’inhumation et d’exhumation.",
+      "statement": "Hall enregistre les défunts inhumés dans chaque emplacement, connus par leur nom seul ou avec leurs dates.",
       "acceptanceCriteria": [
-        "Un défunt a un nom, un prénom facultatif, un nom de naissance facultatif, une date de décès et une date d’inhumation ; la date de naissance est facultative.",
-        "La date de naissance n’est pas postérieure au décès et l’inhumation n’est pas antérieure au décès.",
-        "Une exhumation, facultative, n’est pas antérieure à l’inhumation.",
+        "Un défunt a un nom ; le prénom, le nom de naissance et les dates de naissance, de décès, d’inhumation et d’exhumation sont facultatifs.",
+        "Quand les deux dates sont connues, la naissance n’est pas postérieure au décès, l’inhumation n’est pas antérieure au décès et l’exhumation n’est pas antérieure à l’inhumation.",
+        "Un défunt mort pour la France le porte.",
         "Un défunt est rattaché à un emplacement non archivé ; sa fiche se corrige ; il ne se supprime pas."
       ],
       "clauses": [
         {
           "key": "cemetery-burial-record",
           "origin": "product",
-          "statement": "Retrouver une tombe et répondre à une famille.",
+          "statement": "Retrouver une tombe et répondre à une famille, même quand seul le nom est connu.",
           "sourceIds": []
         }
       ]
@@ -13841,13 +13845,13 @@
         "state": "accepted",
         "since": "2026-12-11"
       },
-      "statement": "Hall calcule l’état d’échéance de chaque concession en cours et liste les concessions à échéance, échues et reprenables.",
+      "statement": "Hall calcule l’état d’échéance de chaque concession en cours et liste les concessions à échéance, échues, reprenables et d’échéance indéterminée.",
       "acceptanceCriteria": [
         "Une concession en cours est « à échéance » quand son échéance tombe dans les douze mois qui suivent la date du jour.",
         "Elle est « échue, renouvelable » de son échéance jusqu’à deux ans après.",
         "Elle est « reprenable » plus de deux ans après son échéance.",
-        "Une concession perpétuelle n’est jamais à échéance.",
-        "La liste des échéances présente les concessions à échéance, échues et reprenables, triées par échéance."
+        "Une concession perpétuelle n’est jamais à échéance ; une concession sans date ou sans durée connue a une échéance indéterminée.",
+        "La liste des échéances présente les concessions à échéance, échues et reprenables, triées par échéance, puis à part les concessions d’échéance indéterminée."
       ],
       "clauses": [
         {
@@ -13865,10 +13869,10 @@
         "state": "accepted",
         "since": "2026-12-11"
       },
-      "statement": "La reprise d’une concession non renouvelée est enregistrée par la date de l’arrêté du maire, plus de deux ans après l’échéance.",
+      "statement": "La reprise d’une concession non renouvelée est enregistrée par la date de l’arrêté du maire, plus de deux ans après l’échéance (CGCT L2223-15).",
       "acceptanceCriteria": [
-        "La reprise après échéance n’est ouverte que pour une concession reprenable.",
-        "La date de l’arrêté termine la reprise et la concession, avec le motif « reprise après échéance » ; l’emplacement redevient libre."
+        "La date de l’arrêté est postérieure de plus de deux ans à l’échéance et n’est pas postérieure au jour de la saisie ; un arrêté ancien se saisit à sa date.",
+        "La date de l’arrêté termine la reprise et la concession, avec le motif « reprise après échéance » ; l’emplacement devient repris."
       ],
       "clauses": [
         {
@@ -13886,19 +13890,28 @@
         "state": "accepted",
         "since": "2026-12-11"
       },
-      "statement": "La reprise d’une concession en état d’abandon suit, dans l’ordre, un premier constat, un second constat au moins trois ans après, la délibération du conseil, puis l’arrêté du maire (CGCT L2223-17).",
+      "statement": "La reprise d’une concession en état d’abandon suit, dans l’ordre, le premier procès-verbal, l’affichage et son certificat, le second procès-verbal, la délibération du conseil puis l’arrêté du maire (CGCT L2223-17, R2223-12 à R2223-23).",
       "acceptanceCriteria": [
-        "La procédure n’est ouverte que si la concession a plus de trente ans d’existence et si la dernière inhumation dans l’emplacement remonte à plus de dix ans.",
-        "Le premier constat est daté ; le second constat est daté au moins trois ans après le premier.",
-        "La délibération désigne une décision du conseil enregistrée dans Hall, après le second constat.",
-        "La date de l’arrêté, postérieure à la délibération, termine la reprise et la concession avec le motif « reprise pour abandon » ; l’emplacement redevient libre.",
-        "Une étape n’est enregistrée qu’après la précédente."
+        "La procédure s’ouvre par le premier procès-verbal, plus de trente ans après l’acte de concession le plus ancien de la chaîne ; sans acte connu, un acte de notoriété daté en tient lieu.",
+        "La dernière inhumation connue remonte à plus de dix ans ; si un défunt de l’emplacement n’a pas de date d’inhumation, l’attestation qu’aucune inhumation n’a eu lieu depuis dix ans est exigée.",
+        "Une concession perpétuelle où repose un défunt mort pour la France n’est pas reprise moins de cinquante ans après son inhumation ; une concession entretenue au titre d’une donation ou d’un legs n’est pas reprise.",
+        "L’affichage commence au plus tard huit jours après le premier procès-verbal ; son certificat est daté au moins un mois après son début.",
+        "Le second procès-verbal est daté au moins un an après le certificat d’affichage.",
+        "La délibération désigne une décision du conseil enregistrée dans Hall dont la séance a lieu au moins un mois après le second procès-verbal ; la date contrôlée est celle de la séance.",
+        "L’arrêté, daté au plus tôt le jour de la séance, termine la reprise et la concession avec le motif « reprise pour abandon » ; l’emplacement devient repris.",
+        "Une étape n’est enregistrée qu’après la précédente, à la date de son acte, jamais postérieure au jour de la saisie."
       ],
       "clauses": [
         {
           "key": "cemetery-reclaim-abandonment",
           "origin": "product",
-          "statement": "Étapes de la procédure de reprise pour état d’abandon.",
+          "statement": "Étapes et délais de la procédure de reprise pour état d’abandon.",
+          "sourceIds": []
+        },
+        {
+          "key": "cgct-abandonment",
+          "origin": "product",
+          "statement": "CGCT L2223-17 et R2223-12 à R2223-23 : procès-verbal, affichage d’un mois, second procès-verbal un an après, délibération un mois après, arrêté.",
           "sourceIds": []
         }
       ]
@@ -13914,7 +13927,7 @@
       "acceptanceCriteria": [
         "L’abandon d’une reprise laisse la concession en cours.",
         "Une reprise abandonnée ou terminée ne change plus.",
-        "Une concession a au plus une reprise en cours."
+        "Un emplacement a au plus une reprise en cours."
       ],
       "clauses": [
         {
@@ -13956,7 +13969,7 @@
       "statement": "Le menu principal propose le cimetière : plan, emplacements, échéances et reprises, et une fiche par emplacement.",
       "acceptanceCriteria": [
         "L’entrée du menu n’apparaît que lorsque le serveur expose le cimetière.",
-        "La fiche d’un emplacement présente l’emplacement, sa concession en cours et l’historique de ses concessions, ses défunts et sa reprise éventuelle.",
+        "La fiche d’un emplacement présente ses numéros, son nom et sa mention, sa concession en cours et l’historique de ses concessions, ses défunts, ses reprises et ses documents.",
         "Les actions proposées sont celles que le serveur expose."
       ],
       "clauses": [
@@ -13964,6 +13977,148 @@
           "key": "cemetery-screens",
           "origin": "product",
           "statement": "Interface d’administration du cimetière.",
+          "sourceIds": []
+        }
+      ]
+    },
+    "HALL-FR-CEM-150": {
+      "name": "CEMETERY_SURVEY_IMPORT",
+      "nature": "functional",
+      "lifecycle": {
+        "state": "accepted",
+        "since": "2026-12-11"
+      },
+      "statement": "Une personne autorisée importe le relevé des emplacements du cimetière, avec l’église et le mur, sans saisie à la main.",
+      "acceptanceCriteria": [
+        "Le relevé porte pour chaque emplacement le numéro imprimé, le numéro manuscrit, le nom porté sur le plan, la mention et le contour.",
+        "À la création, la mention « LIBRE » rend l’emplacement libre, « Reprise » le rend repris et « N places » donne le nombre de places ; sinon l’emplacement est à identifier.",
+        "Un nouvel import retrouve les emplacements par leur numéro imprimé, met à jour les numéros manuscrits, noms, mentions et contours, ne crée aucun doublon et garde l’état saisi depuis.",
+        "Un relevé qui porte l’église et le mur les remplace ; un relevé qui n’en porte pas les garde.",
+        "Un fichier invalide est refusé en entier avec la liste de ses erreurs."
+      ],
+      "clauses": [
+        {
+          "key": "cemetery-survey-import",
+          "origin": "product",
+          "statement": "Le relevé de la commune s’importe tel quel.",
+          "sourceIds": []
+        }
+      ]
+    },
+    "HALL-FR-CEM-160": {
+      "name": "CEMETERY_PLAN_ON_HALL_MAP",
+      "nature": "functional",
+      "lifecycle": {
+        "state": "accepted",
+        "since": "2026-12-11"
+      },
+      "statement": "Le plan du cimetière est calé sur la carte de Hall par des points d’appui, et les emplacements apparaissent sur les cartes de Hall.",
+      "acceptanceCriteria": [
+        "Une personne autorisée associe au moins deux points du plan à leur position sur la carte ; à partir de trois points, l’écart de chaque point est présenté.",
+        "Une fois le plan calé, une couche « Cimetière » des cartes de Hall montre les emplacements ; choisir un emplacement ouvre sa fiche.",
+        "Sans calage, les cartes ne montrent pas d’emplacement."
+      ],
+      "clauses": [
+        {
+          "key": "cemetery-plan-calibration",
+          "origin": "product",
+          "statement": "Les mêmes emplacements sur la carte existante de Hall.",
+          "sourceIds": []
+        }
+      ]
+    },
+    "HALL-FR-CEM-170": {
+      "name": "CEMETERY_SEARCH",
+      "nature": "functional",
+      "lifecycle": {
+        "state": "accepted",
+        "since": "2026-12-11"
+      },
+      "statement": "La recherche du cimetière trouve un emplacement par le nom d’un défunt, le nom d’un titulaire, le nom porté sur le plan, la mention ou l’un des deux numéros, et le montre sur le plan.",
+      "acceptanceCriteria": [
+        "La recherche ignore les accents et la casse ; chaque mot cherché figure dans le texte trouvé.",
+        "Les titulaires et défunts passés sont cherchés comme les actuels.",
+        "Un numéro trouve l’emplacement de ce numéro imprimé et celui de ce numéro manuscrit, qui restent distincts.",
+        "Le résultat présente le numéro imprimé, le numéro manuscrit en second et le texte trouvé ; choisir un résultat centre le plan sur l’emplacement et le met en évidence."
+      ],
+      "clauses": [
+        {
+          "key": "cemetery-search",
+          "origin": "product",
+          "statement": "Répondre à une famille qui cherche une tombe.",
+          "sourceIds": []
+        }
+      ]
+    },
+    "HALL-FR-CEM-180": {
+      "name": "CEMETERY_PLOT_DOCUMENTS",
+      "nature": "functional",
+      "lifecycle": {
+        "state": "accepted",
+        "since": "2026-12-11"
+      },
+      "statement": "Une fiche d’emplacement porte ses documents (photo, acte numérisé, courrier), qui sont des documents de Hall.",
+      "acceptanceCriteria": [
+        "Un fichier joint depuis la fiche devient un document du dossier « Cimetière/Emplacement <numéro> » de l’espace documentaire.",
+        "Un document existant de Hall se rattache à un emplacement.",
+        "Détacher un document de l’emplacement garde le document dans l’espace documentaire.",
+        "Les conseillers consultent les documents ; joindre et détacher exigent l’accès « Cimetière : gérer »."
+      ],
+      "clauses": [
+        {
+          "key": "cemetery-plot-documents",
+          "origin": "product",
+          "statement": "Pièces jointes par les ressources documentaires de Hall.",
+          "sourceIds": []
+        }
+      ]
+    },
+    "HALL-FR-CEM-190": {
+      "name": "CEMETERY_COMMON_GROUND_RECLAIM",
+      "nature": "functional",
+      "lifecycle": {
+        "state": "accepted",
+        "since": "2026-12-11"
+      },
+      "statement": "Une sépulture en terrain commun, sans concession, est reprise par un arrêté du maire au moins cinq ans après la dernière inhumation (CGCT R2223-5).",
+      "acceptanceCriteria": [
+        "La reprise en terrain commun ne s’applique qu’à un emplacement sans concession en cours.",
+        "La date de l’arrêté est postérieure de plus de cinq ans à la dernière inhumation connue ; si un défunt n’a pas de date d’inhumation, l’attestation du délai est exigée.",
+        "L’arrêté rend l’emplacement repris."
+      ],
+      "clauses": [
+        {
+          "key": "cemetery-common-ground",
+          "origin": "product",
+          "statement": "Une tombe sans titre connu en terrain commun.",
+          "sourceIds": []
+        },
+        {
+          "key": "cgct-common-ground",
+          "origin": "product",
+          "statement": "CGCT R2223-5 : reprise des terrains communs après cinq ans.",
+          "sourceIds": []
+        }
+      ]
+    },
+    "HALL-FR-CEM-200": {
+      "name": "CEMETERY_PLOT_RECORDED_STATE",
+      "nature": "functional",
+      "lifecycle": {
+        "state": "accepted",
+        "since": "2026-12-11"
+      },
+      "statement": "Un emplacement sans concession en cours porte un état enregistré : à identifier, libre, repris ou terrain commun.",
+      "acceptanceCriteria": [
+        "Une personne autorisée choisit l’état enregistré d’un emplacement.",
+        "L’état présenté d’un emplacement concédé vient de sa concession en cours : concédé, échu ou en reprise.",
+        "La rétrocession rend l’emplacement libre ; l’arrêté d’une reprise le rend repris."
+      ],
+      "clauses": [
+        {
+          "key": "cemetery-plot-state",
+          "origin": "product",
+          "statement": "Libre, repris ou à identifier sans concession.",
           "sourceIds": []
         }
       ]

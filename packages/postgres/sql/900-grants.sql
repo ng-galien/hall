@@ -443,7 +443,15 @@ GRANT EXECUTE ON FUNCTION hall_api.list_cemetery_plots(JSONB),
   hall_api.record_cemetery_burial(UUID, JSONB),
   hall_api.update_cemetery_burial(UUID, INTEGER, JSONB),
   hall_api.reclaim_cemetery_concession_after_expiry(UUID, INTEGER, DATE),
-  hall_api.open_cemetery_abandonment_reclaim(UUID, INTEGER, DATE),
+  hall_api.reclaim_cemetery_common_ground(UUID, INTEGER, JSONB),
+  hall_api.open_cemetery_abandonment_reclaim(UUID, INTEGER, JSONB),
   hall_api.record_cemetery_reclaim_step(UUID, INTEGER, JSONB),
-  hall_api.cancel_cemetery_reclaim(UUID, INTEGER, DATE, TEXT)
+  hall_api.cancel_cemetery_reclaim(UUID, INTEGER, DATE, TEXT),
+  hall_api.search_cemetery_plots(TEXT, JSONB),
+  hall_api.cemetery_plan(),
+  hall_api.calibrate_cemetery_plan(INTEGER, JSONB),
+  hall_api.import_cemetery_survey(JSONB),
+  hall_api.attach_cemetery_document(UUID, TEXT, TEXT, BYTEA),
+  hall_api.link_cemetery_document(UUID, UUID),
+  hall_api.detach_cemetery_document(UUID, UUID)
   TO hall_api_authenticated;
