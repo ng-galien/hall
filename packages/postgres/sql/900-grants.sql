@@ -427,3 +427,23 @@ GRANT EXECUTE ON FUNCTION hall_api.list_agenda_todos(JSONB),
   hall_api.reopen_agenda_todo(UUID, INTEGER),
   hall_api.delete_agenda_todo(UUID, INTEGER)
   TO hall_api_authenticated;
+
+-- @implements-requirement HALL-FR-CEM-130
+GRANT EXECUTE ON FUNCTION hall_api.list_cemetery_plots(JSONB),
+  hall_api.open_cemetery_plot(UUID, JSONB),
+  hall_api.list_cemetery_expiries(JSONB),
+  hall_api.list_cemetery_reclaims(),
+  hall_api.create_cemetery_plot(JSONB),
+  hall_api.update_cemetery_plot(UUID, INTEGER, JSONB),
+  hall_api.archive_cemetery_plot(UUID, INTEGER),
+  hall_api.grant_cemetery_concession(UUID, JSONB),
+  hall_api.update_cemetery_concession(UUID, INTEGER, JSONB),
+  hall_api.renew_cemetery_concession(UUID, INTEGER, JSONB),
+  hall_api.relinquish_cemetery_concession(UUID, INTEGER, DATE),
+  hall_api.record_cemetery_burial(UUID, JSONB),
+  hall_api.update_cemetery_burial(UUID, INTEGER, JSONB),
+  hall_api.reclaim_cemetery_concession_after_expiry(UUID, INTEGER, DATE),
+  hall_api.open_cemetery_abandonment_reclaim(UUID, INTEGER, DATE),
+  hall_api.record_cemetery_reclaim_step(UUID, INTEGER, JSONB),
+  hall_api.cancel_cemetery_reclaim(UUID, INTEGER, DATE, TEXT)
+  TO hall_api_authenticated;

@@ -34,6 +34,7 @@ CREATE VIEW hall.access AS
       ('appointment.manage', 'Rendez-vous de l’agenda', 'modifier et supprimer'),
       ('todo.create', 'Tâche de l’agenda', 'créer'),
       ('todo.manage', 'Tâche de l’agenda', 'modifier, clôturer et supprimer'),
+      ('cemetery.manage', 'Cimetière', 'gérer (emplacements, concessions, défunts, reprises)'),
       ('template.write', 'Modèle de document', 'créer et modifier'),
       ('template.delete', 'Modèle de document', 'supprimer'),
       ('meeting.prepare', 'Séance', 'préparer (créer, convoquer, arrêter et rouvrir l’ordre du jour, désigner les officiers)'),
@@ -123,8 +124,10 @@ CREATE VIEW hall.authorization_default_grant AS
       ('clerk', 'audit.read', 'always'),
       ('administrator', 'todo.create', 'always'),
       ('administrator', 'todo.manage', 'always'),
+      ('administrator', 'cemetery.manage', 'always'),
       ('clerk', 'todo.create', 'always'),
       ('clerk', 'todo.manage', 'always'),
+      ('clerk', 'cemetery.manage', 'always'),
       ('contributor', 'session', 'always'),
       ('contributor', 'read', 'always'),
       ('contributor', 'export', 'always'),
@@ -191,6 +194,19 @@ CREATE VIEW hall.action_access AS
       ('todo.complete', 'todo.manage'),
       ('todo.reopen', 'todo.manage'),
       ('todo.delete', 'todo.manage'),
+      ('cemetery.create-plot', 'cemetery.manage'),
+      ('cemetery.update-plot', 'cemetery.manage'),
+      ('cemetery.archive-plot', 'cemetery.manage'),
+      ('cemetery.grant-concession', 'cemetery.manage'),
+      ('cemetery.update-concession', 'cemetery.manage'),
+      ('cemetery.renew-concession', 'cemetery.manage'),
+      ('cemetery.relinquish-concession', 'cemetery.manage'),
+      ('cemetery.record-burial', 'cemetery.manage'),
+      ('cemetery.update-burial', 'cemetery.manage'),
+      ('cemetery.reclaim-after-expiry', 'cemetery.manage'),
+      ('cemetery.open-abandonment-reclaim', 'cemetery.manage'),
+      ('cemetery.record-reclaim-step', 'cemetery.manage'),
+      ('cemetery.cancel-reclaim', 'cemetery.manage'),
       ('resource.search-legal-references', 'read'),
       ('template.preview', 'read'),
       ('template.preview-pdf', 'read'),
@@ -527,6 +543,7 @@ BEGIN
   INSERT INTO hall_meta.data_migration(name) VALUES ('appointment-authorization-defaults') ON CONFLICT DO NOTHING;
   INSERT INTO hall_meta.data_migration(name) VALUES ('minutes-secretary-authorization-defaults') ON CONFLICT DO NOTHING;
   INSERT INTO hall_meta.data_migration(name) VALUES ('todo-authorization-defaults') ON CONFLICT DO NOTHING;
+  INSERT INTO hall_meta.data_migration(name) VALUES ('cemetery-authorization-defaults') ON CONFLICT DO NOTHING;
 END;
 $$;
 ALTER FUNCTION hall.initialize_authorization_defaults() OWNER TO hall_owner;

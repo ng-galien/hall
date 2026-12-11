@@ -18,7 +18,8 @@
     "test": "vitest run",
     "test:integration": "vitest run test",
     "test:council": "node ../../tests/postgres/run.mjs --pgtap council",
-    "test:document": "node ../../tests/postgres/run.mjs --pgtap document"
+    "test:document": "node ../../tests/postgres/run.mjs --pgtap document",
+    "test:cemetery": "node ../../tests/postgres/run.mjs --pgtap cemetery"
   },
   "dependencies": {
     "@code-moniker/client": "0.14.1",

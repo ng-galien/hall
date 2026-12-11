@@ -219,6 +219,7 @@ it(
         "package/sql/migrations/011-appointment-authorization-defaults.sql",
         "package/sql/migrations/012-minutes-secretary-authorization-defaults.sql",
         "package/sql/migrations/013-todo-authorization-defaults.sql",
+        "package/sql/migrations/014-cemetery-authorization-defaults.sql",
       ]);
 
       if (!externalDatabase)

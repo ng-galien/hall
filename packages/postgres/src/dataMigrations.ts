@@ -10,6 +10,7 @@ const trackedDataMigrations = new Map([
   ["appointment-authorization-defaults", "011-appointment-authorization-defaults.sql"],
   [lastHistoricalMarker, "012-minutes-secretary-authorization-defaults.sql"],
   ["todo-authorization-defaults", "013-todo-authorization-defaults.sql"],
+  ["cemetery-authorization-defaults", "014-cemetery-authorization-defaults.sql"],
 ]);
 
 async function hasDataMigrationMarker(client: PoolClient, name: string): Promise<boolean> {

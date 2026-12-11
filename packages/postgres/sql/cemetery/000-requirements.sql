@@ -1,0 +1,38 @@
+-- Cemetery requirement catalogue
+-- ==============================
+--
+-- Functional identifiers use HALL-FR-CEM-NNN. Technical identifiers use
+-- HALL-TR-CEM-NNN. Numbers advance by ten and are never reused.
+--
+-- Cemetery SQLSTATE catalogue
+-- HV870  CEMETERY_ACTION_UNAUTHORIZED                    HALL-FR-CEM-130
+-- HV871  CEMETERY_PLOT_NOT_FOUND
+-- HV872  CEMETERY_PLOT_CHANGED
+-- HV873  CEMETERY_PLOT_ARCHIVED                          HALL-FR-CEM-010
+-- HV874  CEMETERY_PLOT_HAS_CURRENT_CONCESSION            HALL-FR-CEM-010
+-- HV875  CEMETERY_CONCESSION_NOT_FOUND
+-- HV876  CEMETERY_CONCESSION_CHANGED
+-- HV877  CEMETERY_CONCESSION_ENDED                       HALL-FR-CEM-070
+-- HV878  CEMETERY_PLOT_ALREADY_CONCEDED                  HALL-FR-CEM-050
+-- HV879  CEMETERY_CONCESSION_NOT_RENEWABLE               HALL-FR-CEM-060
+-- HV880  CEMETERY_BURIAL_NOT_FOUND
+-- HV881  CEMETERY_BURIAL_CHANGED
+-- HV882  CEMETERY_RECLAIM_NOT_FOUND
+-- HV883  CEMETERY_RECLAIM_CHANGED
+-- HV884  CEMETERY_RECLAIM_CLOSED                         HALL-FR-CEM-120
+-- HV885  CEMETERY_RECLAIM_STEP_OUT_OF_ORDER              HALL-FR-CEM-110
+-- HV886  CEMETERY_RECLAIM_CONDITIONS_UNMET               HALL-FR-CEM-100
+-- HV887  CEMETERY_RECLAIM_ALREADY_OPEN                   HALL-FR-CEM-120
+-- HV888  CEMETERY_HOLDER_UNAVAILABLE                     HALL-FR-CEM-030
+-- HV889  CEMETERY_COUNCIL_DECISION_NOT_FOUND
+
+-- @implements-requirement HALL-FR-CEM-010
+-- The register holds the plots of the single municipal cemetery. A plot is
+-- archived, never deleted.
+
+-- @implements-requirement HALL-FR-CEM-050
+-- A plot has at most one current concession: a concession without end date.
+
+-- @implements-requirement HALL-FR-CEM-090
+-- The expiry status of a concession is computed from the reading date and is
+-- never stored.

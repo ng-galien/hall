@@ -12,12 +12,17 @@ import {
 
 const pgtapIndex = process.argv.indexOf("--pgtap");
 const scope = pgtapIndex < 0 ? "all" : process.argv[pgtapIndex + 1];
-if (!new Set(["all", "council", "document"]).has(scope)) {
-  throw new Error("--pgtap must be all, council or document");
+if (!new Set(["all", "council", "document", "cemetery"]).has(scope)) {
+  throw new Error("--pgtap must be all, council, document or cemetery");
 }
+const scopeDirectories = {
+  council: "sql/council/test",
+  document: "sql/test/document",
+  cemetery: "sql/cemetery/test",
+};
 
 function files(selectedScope) {
-  const relativeDirectory = selectedScope === "council" ? "sql/council/test" : "sql/test/document";
+  const relativeDirectory = scopeDirectories[selectedScope];
   return readdirSync(resolve(postgresPackage, relativeDirectory))
     .filter((name) => name.endsWith(".test.sql"))
     .sort()
@@ -43,7 +48,7 @@ try {
     "--command",
     "ALTER DATABASE hall_test SET search_path = hall, public, pg_catalog; CREATE EXTENSION pgtap SCHEMA hall;",
   ]);
-  for (const selectedScope of scope === "all" ? ["council", "document"] : [scope]) {
+  for (const selectedScope of scope === "all" ? ["council", "document", "cemetery"] : [scope]) {
     compose([
       "exec",
       "-T",
