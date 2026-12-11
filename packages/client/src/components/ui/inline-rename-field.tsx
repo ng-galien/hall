@@ -90,12 +90,16 @@ export function InlineRenameField({
     }
     commitActive.current = true;
     setSaving(true);
+    let accepted = false;
     try {
-      if (await onCommit(nextValue)) onEditingChange(false, reason);
+      accepted = await onCommit(nextValue);
+      if (accepted) onEditingChange(false, reason);
     } finally {
       commitActive.current = false;
       setSaving(false);
     }
+    // The field is disabled while the name is sent, which takes the focus away; a refused name is typed again.
+    if (!accepted) window.setTimeout(() => inputRef.current?.focus({ preventScroll: true }));
   };
 
   if (!editing) return children;
@@ -116,6 +120,7 @@ export function InlineRenameField({
       }}
       onFocus={(event) => event.currentTarget.select()}
       onBlur={() => {
+        if (commitActive.current) return;
         if (commitOnBlur) void commit("blur");
         else onEditingChange(false, "cancel");
       }}
