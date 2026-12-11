@@ -1,6 +1,6 @@
 import type { CemeteryLandmark, CemeteryPlotOutline, CemeteryPlotStatus } from "@hall/api-contract";
 import { defaults as defaultControls } from "ol/control/defaults";
-import { createEmpty, type Extent, extend, isEmpty } from "ol/extent";
+import { buffer, createEmpty, type Extent, extend, getWidth, isEmpty } from "ol/extent";
 import Feature from "ol/Feature";
 import Point from "ol/geom/Point";
 import Polygon from "ol/geom/Polygon";
@@ -51,7 +51,7 @@ const fromView = ([x, y]: number[]): CemeteryPlanPoint => [
 function plotStyle(feature: Feature, selected: boolean): Style {
   const color = cemeteryStatusColors[feature.get("status") as CemeteryPlotStatus] ?? "#607d8b";
   return new Style({
-    stroke: new Stroke({ color, width: selected ? 4 : 1.5 }),
+    stroke: new Stroke({ color: selected ? "#0d47a1" : color, width: selected ? 4 : 1.5 }),
     fill: new Fill({ color: `${color}${selected ? "99" : "40"}` }),
     text: new Text({
       text: String(feature.get("reference") ?? ""),
@@ -93,6 +93,11 @@ function markerStyle(feature: Feature): Style {
       fill: new Fill({ color: "#fff" }),
     }),
   });
+}
+
+/** The extent of a plot with its neighbours around it, so that the highlighted plot is seen in its row. */
+function surroundings(extent: Extent): Extent {
+  return buffer(extent, Math.max(getWidth(extent) * 4, 1));
 }
 
 function polygonOf(outline: CemeteryPlotOutline): Polygon {
@@ -213,7 +218,7 @@ export function CemeteryMap({
     const focused = highlightRef.current ? plotSource.getFeatureById(highlightRef.current) : null;
     const focusExtent = focused?.getGeometry()?.getExtent();
     if (focusExtent && !isEmpty(focusExtent)) {
-      map.getView().fit(focusExtent, { padding: [120, 120, 120, 120], maxZoom: 3 });
+      map.getView().fit(surroundings(focusExtent), { padding: [24, 24, 24, 24] });
       framedRef.current = true;
     } else if (!isEmpty(extent)) {
       map.getView().fit(extent, { padding: [24, 24, 24, 24] });
@@ -228,7 +233,7 @@ export function CemeteryMap({
     const feature = focusId ? plotSourceRef.current.getFeatureById(focusId) : null;
     const extent = feature?.getGeometry()?.getExtent();
     if (map && extent && !isEmpty(extent)) {
-      map.getView().fit(extent, { padding: [120, 120, 120, 120], maxZoom: 3, duration: 250 });
+      map.getView().fit(surroundings(extent), { padding: [24, 24, 24, 24], duration: 250 });
       framedRef.current = true;
     }
   }, [focusId, selectedId]);

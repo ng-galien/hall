@@ -213,7 +213,7 @@ test("imports a survey, holds a partially known grave and finds it by its deceas
   await page.getByTestId("cemetery-concession-grant-submit").click();
   await expect(page.getByTestId("cemetery-plot")).toHaveAttribute("data-status", "conceded");
   await expect(page.getByTestId("cemetery-current-concession-status")).toHaveText("Unknown expiry");
-  await expect(page.getByTestId("cemetery-current-concession")).toContainText("unknown date");
+  await expect(page.getByTestId("cemetery-current-concession")).toContainText("Grant date unknown");
 
   await page.getByTestId("navigation-cemetery").click();
   await page.getByTestId("cemetery-tab-plan").click();

@@ -181,7 +181,6 @@ export function CemeteryPlotPage() {
   const history = plot.concessions.filter((concession) => concession.endedOn !== null);
   const concessionEntity = (concession: CemeteryConcession) =>
     cemeteryEntity(representation, "concession", concession.id);
-  const unknownDate = t("cemetery.dateUnknown");
   const describeConcession = (concession: CemeteryConcession) =>
     [
       concession.kind ? t(`cemetery.concessionKind.${concession.kind}`) : null,
@@ -190,7 +189,9 @@ export function CemeteryPlotPage() {
         : concession.term === "unknown"
           ? t("cemetery.durationUnknown")
           : t("cemetery.durationYears", { years: concession.durationYears ?? "" }),
-      `${t("cemetery.grantedOn")} ${concession.grantedOn ? formatDate(concession.grantedOn) : unknownDate}`,
+      concession.grantedOn
+        ? `${t("cemetery.grantedOn")} ${formatDate(concession.grantedOn)}`
+        : t("cemetery.grantedOnUnknown"),
       concession.expiresOn ? `${t("cemetery.expiresOn")} ${formatDate(concession.expiresOn)}` : null,
       concession.deedNumber ? `${t("cemetery.deedNumber")} ${concession.deedNumber}` : null,
       concession.maintainedByBequest ? t("cemetery.maintainedByBequest") : null,
@@ -645,9 +646,11 @@ export function CemeteryPlotPage() {
                   tone:
                     current.expiryStatus === "current"
                       ? "success"
-                      : current.expiryStatus === "expiringSoon" || current.expiryStatus === "undetermined"
-                        ? "action"
-                        : "danger",
+                      : current.expiryStatus === "undetermined"
+                        ? "neutral"
+                        : current.expiryStatus === "expiringSoon"
+                          ? "action"
+                          : "danger",
                   label: t(`cemetery.expiry.${current.expiryStatus}`),
                   testId: "cemetery-current-concession-status",
                 }}
@@ -737,7 +740,9 @@ export function CemeteryPlotPage() {
                     burial.birthName ? `${t("cemetery.birthName")} ${burial.birthName}` : null,
                     burial.bornOn ? `${t("cemetery.bornOn")} ${formatDate(burial.bornOn)}` : null,
                     burial.diedOn ? `${t("cemetery.diedOn")} ${formatDate(burial.diedOn)}` : null,
-                    `${t("cemetery.buriedOn")} ${burial.buriedOn ? formatDate(burial.buriedOn) : unknownDate}`,
+                    burial.buriedOn
+                      ? `${t("cemetery.buriedOn")} ${formatDate(burial.buriedOn)}`
+                      : t("cemetery.buriedOnUnknown"),
                     burial.exhumedOn ? `${t("cemetery.exhumedOn")} ${formatDate(burial.exhumedOn)}` : null,
                     burial.diedForFrance ? t("cemetery.diedForFrance") : null,
                   ]

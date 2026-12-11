@@ -56,7 +56,7 @@ export const plotStatusTones: Record<CemeteryPlotSummary["status"], ListRowStatu
   free: "success",
   reclaimed: "success",
   commonGround: "neutral",
-  unidentified: "action",
+  unidentified: "neutral",
 };
 
 // @implements-requirement HALL-FR-CEM-020
@@ -206,7 +206,7 @@ export function CemeteryPage() {
 
   const matchText = (result: CemeterySearchResult) =>
     result.matches
-      .filter((match) => match.field !== "reference")
+      .filter((match) => match.field !== "reference" && match.field !== "handwrittenNumber")
       .map((match) => `${t(`cemetery.searchField.${match.field}`)} ${match.text}`)
       .join(" · ");
 
