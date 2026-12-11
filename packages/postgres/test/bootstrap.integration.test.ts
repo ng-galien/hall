@@ -250,6 +250,59 @@ postgresDescribe("PostgreSQL schema bootstrap", () => {
     await expect(bootstrap.verify()).resolves.toBeUndefined();
   });
 
+  it("leaves the routines created by an upgrade with the privileges of a fresh install", async () => {
+    const routinePrivileges = async () =>
+      (
+        await pool.query<{ routine: string; privileges: string }>(
+          `SELECT format('%s.%s(%s)', namespace.nspname, procedure.proname,
+                         pg_catalog.pg_get_function_identity_arguments(procedure.oid)) AS routine,
+                  coalesce((
+                    SELECT string_agg(entry.grant_text, ',' ORDER BY entry.grant_text)
+                    FROM (
+                      SELECT format('%s:%s',
+                               CASE WHEN acl.grantee = 0 THEN 'PUBLIC' ELSE pg_catalog.pg_get_userbyid(acl.grantee) END,
+                               acl.privilege_type) AS grant_text
+                      FROM pg_catalog.aclexplode(coalesce(procedure.proacl, pg_catalog.acldefault('f', procedure.proowner))) AS acl
+                    ) AS entry
+                  ), '') AS privileges
+           FROM pg_catalog.pg_proc AS procedure
+           JOIN pg_catalog.pg_namespace AS namespace ON namespace.oid = procedure.pronamespace
+           WHERE namespace.nspname IN ('hall', 'hall_api')
+           ORDER BY 1`,
+        )
+      ).rows;
+    await reset();
+    await new PostgresSchemaBootstrap(pool).install();
+    const fresh = await routinePrivileges();
+    expect(
+      fresh.find((row) => row.routine === "hall.require_cemetery_action(action_name text)")?.privileges,
+    ).not.toContain("PUBLIC:");
+
+    await reset();
+    const current = await loadSchemaManifest();
+    const previous = defineSchemaManifest(
+      current.entries.map((entry) =>
+        entry.path === "sql/cemetery/020-api.sql"
+          ? {
+              ...entry,
+              sql: entry.sql.replace(
+                /^CREATE FUNCTION hall\.require_cemetery_action\(action_name TEXT\)[\s\S]*?^REVOKE ALL ON FUNCTION hall\.require_cemetery_action\(TEXT\) FROM PUBLIC;\n/m,
+                "",
+              ),
+            }
+          : entry,
+      ),
+    );
+    expect(previous.fingerprint).not.toBe(current.fingerprint);
+    await new PostgresSchemaBootstrap(pool, async () => previous).install();
+    expect(
+      (await pool.query("SELECT to_regprocedure('hall.require_cemetery_action(text)') IS NULL AS absent")).rows,
+    ).toEqual([{ absent: true }]);
+
+    await expect(new PostgresSchemaBootstrap(pool).install()).resolves.toBe("upgraded");
+    expect(await routinePrivileges()).toEqual(fresh);
+  });
+
   it("converges columns, indexes, triggers and obsolete routine overloads in one transaction", async () => {
     await reset();
     const bootstrap = new PostgresSchemaBootstrap(pool);

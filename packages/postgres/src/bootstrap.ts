@@ -12,6 +12,15 @@ type UpgradeRuntimeProvider = (manifest: SchemaManifest) => Promise<HallSchemaUp
 type TransactionalInitialization = (client: PoolClient) => Promise<void>;
 export type PostgresSchemaUpgradeMode = "automatic" | "verify-only";
 
+const routinePrivilegeStatement = /^(?:REVOKE|GRANT)\b[^;]*\bON FUNCTION\b[^;]*;/gm;
+
+function declaredRoutinePrivileges(manifest: SchemaManifest): string {
+  return manifest.entries
+    .filter((entry) => entry.path !== "sql/900-grants.sql")
+    .flatMap((entry) => entry.sql.match(routinePrivilegeStatement) ?? [])
+    .join("\n");
+}
+
 async function schemaContractFingerprint(client: PoolClient): Promise<string | null> {
   const contractTable = await client.query<{ contract: string | null }>(
     "SELECT to_regclass('hall_meta.schema_contract')::text AS contract",
@@ -107,6 +116,7 @@ async function executeUpgrade(
       manifest.fingerprint,
     );
   }
+  await client.query(declaredRoutinePrivileges(manifest));
   await client.query(
     "REVOKE ALL ON ALL FUNCTIONS IN SCHEMA hall_api FROM PUBLIC, hall_api_anonymous, hall_api_authenticated, hall_api_worker",
   );
