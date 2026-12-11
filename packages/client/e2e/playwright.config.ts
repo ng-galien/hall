@@ -35,6 +35,7 @@ export default defineConfig({
     trace: { mode: "retain-on-failure", screenshots: false, snapshots: true, sources: true },
     screenshot: "only-on-failure",
     video: "off",
+    launchOptions: { args: ["--mute-audio"] },
   },
   projects: desktop
     ? [{ name: "desktop", testDir: "./desktop", testMatch: /\.spec\.ts$/, timeout: 10 * 60_000 }]
@@ -50,7 +51,7 @@ export default defineConfig({
                 ...devices["Desktop Chrome"],
                 viewport: { width: 1440, height: 900 },
                 locale: "fr-FR",
-                launchOptions: { args: ["--lang=fr-FR"] },
+                launchOptions: { args: ["--lang=fr-FR", "--mute-audio"] },
               },
             },
           ]
@@ -64,7 +65,7 @@ export default defineConfig({
                   ...devices["Desktop Chrome"],
                   viewport: { width: 1440, height: 900 },
                   locale: "fr-FR",
-                  launchOptions: { args: ["--lang=fr-FR"] },
+                  launchOptions: { args: ["--lang=fr-FR", "--mute-audio"] },
                 },
               },
             ]

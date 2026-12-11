@@ -5,7 +5,7 @@ import { createPostgresHttpTestServer, domainBody } from "../src/__tests__/testS
 
 const password = "Cemetery-test-2026!";
 
-type PlotEntity = SirenEntity<CemeteryPlot> & {
+type PlotEntity = Omit<SirenEntity<CemeteryPlot>, "entities"> & {
   entities?: Array<{ rel: string[]; properties?: { id: string }; actions?: Array<{ name: string; href: string }> }>;
 };
 

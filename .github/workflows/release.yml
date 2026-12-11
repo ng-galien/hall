@@ -156,6 +156,23 @@ jobs:
           Le paquet serveur `ng-galien-hall-1.5.1.tgz` est fourni séparément. Pour passer de Hall 1.5.0 à 1.5.1, suivez la [procédure de mise à jour](https://github.com/ng-galien/hall/blob/v1.5.1/docs/distribution.md#update-interruption-and-code-rollback). La commande `hall migrate` applique le changement de schéma. `hall migrate-data` exécute une migration de données nommée lorsque celle-ci est requise.
           NOTICE
           fi
+          if [ "$TAG" = "v1.6.0" ]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTICE'
+
+          ## Nouveautés de la version 1.6.0
+
+          - Le module Cimetière gère les emplacements, les concessions, les défunts et les reprises de concessions.
+          - L’agenda municipal porte des tâches partagées.
+          - La conduite de séance affiche le procès-verbal de la séance précédente pour son approbation.
+          - Le procès-verbal et les délibérations reprennent les arrivées et les départs des élus pendant la séance. Le modèle par défaut du procès-verbal est condensé et imprime les délibérations et les questions ouvertes en deux sections.
+          - Un point de séance affiche le texte du sujet.
+          - Le connecteur MCP accepte OAuth 2.1 avec PKCE.
+
+          ## Serveur existant
+
+          Le paquet serveur `ng-galien-hall-1.6.0.tgz` est fourni séparément. Une mise à jour depuis la 1.5.1 nécessite `hall migrate`. Suivez la [procédure de mise à jour](https://github.com/ng-galien/hall/blob/v1.6.0/docs/distribution.md#update-interruption-and-code-rollback) et répétez la migration sur une copie restaurée avant la mise à jour du serveur.
+          NOTICE
+          fi
           cat >> "$RUNNER_TEMP/notes.md" <<'NOTICE'
 
           ## Téléchargements

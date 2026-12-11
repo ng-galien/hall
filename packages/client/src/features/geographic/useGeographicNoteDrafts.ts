@@ -43,6 +43,7 @@ export function useGeographicNoteDrafts() {
       saving: null,
       firstImagePlaced: false,
     };
+    if (!previous) drafts.current.set(key, draft);
 
     const initialize = (input: GeographicNoteInitial) => {
       if (draft.preparing) return draft.preparing;

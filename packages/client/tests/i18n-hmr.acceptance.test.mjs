@@ -49,7 +49,7 @@ export function App(){return <RouterProvider router={router}/>}`,
       logLevel: "error",
     });
     await server.listen();
-    browser = await chromium.launch({ headless: true });
+    browser = await chromium.launch({ headless: true, args: ["--mute-audio"] });
     const page = await browser.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
