@@ -73,6 +73,7 @@ test("records a plot, its outline on the plan, a concession and a deceased perso
 
   await page.getByTestId("cemetery-outline-draw").click();
   const map = page.getByTestId("cemetery-plot-map");
+  await map.scrollIntoViewIfNeeded();
   const box = await map.boundingBox();
   if (!box) throw new Error("The plot map has no box");
   const at = (x: number, y: number) => ({ x: box.x + box.width * x, y: box.y + box.height * y });

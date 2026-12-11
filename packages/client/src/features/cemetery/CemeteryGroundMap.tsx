@@ -104,6 +104,8 @@ export function CemeteryGroundMap({
     return () => {
       map.setTarget(undefined);
       mapRef.current = null;
+      plotsLayerRef.current = null;
+      framedRef.current = false;
     };
   }, []);
 

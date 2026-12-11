@@ -11,7 +11,7 @@ import Projection from "ol/proj/Projection";
 import VectorSource from "ol/source/Vector";
 import { Circle, Fill, Stroke, Style, Text } from "ol/style";
 import View from "ol/View";
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import "ol/ol.css";
 
 export interface CemeteryMapPlot {
@@ -146,6 +146,15 @@ export function CemeteryMap({
   const callbacks = useRef({ onSelect, onOutline, onPick, picking });
   callbacks.current = { onSelect, onOutline, onPick, picking };
   const framedRef = useRef(false);
+  /** The extent last framed; it is framed again when the map changes size, until the person moves the plan. */
+  const frameRef = useRef<Extent | null>(null);
+  const movedRef = useRef(false);
+  const frame = useCallback((extent: Extent, duration?: number) => {
+    frameRef.current = extent;
+    framedRef.current = true;
+    const map = mapRef.current;
+    map?.getView().fit(extent, { padding: [24, 24, 24, 24], duration, size: map.getSize() });
+  }, []);
 
   useEffect(() => {
     if (!elementRef.current) return;
@@ -182,10 +191,23 @@ export function CemeteryMap({
       const id = hit?.getId();
       if (id !== undefined) select(String(id));
     });
+    map.on("change:size", () => {
+      if (frameRef.current && !movedRef.current)
+        map.getView().fit(frameRef.current, { padding: [24, 24, 24, 24], size: map.getSize() });
+    });
+    map.getViewport().addEventListener("pointerdown", () => {
+      movedRef.current = true;
+    });
+    map.getViewport().addEventListener("wheel", () => {
+      movedRef.current = true;
+    });
     mapRef.current = map;
     return () => {
       map.setTarget(undefined);
       mapRef.current = null;
+      framedRef.current = false;
+      frameRef.current = null;
+      movedRef.current = false;
     };
   }, []);
 
@@ -217,14 +239,9 @@ export function CemeteryMap({
     if (landmarkExtent && !isEmpty(landmarkExtent)) extend(extent, landmarkExtent);
     const focused = highlightRef.current ? plotSource.getFeatureById(highlightRef.current) : null;
     const focusExtent = focused?.getGeometry()?.getExtent();
-    if (focusExtent && !isEmpty(focusExtent)) {
-      map.getView().fit(surroundings(focusExtent), { padding: [24, 24, 24, 24] });
-      framedRef.current = true;
-    } else if (!isEmpty(extent)) {
-      map.getView().fit(extent, { padding: [24, 24, 24, 24] });
-      framedRef.current = true;
-    }
-  }, [plots, landmarks]);
+    if (focusExtent && !isEmpty(focusExtent)) frame(surroundings(focusExtent));
+    else if (!isEmpty(extent)) frame(extent);
+  }, [plots, landmarks, frame]);
 
   useEffect(() => {
     highlightRef.current = focusId ?? selectedId;
@@ -233,10 +250,10 @@ export function CemeteryMap({
     const feature = focusId ? plotSourceRef.current.getFeatureById(focusId) : null;
     const extent = feature?.getGeometry()?.getExtent();
     if (map && extent && !isEmpty(extent)) {
-      map.getView().fit(surroundings(extent), { padding: [24, 24, 24, 24], duration: 250 });
-      framedRef.current = true;
+      movedRef.current = false;
+      frame(surroundings(extent), 250);
     }
-  }, [focusId, selectedId]);
+  }, [focusId, selectedId, frame]);
 
   useEffect(() => {
     const source = markerSourceRef.current;
