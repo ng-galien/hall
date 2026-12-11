@@ -164,7 +164,7 @@ test("pouvoir écrit téléversé par le secrétaire de séance avant la séance
   await page.getByTestId(`live-proxy-holder-${lateHolder!.id}`).click();
   await uploadThrough(page, "live-proxy-upload", signedProxy("pouvoir-a-l-appel.pdf"));
   const lateDocument = page.getByTestId(/^live-proxy-document-/).filter({ hasText: "pouvoir-a-l-appel.pdf" });
-  await expect(lateDocument).toHaveAttribute("aria-pressed", "true");
+  await expect(lateDocument).toHaveAttribute("data-selected", "true");
   await page.getByTestId("live-proxy-confirm").click();
   await expect(page.getByTestId("live-proxy-dialog")).toBeHidden();
   await expect(page.getByTestId(`live-attendance-${lateGrantor!.id}-represented`)).toHaveAttribute(

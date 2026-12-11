@@ -92,6 +92,7 @@
   },
   "overrides": {
     "uuid": "^11.1.1",
+    "prosemirror-view": "1.42.9",
     "@univerjs/core": {
       "nanoid": "5.1.16"
     },

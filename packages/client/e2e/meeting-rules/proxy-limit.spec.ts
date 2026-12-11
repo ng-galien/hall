@@ -97,7 +97,7 @@ test("quatrième pouvoir consécutif refusé, puis accepté avec la maladie déc
   await expect(page.getByTestId("live-proxy-dialog")).toBeVisible();
   await page.getByTestId(`live-proxy-holder-${holder!.id}`).click();
   await page.getByTestId("live-proxy-file").setInputFiles(proxyFile);
-  await expect(page.getByTestId(`live-proxy-document-${proxyDocument.id}`)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId(`live-proxy-document-${proxyDocument.id}`)).toHaveAttribute("data-selected", "true");
   await page.getByTestId("live-proxy-exception-none").check();
   await page.getByTestId("live-proxy-confirm").click();
   await expect(page.getByTestId("live-proxy-dialog")).toBeHidden();

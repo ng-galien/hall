@@ -1574,7 +1574,7 @@ test("uploads a written proxy and selects the created documentary resource", asy
   const response = await uploaded;
   expect(response.status()).toBe(201);
   const document = await sirenProperties<{ id: string }>(response);
-  await expect(page.getByTestId(`live-proxy-document-${document.id}`)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId(`live-proxy-document-${document.id}`)).toHaveAttribute("data-selected", "true");
   await expect(page.getByTestId("live-proxy-confirm")).toBeEnabled();
   await page.getByTestId("live-proxy-confirm").click();
   await expect(page.getByTestId("live-proxy-dialog")).toBeHidden();
@@ -1583,7 +1583,7 @@ test("uploads a written proxy and selects the created documentary resource", asy
     "true",
   );
   await page.getByTestId(`live-attendance-${members[1]!.id}-represented`).click();
-  await expect(page.getByTestId(`live-proxy-document-${document.id}`)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId(`live-proxy-document-${document.id}`)).toHaveAttribute("data-selected", "true");
   await page.reload();
   await page.getByTestId("live-attendance-all-present").click();
   await page.getByTestId(`live-attendance-${members[1]!.id}-represented`).click();
@@ -1601,7 +1601,7 @@ test("uploads a written proxy and selects the created documentary resource", asy
       "base64",
     ),
   });
-  await expect(page.getByTestId(`live-proxy-document-${document.id}`)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId(`live-proxy-document-${document.id}`)).toHaveAttribute("data-selected", "true");
   await expect(page.getByTestId("live-proxy-confirm")).toBeEnabled();
   expect(duplicateUploads).toBe(0);
 });
