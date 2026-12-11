@@ -1407,7 +1407,7 @@ SECURITY DEFINER
 SET search_path = pg_catalog, hall
 AS $function$
 BEGIN
-  PERFORM hall.require_cemetery_action('cemetery.attach-document');
+  PERFORM hall.require_cemetery_action('cemetery.link-document');
   PERFORM hall.lock_active_cemetery_plot(target_plot, NULL);
   IF NOT EXISTS (SELECT FROM hall.resource r WHERE r.id = target_resource AND NOT r.is_folder) THEN
     RAISE EXCEPTION USING ERRCODE = 'HV895', MESSAGE = 'Cemetery document not found';

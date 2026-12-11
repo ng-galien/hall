@@ -34,6 +34,12 @@ export const apiActionNames = [
   "cemetery.open-abandonment-reclaim",
   "cemetery.record-reclaim-step",
   "cemetery.cancel-reclaim",
+  "cemetery.reclaim-common-ground",
+  "cemetery.import-survey",
+  "cemetery.calibrate-plan",
+  "cemetery.attach-document",
+  "cemetery.link-document",
+  "cemetery.detach-document",
 
   "session.bootstrap",
   "session.login",

@@ -1,14 +1,24 @@
 import {
+  type CalibrateCemeteryPlanInput,
   type CemeteryExpiry,
+  type CemeteryPlan,
   type CemeteryPlotRecord,
   type CemeteryPlotSummary,
   type CemeteryReadingFilter,
   type CemeteryReclaim,
+  type CemeterySearchResult,
+  type CemeterySurvey,
+  type CemeterySurveyImportResult,
   cemeteryExpirySchema,
+  cemeteryPlanSchema,
   cemeteryPlotRecordSchema,
   cemeteryPlotSummarySchema,
   cemeteryReclaimSchema,
+  cemeterySearchResultSchema,
+  cemeterySurveyImportResultSchema,
   type GrantCemeteryConcessionInput,
+  type OpenAbandonmentReclaimInput,
+  type ReclaimCommonGroundInput,
   type RecordCemeteryBurialInput,
   type RecordCemeteryReclaimStepInput,
   type RenewCemeteryConcessionInput,
@@ -22,7 +32,9 @@ import { callJson } from "./jsonCall.js";
 import { PostgresTransactionManager } from "./transaction.js";
 
 type ConcessionTerms = Omit<RenewCemeteryConcessionInput, "expectedVersion">;
+type GrantTerms = Omit<GrantCemeteryConcessionInput, "expectedVersion">;
 type CemeteryAuditTarget = "cemetery-plot" | "cemetery-concession" | "cemetery-burial" | "cemetery-reclaim";
+export type CemeteryDocumentUpload = Readonly<{ name: string; mediaType: string; content: Buffer }>;
 type ReclaimStep = Omit<RecordCemeteryReclaimStepInput, "expectedVersion">;
 
 // @implements-requirement HALL-FR-CEM-010
@@ -140,11 +152,7 @@ export class PostgresCemetery {
     );
   }
 
-  grantConcession(
-    request: PostgresRequest,
-    plotId: string,
-    input: GrantCemeteryConcessionInput,
-  ): Promise<CemeteryPlotRecord> {
+  grantConcession(request: PostgresRequest, plotId: string, input: GrantTerms): Promise<CemeteryPlotRecord> {
     return this.plot(
       request,
       "cemetery.grant-concession",
@@ -157,7 +165,7 @@ export class PostgresCemetery {
     request: PostgresRequest,
     id: string,
     expectedVersion: number,
-    input: GrantCemeteryConcessionInput,
+    input: GrantTerms,
   ): Promise<CemeteryPlotRecord> {
     return this.plot(
       request,
@@ -245,14 +253,118 @@ export class PostgresCemetery {
     request: PostgresRequest,
     concessionId: string,
     expectedVersion: number,
-    firstReportOn: string,
+    input: Omit<OpenAbandonmentReclaimInput, "expectedVersion">,
   ): Promise<CemeteryPlotRecord> {
     return this.plot(
       request,
       "cemetery.open-abandonment-reclaim",
-      "SELECT hall_api.open_cemetery_abandonment_reclaim($1::uuid, $2::integer, $3::date) AS payload",
-      [concessionId, expectedVersion, firstReportOn],
+      "SELECT hall_api.open_cemetery_abandonment_reclaim($1::uuid, $2::integer, $3::jsonb) AS payload",
+      [concessionId, expectedVersion, JSON.stringify(input)],
       { type: "cemetery-concession", id: concessionId },
+    );
+  }
+
+  reclaimCommonGround(
+    request: PostgresRequest,
+    plotId: string,
+    expectedVersion: number,
+    input: Omit<ReclaimCommonGroundInput, "expectedVersion">,
+  ): Promise<CemeteryPlotRecord> {
+    return this.plot(
+      request,
+      "cemetery.reclaim-common-ground",
+      "SELECT hall_api.reclaim_cemetery_common_ground($1::uuid, $2::integer, $3::jsonb) AS payload",
+      [plotId, expectedVersion, JSON.stringify(input)],
+    );
+  }
+
+  searchPlots(
+    request: PostgresRequest,
+    query: string,
+    filters: CemeteryReadingFilter = {},
+  ): Promise<CemeterySearchResult[]> {
+    return this.call(
+      request,
+      "cemetery.search-plots",
+      "SELECT hall_api.search_cemetery_plots($1::text, $2::jsonb) AS payload",
+      [query, JSON.stringify(filters)],
+      z.array(cemeterySearchResultSchema),
+    );
+  }
+
+  openPlan(request: PostgresRequest): Promise<CemeteryPlan> {
+    return this.call(
+      request,
+      "cemetery.open-plan",
+      "SELECT hall_api.cemetery_plan() AS payload",
+      [],
+      cemeteryPlanSchema,
+    );
+  }
+
+  calibratePlan(request: PostgresRequest, input: CalibrateCemeteryPlanInput): Promise<CemeteryPlan> {
+    return this.transactions.run(
+      { role: request.role, context: { ...request.context, action: "cemetery.calibrate-plan" } },
+      async (client) => {
+        const plan = await callJson(client, {
+          text: "SELECT hall_api.calibrate_cemetery_plan($1::integer, $2::jsonb) AS payload",
+          values: [input.expectedVersion, JSON.stringify(input.controlPoints)],
+          schema: cemeteryPlanSchema,
+        });
+        await recordAuditEvent(client, { targetType: "cemetery-plan", targetId: null, outcome: "succeeded" });
+        return plan;
+      },
+    );
+  }
+
+  importSurvey(request: PostgresRequest, survey: CemeterySurvey): Promise<CemeterySurveyImportResult> {
+    return this.transactions.run(
+      { role: request.role, context: { ...request.context, action: "cemetery.import-survey" } },
+      async (client) => {
+        const result = await callJson(client, {
+          text: "SELECT hall_api.import_cemetery_survey($1::jsonb) AS payload",
+          values: [JSON.stringify(survey)],
+          schema: cemeterySurveyImportResultSchema,
+        });
+        await recordAuditEvent(client, {
+          targetType: "cemetery-plan",
+          targetId: null,
+          outcome: "succeeded",
+          details: result,
+        });
+        return result;
+      },
+    );
+  }
+
+  attachDocument(
+    request: PostgresRequest,
+    plotId: string,
+    upload: CemeteryDocumentUpload,
+  ): Promise<CemeteryPlotRecord> {
+    return this.plot(
+      request,
+      "cemetery.attach-document",
+      "SELECT hall_api.attach_cemetery_document($1::uuid, $2::text, $3::text, $4::bytea) AS payload",
+      [plotId, upload.name, upload.mediaType, upload.content],
+    );
+  }
+
+  linkDocument(request: PostgresRequest, plotId: string, resourceId: string): Promise<CemeteryPlotRecord> {
+    return this.plot(
+      request,
+      "cemetery.link-document",
+      "SELECT hall_api.link_cemetery_document($1::uuid, $2::uuid) AS payload",
+      [plotId, resourceId],
+    );
+  }
+
+  detachDocument(request: PostgresRequest, plotId: string, resourceId: string): Promise<CemeteryPlotRecord> {
+    return this.plot(
+      request,
+      "cemetery.detach-document",
+      "SELECT hall_api.detach_cemetery_document($1::uuid, $2::uuid) AS payload",
+      [plotId, resourceId],
     );
   }
 

@@ -211,6 +211,7 @@ CREATE VIEW hall.action_access AS
       ('cemetery.import-survey', 'cemetery.manage'),
       ('cemetery.calibrate-plan', 'cemetery.manage'),
       ('cemetery.attach-document', 'cemetery.manage'),
+      ('cemetery.link-document', 'cemetery.manage'),
       ('cemetery.detach-document', 'cemetery.manage'),
       ('resource.search-legal-references', 'read'),
       ('template.preview', 'read'),

@@ -12,6 +12,7 @@ export type CemeteryConcessionOperations = Readonly<{
 /** True while a reclaim waits for its next step. */
 export function cemeteryReclaimIsOpen(reclaim: CemeteryReclaim): boolean {
   return matchLiteral(reclaim.step, {
+    postingPending: () => true,
     secondReportPending: () => true,
     councilDecisionPending: () => true,
     orderPending: () => true,
@@ -24,7 +25,10 @@ export function cemeteryReclaimIsOpen(reclaim: CemeteryReclaim): boolean {
 // @implements-requirement HALL-FR-CEM-070
 // @implements-requirement HALL-FR-CEM-100
 // @implements-requirement HALL-FR-CEM-120
-/** Read projection only. PostgreSQL owns each transition and rechecks it under lock. */
+/**
+ * Read projection only. PostgreSQL owns each transition and rechecks it under lock. A renewal is
+ * offered whatever the expiry status, since an old renewal is entered at the date of its act.
+ */
 export function cemeteryConcessionOperations(
   concession: CemeteryConcession,
   reclaims: readonly CemeteryReclaim[],
@@ -32,55 +36,36 @@ export function cemeteryConcessionOperations(
   const reclaimOpen = reclaims.some(
     (reclaim) => reclaim.concessionId === concession.id && cemeteryReclaimIsOpen(reclaim),
   );
-  const temporary = concession.durationYears !== null;
-  return matchLiteral(concession.expiryStatus, {
-    ended: () => ({
-      update: false,
-      renew: false,
-      relinquish: false,
-      reclaimAfterExpiry: false,
-      openAbandonmentReclaim: false,
-    }),
-    current: () => ({
-      update: true,
-      renew: temporary && !reclaimOpen,
-      relinquish: !reclaimOpen,
-      reclaimAfterExpiry: false,
-      openAbandonmentReclaim: !reclaimOpen,
-    }),
-    expiringSoon: () => ({
-      update: true,
-      renew: !reclaimOpen,
-      relinquish: !reclaimOpen,
-      reclaimAfterExpiry: false,
-      openAbandonmentReclaim: !reclaimOpen,
-    }),
-    expiredRenewable: () => ({
-      update: true,
-      renew: !reclaimOpen,
-      relinquish: !reclaimOpen,
-      reclaimAfterExpiry: false,
-      openAbandonmentReclaim: !reclaimOpen,
-    }),
-    reclaimable: () => ({
-      update: true,
-      renew: false,
-      relinquish: !reclaimOpen,
-      reclaimAfterExpiry: !reclaimOpen,
-      openAbandonmentReclaim: !reclaimOpen,
-    }),
-  });
+  const current = concession.expiryStatus !== "ended";
+  const free = current && !reclaimOpen;
+  return {
+    update: current,
+    renew: free && concession.term !== "perpetual",
+    relinquish: free,
+    reclaimAfterExpiry: free && concession.expiryStatus === "reclaimable",
+    openAbandonmentReclaim: free && !concession.maintainedByBequest,
+  };
 }
 
 // @implements-requirement HALL-FR-CEM-010
 // @implements-requirement HALL-FR-CEM-050
-/** Read projection only: whether the plot accepts a new concession, new deceased persons or archiving. */
+// @implements-requirement HALL-FR-CEM-190
+/** Read projection only: what the plot accepts. */
 export function cemeteryPlotOperations(plot: CemeteryPlotRecord) {
   const active = !plot.archived;
+  const unconceded = active && plot.currentConcession === null;
   return {
     update: active,
-    archive: active && plot.currentConcession === null,
-    grantConcession: active && plot.currentConcession === null,
+    archive: unconceded,
+    grantConcession: unconceded,
     recordBurial: active,
+    reclaimCommonGround:
+      unconceded && plot.burials.length > 0 && !plot.reclaims.some((reclaim) => cemeteryReclaimIsOpen(reclaim)),
+    attachDocument: active,
   } as const;
+}
+
+/** The burials whose date is unknown, which require the attestation of the delay. */
+export function cemeteryBurialDelayNeedsAttestation(plot: Pick<CemeteryPlotRecord, "burials">): boolean {
+  return plot.burials.some((burial) => burial.buriedOn === null);
 }

@@ -1,4 +1,12 @@
-import type { CemeteryExpiry, CemeteryPlot, CemeteryPlotSummary, SirenEntity } from "@hall/api-contract";
+import type {
+  CemeteryExpiry,
+  CemeteryMapFeatureCollection,
+  CemeteryPlan,
+  CemeteryPlot,
+  CemeteryPlotSummary,
+  CemeterySearchResult,
+  SirenEntity,
+} from "@hall/api-contract";
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 import { createPostgresHttpTestServer, domainBody } from "../src/__tests__/testServer.js";
@@ -7,6 +15,40 @@ const password = "Cemetery-test-2026!";
 
 type PlotEntity = Omit<SirenEntity<CemeteryPlot>, "entities"> & {
   entities?: Array<{ rel: string[]; properties?: { id: string }; actions?: Array<{ name: string; href: string }> }>;
+};
+
+const plotFields = {
+  handwrittenNumber: "",
+  planName: "",
+  mention: "",
+  section: "",
+  kind: null,
+  places: null,
+  recordedState: "unidentified",
+  notes: "",
+  outline: null,
+};
+const concessionFields = {
+  holderContactId: null,
+  holderName: "",
+  kind: "family",
+  beneficiaries: "",
+  term: "fixed",
+  durationYears: 30,
+  grantedOn: null,
+  amountPaid: null,
+  deedNumber: "",
+  maintainedByBequest: false,
+};
+const burialFields = {
+  firstName: "",
+  birthName: "",
+  bornOn: null,
+  diedOn: null,
+  buriedOn: null,
+  exhumedOn: null,
+  diedForFrance: false,
+  notes: "",
 };
 
 const actionNames = (entity: { actions?: Array<{ name: string }> }) =>
@@ -30,7 +72,7 @@ describe("cemetery HTTP, Siren and access", () => {
       .expect(201);
     await admin.put("/api/council-terms").send({ expectedMemberCount: 3 }).expect(200);
     const holder = domainBody<{ id: string }>(
-      await admin.post("/api/contacts").send({ firstName: "Jeanne", lastName: "Martin" }).expect(201),
+      await admin.post("/api/contacts").send({ firstName: "Jeanne", lastName: "Exemple" }).expect(201),
     );
     const councillorContact = domainBody<{ id: string }>(
       await admin.post("/api/contacts").send({ firstName: "Alice", lastName: "Conseil" }).expect(201),
@@ -65,29 +107,30 @@ describe("cemetery HTTP, Siren and access", () => {
 
     await councillor
       .post("/api/cemetery/plots")
-      .send({ reference: "A-1", section: "A", kind: "inGround", notes: "", outline: null })
+      .send({ ...plotFields, reference: "A-1", section: "A", kind: "inGround" })
       .expect(403);
     await clerk
       .post("/api/cemetery/plots")
-      .send({ reference: "A-1", section: "A", kind: "columbarium", notes: "", outline: null })
+      .send({ ...plotFields, reference: "A-1", section: "A", kind: "columbarium" })
       .expect(400);
 
     const created = (
       await clerk
         .post("/api/cemetery/plots")
         .send({
+          ...plotFields,
           reference: "A-1",
           section: "A",
           kind: "inGround",
-          notes: "",
+          recordedState: "free",
           outline: {
             type: "Polygon",
             coordinates: [
               [
-                [5.9, 46.6],
-                [5.91, 46.6],
-                [5.91, 46.61],
-                [5.9, 46.6],
+                [100, 400],
+                [180, 400],
+                [180, 520],
+                [100, 400],
               ],
             ],
           },
@@ -101,30 +144,24 @@ describe("cemetery HTTP, Siren and access", () => {
       "cemetery.archive-plot",
       "cemetery.grant-concession",
       "cemetery.record-burial",
+      "cemetery.attach-document",
+      "cemetery.link-document",
     ]);
     await clerk
       .post("/api/cemetery/plots")
-      .send({ reference: "a-1", section: "", kind: "vault", notes: "", outline: null })
+      .send({ ...plotFields, reference: "a-1", kind: "vault" })
       .expect(409);
 
     await clerk
       .post(`/api/cemetery/plots/${plotId}/concessions`)
-      .send({
-        holderContactId: holder.id,
-        kind: "family",
-        beneficiaries: "",
-        durationYears: 20,
-        grantedOn: "2012-03-01",
-        amountPaid: null,
-        deedNumber: "",
-      })
+      .send({ ...concessionFields, holderContactId: holder.id, durationYears: 20, grantedOn: "2012-03-01" })
       .expect(400);
     const conceded = (
       await clerk
         .post(`/api/cemetery/plots/${plotId}/concessions`)
         .send({
+          ...concessionFields,
           holderContactId: holder.id,
-          kind: "family",
           beneficiaries: "Les enfants",
           durationYears: 15,
           grantedOn: "2012-03-01",
@@ -136,10 +173,15 @@ describe("cemetery HTTP, Siren and access", () => {
     const concession = conceded.properties?.currentConcession;
     expect(concession).toMatchObject({
       expiresOn: "2027-03-01",
-      holder: { name: "Jeanne Martin" },
+      holder: { contactId: holder.id, name: "Jeanne Exemple" },
       amountPaid: "350.00",
     });
-    expect(actionNames(conceded)).toEqual(["cemetery.update-plot", "cemetery.record-burial"]);
+    expect(actionNames(conceded)).toEqual([
+      "cemetery.update-plot",
+      "cemetery.record-burial",
+      "cemetery.attach-document",
+      "cemetery.link-document",
+    ]);
     expect(actionNames(subEntity(conceded, "concession", concession?.id ?? "") ?? {})).toEqual([
       "cemetery.update-concession",
       "cemetery.renew-concession",
@@ -156,11 +198,13 @@ describe("cemetery HTTP, Siren and access", () => {
       await clerk
         .post(`/api/cemetery/concessions/${concession?.id}/renew`)
         .send({
+          ...concessionFields,
           expectedVersion: concession?.version,
           holderContactId: holder.id,
-          kind: "family",
           beneficiaries: "Les enfants",
           durationYears: 30,
+          renewedOn: "2026-04-02",
+          grantedOn: null,
           amountPaid: "900.00",
           deedNumber: "2026-41",
         })
@@ -176,30 +220,19 @@ describe("cemetery HTTP, Siren and access", () => {
       await clerk
         .post(`/api/cemetery/plots/${plotId}/burials`)
         .send({
-          lastName: "Martin",
+          ...burialFields,
+          lastName: "Exemple",
           firstName: "Louis",
-          birthName: "",
           bornOn: "1930-02-01",
           diedOn: "2010-05-02",
           buriedOn: "2010-05-06",
-          exhumedOn: null,
-          notes: "",
         })
         .expect(201)
     ).body as PlotEntity;
     expect(withBurial.properties?.burials).toHaveLength(1);
     await clerk
       .post(`/api/cemetery/plots/${plotId}/burials`)
-      .send({
-        lastName: "Martin",
-        firstName: "",
-        birthName: "",
-        bornOn: null,
-        diedOn: "2010-05-02",
-        buriedOn: "2010-05-01",
-        exhumedOn: null,
-        notes: "",
-      })
+      .send({ ...burialFields, lastName: "Exemple", diedOn: "2010-05-02", buriedOn: "2010-05-01" })
       .expect(400);
 
     const councillorView = (await councillor.get(`/api/cemetery/plots/${plotId}`).expect(200)).body as PlotEntity;
@@ -223,10 +256,10 @@ describe("cemetery HTTP, Siren and access", () => {
       .send({ email: "admin@example.test", displayName: "Admin Mairie", password })
       .expect(201);
     const holder = domainBody<{ id: string }>(
-      await admin.post("/api/contacts").send({ firstName: "Paul", lastName: "Durand" }).expect(201),
+      await admin.post("/api/contacts").send({ firstName: "Paul", lastName: "Exemple" }).expect(201),
     );
-    const terms = { holderContactId: holder.id, kind: "family", beneficiaries: "", amountPaid: null, deedNumber: "" };
-    const plotBody = (reference: string) => ({ reference, section: "B", kind: "vault", notes: "", outline: null });
+    const terms = { ...concessionFields, holderContactId: holder.id };
+    const plotBody = (reference: string) => ({ ...plotFields, reference, section: "B", kind: "vault" });
     const plot = async (reference: string) =>
       ((await admin.post("/api/cemetery/plots").send(plotBody(reference)).expect(201)).body as PlotEntity).properties;
 
@@ -236,7 +269,7 @@ describe("cemetery HTTP, Siren and access", () => {
     let view = (
       await admin
         .post(`/api/cemetery/plots/${old?.id}/concessions`)
-        .send({ ...terms, durationYears: 30, grantedOn: "1990-01-01" })
+        .send({ ...terms, durationYears: 30, grantedOn: "1960-01-01" })
         .expect(201)
     ).body as PlotEntity;
     const oldConcession = view.properties?.currentConcession;
@@ -248,14 +281,11 @@ describe("cemetery HTTP, Siren and access", () => {
       await admin
         .post(`/api/cemetery/plots/${old?.id}/burials`)
         .send({
-          lastName: "Durand",
+          ...burialFields,
+          lastName: "Exemple",
           firstName: "Marie",
-          birthName: "",
-          bornOn: null,
-          diedOn: "2000-02-01",
-          buriedOn: "2000-02-04",
-          exhumedOn: null,
-          notes: "",
+          diedOn: "1980-02-01",
+          buriedOn: "1980-02-04",
         })
         .expect(201)
     ).body as PlotEntity;
@@ -264,14 +294,12 @@ describe("cemetery HTTP, Siren and access", () => {
       await admin
         .put(`/api/cemetery/burials/${burial?.id}`)
         .send({
-          lastName: "Durand",
+          ...burialFields,
+          lastName: "Exemple",
           firstName: "Marie Louise",
           birthName: "Petit",
-          bornOn: null,
-          diedOn: "2000-02-01",
-          buriedOn: "2000-02-04",
-          exhumedOn: null,
-          notes: "",
+          diedOn: "1980-02-01",
+          buriedOn: "1980-02-04",
           expectedVersion: burial?.version,
         })
         .expect(200)
@@ -281,11 +309,16 @@ describe("cemetery HTTP, Siren and access", () => {
     view = (
       await admin
         .post(`/api/cemetery/concessions/${oldConcession?.id}/abandonment-reclaim`)
-        .send({ expectedVersion: oldConcession?.version, firstReportOn: "2026-01-10" })
+        .send({
+          expectedVersion: oldConcession?.version,
+          firstReportOn: "2026-01-10",
+          notorietyActOn: null,
+          burialDelayAttested: false,
+        })
         .expect(200)
     ).body as PlotEntity;
     const reclaim = view.properties?.reclaims[0];
-    expect(reclaim?.step).toBe("secondReportPending");
+    expect(reclaim?.step).toBe("postingPending");
     expect(actionNames(subEntity(view, "reclaim", reclaim?.id ?? "") ?? {})).toEqual([
       "cemetery.record-reclaim-step",
       "cemetery.cancel-reclaim",
@@ -309,7 +342,7 @@ describe("cemetery HTTP, Siren and access", () => {
         .send({ expectedVersion: reopened?.version, orderOn: "2026-06-01" })
         .expect(200)
     ).body as PlotEntity;
-    expect(view.properties?.status).toBe("free");
+    expect(view.properties?.status).toBe("reclaimed");
     expect(view.properties?.concessions[0]?.endReason).toBe("reclaimedAfterExpiry");
 
     const recent = await plot("B-2");
@@ -345,6 +378,7 @@ describe("cemetery HTTP, Siren and access", () => {
         .expect(200)
     ).body as PlotEntity;
     expect(view.properties?.concessions[0]?.endReason).toBe("relinquished");
+    expect(view.properties?.status).toBe("free");
     view = (
       await admin
         .put(`/api/cemetery/plots/${recent?.id}`)
@@ -362,5 +396,121 @@ describe("cemetery HTTP, Siren and access", () => {
     expect(actionNames(view)).toEqual([]);
     const listed = domainBody<CemeteryPlotSummary[]>(await admin.get("/api/cemetery/plots").expect(200));
     expect(listed.map((entry) => entry.reference)).toEqual(["B-1"]);
+  });
+
+  // @verifies-requirement HALL-FR-CEM-150
+  // @verifies-requirement HALL-FR-CEM-160
+  // @verifies-requirement HALL-FR-CEM-170
+  // @verifies-requirement HALL-FR-CEM-180
+  it("imports the survey, calibrates the plan, finds a grave and keeps its documents", async () => {
+    const { agent: admin, url } = await createPostgresHttpTestServer({ devAutoLogin: false });
+    await admin
+      .post("/api/auth/bootstrap")
+      .send({ email: "admin@example.test", displayName: "Admin Mairie", password })
+      .expect(201);
+    await admin
+      .post("/api/users")
+      .send({ email: "clerk@example.test", displayName: "Secrétariat", password, roles: ["clerk"] })
+      .expect(201);
+    const clerk = request.agent(url);
+    await clerk.post("/api/auth/login").send({ email: "clerk@example.test", password }).expect(200);
+    const square = (x: number, y: number) => [
+      [x, y],
+      [x + 80, y],
+      [x + 80, y + 120],
+      [x, y + 120],
+    ];
+    const survey = [
+      { number: "60-E", handwritten: "", name: "Famille Châtaignier", source_note: "", polygon: square(100, 400) },
+      { number: "60-M", handwritten: "", name: "Sans nom indiqué", source_note: "", polygon: square(190, 400) },
+      {
+        number: "73",
+        handwritten: "60",
+        name: "",
+        source_note: "Mention imprimée « LIBRE ».",
+        polygon: square(280, 400),
+      },
+    ];
+
+    const planEntity = (await clerk.get("/api/cemetery/plan").expect(200)).body as SirenEntity<CemeteryPlan>;
+    expect(actionNames(planEntity)).toEqual(["cemetery.calibrate-plan", "cemetery.import-survey"]);
+    const refused = await clerk
+      .post("/api/cemetery/plan/survey")
+      .send([...survey, { ...survey[0], polygon: square(400, 400) }])
+      .expect(422);
+    expect(refused.body.code).toBe("cemetery_survey_invalid");
+    await clerk
+      .post("/api/cemetery/plan/survey")
+      .send([{ number: "", polygon: [] }])
+      .expect(422);
+    expect(
+      domainBody(
+        await clerk
+          .post("/api/cemetery/plan/survey")
+          .send({ plots: survey, landmarks: [{ kind: "building", name: "Église", polygon: square(600, 300) }] })
+          .expect(200),
+      ),
+    ).toEqual({ created: 3, updated: 0, unchanged: 0, landmarks: 1 });
+    expect(domainBody(await clerk.post("/api/cemetery/plan/survey").send(survey).expect(200))).toEqual({
+      created: 0,
+      updated: 0,
+      unchanged: 3,
+      landmarks: null,
+    });
+
+    const found = domainBody<CemeterySearchResult[]>(await clerk.get("/api/cemetery/search?q=60").expect(200));
+    expect(found.map((entry) => entry.reference)).toEqual(["73", "60-E", "60-M"]);
+    expect(found[0]?.handwrittenNumber).toBe("60");
+    const byName = domainBody<CemeterySearchResult[]>(
+      await clerk.get(`/api/cemetery/search?q=${encodeURIComponent("chataignier")}`).expect(200),
+    );
+    expect(byName.map((entry) => [entry.reference, entry.matches[0]?.field])).toEqual([["60-E", "planName"]]);
+
+    expect(
+      domainBody<CemeteryMapFeatureCollection>(await clerk.get("/api/cemetery/plan/map-features").expect(200)).features,
+    ).toEqual([]);
+    const calibrated = (
+      await clerk
+        .put("/api/cemetery/plan/calibration")
+        .send({
+          expectedVersion: 0,
+          controlPoints: [
+            { plan: [100, 400], map: [6.0, 46.7] },
+            { plan: [1100, 400], map: [6.001, 46.7] },
+          ],
+        })
+        .expect(200)
+    ).body as SirenEntity<CemeteryPlan>;
+    expect(calibrated.properties?.calibration.version).toBe(1);
+    await clerk.put("/api/cemetery/plan/calibration").send({ expectedVersion: 0, controlPoints: [] }).expect(409);
+    const features = domainBody<CemeteryMapFeatureCollection>(
+      await clerk.get("/api/cemetery/plan/map-features").expect(200),
+    );
+    expect(features.features).toHaveLength(3);
+    expect(features.features[0]?.geometry.coordinates[0]?.[0]?.[0]).toBeCloseTo(6.0, 6);
+
+    const plotId = found[1]?.id ?? "";
+    const attached = (
+      await clerk
+        .post(`/api/cemetery/plots/${plotId}/documents`)
+        .attach("file", Buffer.from("%PDF-1.4 acte"), { filename: "acte.pdf", contentType: "application/pdf" })
+        .expect(201)
+    ).body as PlotEntity;
+    const document = attached.properties?.documents[0];
+    expect(document?.fullPath).toBe("Cimetière/Emplacement 60-E/acte.pdf");
+    const otherId = found[2]?.id ?? "";
+    const linked = (
+      await clerk
+        .post(`/api/cemetery/plots/${otherId}/document-links`)
+        .send({ resourceId: document?.resourceId })
+        .expect(200)
+    ).body as PlotEntity;
+    expect(linked.properties?.documents.map((entry) => entry.name)).toEqual(["acte.pdf"]);
+    const detached = (
+      await clerk.delete(`/api/cemetery/plots/${otherId}/documents/${document?.resourceId}`).expect(200)
+    ).body as PlotEntity;
+    expect(detached.properties?.documents).toEqual([]);
+    const reopened = (await clerk.get(`/api/cemetery/plots/${plotId}`).expect(200)).body as PlotEntity;
+    expect(reopened.properties?.documents).toHaveLength(1);
   });
 });

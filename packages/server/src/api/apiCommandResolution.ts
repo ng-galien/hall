@@ -75,7 +75,19 @@ export function resolveAuditIntent(request: AuditRequest): AuditIntent | null {
         return auditIntent("cemetery.grant-concession", child);
       if (method === "POST" && child && childId === "burials" && !operation)
         return auditIntent("cemetery.record-burial", child);
+      if (method === "POST" && child && childId === "common-ground-reclaim" && !operation)
+        return auditIntent("cemetery.reclaim-common-ground", child);
+      if (method === "POST" && child && childId === "documents" && !operation)
+        return auditIntent("cemetery.attach-document", child);
+      if (method === "POST" && child && childId === "document-links" && !operation)
+        return auditIntent("cemetery.link-document", child);
+      if (method === "DELETE" && child && childId === "documents" && operation)
+        return auditIntent("cemetery.detach-document", child, { resourceId: operation });
     }
+    if (id === "plan" && method === "PUT" && child === "calibration" && !childId)
+      return auditIntent("cemetery.calibrate-plan");
+    if (id === "plan" && method === "POST" && child === "survey" && !childId)
+      return auditIntent("cemetery.import-survey");
     if (id === "concessions" && child) {
       if (method === "PUT" && !childId) return auditIntent("cemetery.update-concession", child);
       if (method === "POST" && childId === "renew" && !operation)

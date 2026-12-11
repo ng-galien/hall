@@ -1,19 +1,24 @@
 import type { CemeteryConcession, CemeteryReclaim } from "@hall/contracts";
 import { describe, expect, it } from "vitest";
 import { cemeteryConcessionOperations } from "../src/cemetery.js";
+import { cemeteryPlanTransform } from "../src/cemeteryPlan.js";
+import { readCemeterySurvey } from "../src/cemeterySurvey.js";
 
 const concession = (overrides: Partial<CemeteryConcession> = {}): CemeteryConcession => ({
   id: "6f1e1b8e-1d1a-4c6b-9a43-2b8f7a1f0001",
   plotId: "6f1e1b8e-1d1a-4c6b-9a43-2b8f7a1f0002",
   holderContactId: "6f1e1b8e-1d1a-4c6b-9a43-2b8f7a1f0003",
+  holderName: "",
   holder: null,
   kind: "family",
   beneficiaries: "",
+  term: "fixed",
   durationYears: 15,
   grantedOn: "2012-03-01",
   expiresOn: "2027-03-01",
   amountPaid: null,
   deedNumber: "",
+  maintainedByBequest: false,
   renewsConcessionId: null,
   endedOn: null,
   endReason: null,
@@ -27,11 +32,18 @@ const openReclaim: CemeteryReclaim = {
   concessionId: "6f1e1b8e-1d1a-4c6b-9a43-2b8f7a1f0001",
   plot: null,
   kind: "abandonment",
-  step: "secondReportPending",
+  step: "postingPending",
   firstReportOn: "2026-01-15",
+  notorietyActOn: null,
+  burialDelayAttested: false,
+  postingStartedOn: null,
+  latestPostingStartOn: "2026-01-23",
+  postingCertifiedOn: null,
   secondReportOn: null,
-  earliestSecondReportOn: "2029-01-15",
+  earliestSecondReportOn: null,
   councilDecisionId: null,
+  councilMeetingOn: null,
+  earliestCouncilMeetingOn: null,
   orderOn: null,
   cancelledOn: null,
   cancellationReason: "",
@@ -40,17 +52,28 @@ const openReclaim: CemeteryReclaim = {
 
 describe("cemetery concession operations", () => {
   // @verifies-requirement HALL-FR-CEM-060
-  it("offers renewal of a temporary concession until two years after expiry, never of a perpetual one", () => {
+  it("offers the renewal of any current non-perpetual concession, an old register included", () => {
     expect(cemeteryConcessionOperations(concession(), []).renew).toBe(true);
-    expect(cemeteryConcessionOperations(concession({ expiryStatus: "expiredRenewable" }), []).renew).toBe(true);
-    expect(cemeteryConcessionOperations(concession({ expiryStatus: "reclaimable" }), []).renew).toBe(false);
-    expect(cemeteryConcessionOperations(concession({ durationYears: null, expiresOn: null }), []).renew).toBe(false);
+    expect(cemeteryConcessionOperations(concession({ expiryStatus: "reclaimable" }), []).renew).toBe(true);
+    expect(cemeteryConcessionOperations(concession({ expiryStatus: "undetermined", grantedOn: null }), []).renew).toBe(
+      true,
+    );
+    expect(
+      cemeteryConcessionOperations(concession({ term: "perpetual", durationYears: null, expiresOn: null }), []).renew,
+    ).toBe(false);
   });
 
   // @verifies-requirement HALL-FR-CEM-100
   it("offers the reclaim after expiry only for a reclaimable concession", () => {
     expect(cemeteryConcessionOperations(concession({ expiryStatus: "reclaimable" }), []).reclaimAfterExpiry).toBe(true);
     expect(cemeteryConcessionOperations(concession({ expiryStatus: "expiredRenewable" }), []).reclaimAfterExpiry).toBe(
+      false,
+    );
+  });
+
+  // @verifies-requirement HALL-FR-CEM-110
+  it("offers no abandonment reclaim of a concession maintained under a legacy", () => {
+    expect(cemeteryConcessionOperations(concession({ maintainedByBequest: true }), []).openAbandonmentReclaim).toBe(
       false,
     );
   });
@@ -66,5 +89,99 @@ describe("cemetery concession operations", () => {
     expect(
       Object.values(cemeteryConcessionOperations(concession({ expiryStatus: "ended", endedOn: "2027-03-01" }), [])),
     ).toEqual([false, false, false, false, false]);
+  });
+});
+
+describe("cemetery survey", () => {
+  const square = (x: number, y: number): [number, number][] => [
+    [x, y],
+    [x + 80, y],
+    [x + 80, y + 120],
+    [x, y + 120],
+  ];
+
+  // @verifies-requirement HALL-FR-CEM-150
+  it("reads the bare survey list: numbers, name, mention, state, places and a closed outline", () => {
+    const reading = readCemeterySurvey([
+      { number: "1", handwritten: "", name: "Sans nom indiqué", source_note: "", polygon: square(100, 400) },
+      {
+        number: "2",
+        handwritten: "116",
+        name: "Famille Aubépine",
+        source_note: "Mention imprimée « LIBRE ».",
+        polygon: square(190, 400),
+      },
+      {
+        number: "3",
+        handwritten: "",
+        name: "",
+        source_note: "Mention imprimée « 2 places ».",
+        polygon: square(280, 400),
+      },
+      {
+        number: "4",
+        handwritten: "",
+        name: "",
+        source_note: "Mention imprimée « Reprise ».",
+        polygon: square(370, 400),
+      },
+    ]);
+    if (!reading.ok) throw new Error("survey refused");
+    expect(reading.survey.landmarks).toBeNull();
+    expect(
+      reading.survey.plots.map(({ reference, handwrittenNumber, planName, recordedState, places }) => ({
+        reference,
+        handwrittenNumber,
+        planName,
+        recordedState,
+        places,
+      })),
+    ).toEqual([
+      { reference: "1", handwrittenNumber: "", planName: "", recordedState: "unidentified", places: null },
+      { reference: "2", handwrittenNumber: "116", planName: "Famille Aubépine", recordedState: "free", places: null },
+      { reference: "3", handwrittenNumber: "", planName: "", recordedState: "unidentified", places: 2 },
+      { reference: "4", handwrittenNumber: "", planName: "", recordedState: "reclaimed", places: null },
+    ]);
+    expect(reading.survey.plots[0]?.outline.coordinates[0]).toHaveLength(5);
+  });
+
+  // @verifies-requirement HALL-FR-CEM-150
+  it("refuses a survey that repeats a printed number and keeps its landmarks otherwise", () => {
+    const refused = readCemeterySurvey({
+      plots: [
+        { number: "60-E", handwritten: "", name: "", source_note: "", polygon: square(0, 0) },
+        { number: "60-e", handwritten: "", name: "", source_note: "", polygon: square(100, 0) },
+      ],
+    });
+    expect(refused.ok).toBe(false);
+    const accepted = readCemeterySurvey({
+      plots: [{ number: "60-E", handwritten: "", name: "", source_note: "", polygon: square(0, 0) }],
+      landmarks: [{ kind: "building", name: "Église", polygon: square(500, 0) }],
+    });
+    expect(accepted.ok && accepted.survey.landmarks?.[0]?.kind).toBe("building");
+  });
+});
+
+describe("cemetery plan calibration", () => {
+  // @verifies-requirement HALL-FR-CEM-160
+  it("places the plan on the map from two control points and reports residuals from three", () => {
+    const transform = cemeteryPlanTransform([
+      { plan: [0, 0], map: [6.0, 46.7] },
+      { plan: [1000, 0], map: [6.001, 46.7] },
+    ]);
+    if (!transform) throw new Error("no transform");
+    const [longitude, latitude] = transform.toMap([500, 0]);
+    expect(longitude).toBeCloseTo(6.0005, 6);
+    expect(latitude).toBeCloseTo(46.7, 6);
+    const below = transform.toMap([0, 1000]);
+    expect(below[1]).toBeLessThan(46.7);
+    const fitted = cemeteryPlanTransform([
+      { plan: [0, 0], map: [6.0, 46.7] },
+      { plan: [1000, 0], map: [6.001, 46.7] },
+      { plan: [0, 1000], map: [6.0, 46.69931] },
+    ]);
+    expect(fitted?.residualsInMetres).toHaveLength(3);
+    expect(Math.max(...(fitted?.residualsInMetres ?? [Infinity]))).toBeLessThan(5);
+    expect(cemeteryPlanTransform([{ plan: [0, 0], map: [6, 46.7] }])).toBeNull();
   });
 });
