@@ -45,7 +45,7 @@ CREATE INDEX app_session_by_expiry ON hall.app_session USING btree (expires_at);
 CREATE TABLE hall.oauth_client (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   client_name TEXT NOT NULL CONSTRAINT "oauth_client_name_check" CHECK (client_name = btrim(client_name) AND length(client_name) >= 1 AND length(client_name) <= 200),
-  redirect_uris TEXT[] NOT NULL CONSTRAINT "oauth_client_redirect_uris_check" CHECK (coalesce(array_length(redirect_uris, 1), 0) BETWEEN 1 AND 10),
+  redirect_uris TEXT[] NOT NULL CONSTRAINT "oauth_client_redirect_uris_check" CHECK (((COALESCE(array_length(redirect_uris, 1), 0) >= 1) AND (COALESCE(array_length(redirect_uris, 1), 0) <= 10))),
   created_at TIMESTAMPTZ NOT NULL DEFAULT transaction_timestamp()
 );
 

@@ -75,6 +75,9 @@ postgresDescribe("PostgreSQL schema bootstrap", () => {
             "",
           )
           .replace("contact_id, password_change_required)", "contact_id)")
+          .replace("    AND NOT account.password_change_required\n", "")
+          .replace("OR account.status <> 'active' OR account.password_change_required THEN", "OR account.status <> 'active' THEN")
+          .replace("password_hash = new_hash, password_change_required = false,", "password_hash = new_hash,")
           .replace("user_contact, require_password_change)", "user_contact)")
           .replace(", require_password_change BOOLEAN DEFAULT NULL", "")
           .replace(", require_password_change BOOLEAN DEFAULT false", "")
