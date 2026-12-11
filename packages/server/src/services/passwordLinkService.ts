@@ -87,7 +87,6 @@ export function createPasswordLinkService({
     config.publicOrigin ? `${config.publicOrigin}${PASSWORD_LINK_PATH}#${token}` : null;
 
   const sendLink = async (userId: string, purpose: PasswordLinkPurpose): Promise<PasswordLinkDelivery> => {
-    // Pre-flight check: do not revoke any active link when the public origin or sender address is unconfigured.
     if (!config.publicOrigin) {
       const account = await securityRepository.findUserById(userId);
       if (!account) return "not_found";

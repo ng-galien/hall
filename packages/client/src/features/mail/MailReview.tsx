@@ -109,7 +109,7 @@ export function MailReview({
           <dl className="mail-review-meta">
             <div className="mail-review-meta-row">
               <dt>{t("mail.from")}</dt>
-              <dd>{review.data.senderAddress || "—"}</dd>
+              <dd>{review.data.senderAddress || "-"}</dd>
             </div>
             {showReplyTo ? (
               <div className="mail-review-meta-row">

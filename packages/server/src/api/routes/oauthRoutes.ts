@@ -61,7 +61,7 @@ function renderAuthorizeHtml(input: {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Autoriser l’accès MCP — Hall</title>
+  <title>Autoriser l’accès MCP - Hall</title>
   <style>
     :root { color-scheme: light; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #171a1f; background: #f6f7f9; }
     body { margin: 0; padding: 2rem 1rem; display: flex; justify-content: center; }
