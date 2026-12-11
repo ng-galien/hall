@@ -161,7 +161,7 @@ jobs:
 
           ## Nouveautés de la version 1.6.0
 
-          - Le module Cimetière gère les emplacements, les concessions, les défunts et les reprises de concessions.
+          - Le module Cimetière importe le relevé des emplacements et affiche le plan du cimetière calé sur la carte. Il enregistre les tombes anciennes connues en partie, retrouve une tombe par le nom d’un défunt ou d’un titulaire et suit les échéances des concessions et les reprises.
           - L’agenda municipal porte des tâches partagées.
           - La conduite de séance affiche le procès-verbal de la séance précédente pour son approbation.
           - Le procès-verbal et les délibérations reprennent les arrivées et les départs des élus pendant la séance. Le modèle par défaut du procès-verbal est condensé et imprime les délibérations et les questions ouvertes en deux sections.
@@ -170,7 +170,7 @@ jobs:
 
           ## Serveur existant
 
-          Le paquet serveur `ng-galien-hall-1.6.0.tgz` est fourni séparément. Une mise à jour depuis la 1.5.1 nécessite `hall migrate`. Suivez la [procédure de mise à jour](https://github.com/ng-galien/hall/blob/v1.6.0/docs/distribution.md#update-interruption-and-code-rollback) et répétez la migration sur une copie restaurée avant la mise à jour du serveur.
+          Le paquet serveur `ng-galien-hall-1.6.0.tgz` est fourni séparément. Une mise à jour depuis la 1.5.1 nécessite `hall migrate`, puis les deux migrations de droits `hall migrate-data todo-authorization-defaults` et `hall migrate-data cemetery-authorization-defaults`, dans cet ordre. Suivez la [procédure de mise à jour](https://github.com/ng-galien/hall/blob/v1.6.0/docs/distribution.md#update-interruption-and-code-rollback) et répétez la migration sur une copie restaurée avant la mise à jour du serveur.
           NOTICE
           fi
           cat >> "$RUNNER_TEMP/notes.md" <<'NOTICE'
