@@ -146,7 +146,6 @@ export function CemeteryMap({
   const callbacks = useRef({ onSelect, onOutline, onPick, picking });
   callbacks.current = { onSelect, onOutline, onPick, picking };
   const framedRef = useRef(false);
-  /** The extent last framed; it is framed again when the map changes size, until the person moves the plan. */
   const frameRef = useRef<Extent | null>(null);
   const movedRef = useRef(false);
   const frame = useCallback((extent: Extent, duration?: number) => {
