@@ -491,9 +491,37 @@ record during installation or upgrade.
 It requires the installed schema to match the package,
 uses the same advisory lock and commits the change and its marker together.
 The available names are `mail-authorization-defaults`, `contact-phone-numbers`,
-`appointment-authorization-defaults` and `minutes-secretary-authorization-defaults`.
+`appointment-authorization-defaults`, `minutes-secretary-authorization-defaults`,
+`todo-authorization-defaults` and `cemetery-authorization-defaults`.
 A recorded marker leaves the data intact on retry. The command leaves the
 schema and its fingerprint intact.
+
+Each authorization data migration inserts the default grants of its accesses
+for the default roles that exist in the database, skips a grant that the role
+already holds, and records its marker. It runs once: after the marker is
+recorded, a later run changes nothing, so a grant that an administrator removes
+afterwards stays removed.
+
+| Name | Grants inserted |
+| --- | --- |
+| `todo-authorization-defaults` | `todo.create` to `administrator`, `clerk`, `contributor` and `councillor`; `todo.manage` to `administrator` and `clerk` without condition, and to `contributor` and `councillor` for the agenda tasks they wrote or are assigned to |
+| `cemetery-authorization-defaults` | `cemetery.manage` to `administrator` and `clerk` |
+
+A database installed by 1.5.1 has neither marker. `hall migrate` does not insert
+these grants, so after the schema upgrade the `clerk`, `contributor` and
+`councillor` roles cannot create agenda tasks and the `clerk` role cannot manage
+the cemetery. The `administrator` role holds every access whatever its grants.
+An upgrade from 1.5.1 runs, in this order:
+
+```sh
+hall migrate --env-file /etc/hall/hall.env
+hall migrate-data todo-authorization-defaults --env-file /etc/hall/hall.env
+hall migrate-data cemetery-authorization-defaults --env-file /etc/hall/hall.env
+hall schema-check --env-file /etc/hall/hall.env
+```
+
+A new installation records both markers when it creates the initial grants, so
+these two commands change nothing on it.
 
 `hall_meta.data_migration` records a name and application timestamp for selected
 operations. The authorization initializer writes its default-grant markers when

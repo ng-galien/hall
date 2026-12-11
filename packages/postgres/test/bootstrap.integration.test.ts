@@ -1,5 +1,6 @@
 import { afterAll, expect, it } from "vitest";
 import { PostgresSchemaBootstrap } from "../src/bootstrap.js";
+import { executeNamedDataMigration } from "../src/dataMigrations.js";
 import type { SchemaContractError } from "../src/errors.js";
 import { defineSchemaManifest, loadSchemaManifest } from "../src/schemaManifest.js";
 import { createTestPool, postgresDescribe } from "./support/database.js";
@@ -76,7 +77,10 @@ postgresDescribe("PostgreSQL schema bootstrap", () => {
           )
           .replace("contact_id, password_change_required)", "contact_id)")
           .replace("    AND NOT account.password_change_required\n", "")
-          .replace("OR account.status <> 'active' OR account.password_change_required THEN", "OR account.status <> 'active' THEN")
+          .replace(
+            "OR account.status <> 'active' OR account.password_change_required THEN",
+            "OR account.status <> 'active' THEN",
+          )
           .replace("password_hash = new_hash, password_change_required = false,", "password_hash = new_hash,")
           .replace("user_contact, require_password_change)", "user_contact)")
           .replace(", require_password_change BOOLEAN DEFAULT NULL", "")
@@ -173,6 +177,77 @@ postgresDescribe("PostgreSQL schema bootstrap", () => {
     } finally {
       connection.release();
     }
+  });
+
+  // @verifies-requirement HALL-TR-CEM-010
+  // @verifies-requirement HALL-FR-CEM-130
+  it("gives the clerk cemetery management after migrate and the documented migrate-data steps", async () => {
+    await reset();
+    const current = await loadSchemaManifest();
+    const previous = defineSchemaManifest(
+      current.entries.map((entry) =>
+        entry.path === "sql/025-authorization.sql"
+          ? {
+              ...entry,
+              sql: entry.sql
+                .replace(/^ {6}\('[a-z-]+', '(?:todo\.create|todo\.manage|cemetery\.manage)', '[A-Za-z]+'\),\n/gm, "")
+                .replace(
+                  /^ {2}INSERT INTO hall_meta\.data_migration\(name\) VALUES \('(?:todo|cemetery)-authorization-defaults'\) ON CONFLICT DO NOTHING;\n/gm,
+                  "",
+                ),
+            }
+          : entry,
+      ),
+    );
+    expect(previous.fingerprint).not.toBe(current.fingerprint);
+    await new PostgresSchemaBootstrap(pool, async () => previous).install();
+    const grantedRoles = async (access: string) =>
+      (
+        await pool.query<{ role: string }>(
+          "SELECT role FROM hall.authorization_grant WHERE access = $1 ORDER BY role",
+          [access],
+        )
+      ).rows.map((row) => row.role);
+    const markers = async () =>
+      (
+        await pool.query<{ name: string }>(
+          "SELECT name FROM hall_meta.data_migration WHERE name IN ('todo-authorization-defaults', 'cemetery-authorization-defaults') ORDER BY name",
+        )
+      ).rows.map((row) => row.name);
+    const clerkAllows = async (action: string) => {
+      const connection = await pool.connect();
+      try {
+        await connection.query("BEGIN");
+        await connection.query("SELECT set_config('hall.roles', '[\"clerk\"]', true)");
+        const result = await connection.query<{ allowed: boolean }>("SELECT hall.allows($1, NULL) AS allowed", [
+          action,
+        ]);
+        return result.rows[0].allowed;
+      } finally {
+        await connection.query("ROLLBACK");
+        connection.release();
+      }
+    };
+    expect(await grantedRoles("cemetery.manage")).toEqual([]);
+    expect(await markers()).toEqual([]);
+
+    const bootstrap = new PostgresSchemaBootstrap(pool);
+    await expect(bootstrap.install()).resolves.toBe("upgraded");
+    expect(await grantedRoles("cemetery.manage")).toEqual([]);
+    expect(await grantedRoles("todo.manage")).toEqual([]);
+    expect(await clerkAllows("cemetery.update-plot")).toBe(false);
+
+    for (const name of ["todo-authorization-defaults", "cemetery-authorization-defaults"]) {
+      await expect(bootstrap.migrateData((client) => executeNamedDataMigration(client, name))).resolves.toBe("applied");
+    }
+    expect(await grantedRoles("cemetery.manage")).toEqual(["administrator", "clerk"]);
+    expect(await grantedRoles("todo.manage")).toEqual(["administrator", "clerk", "contributor", "councillor"]);
+    expect(await markers()).toEqual(["cemetery-authorization-defaults", "todo-authorization-defaults"]);
+    expect(await clerkAllows("cemetery.update-plot")).toBe(true);
+    await expect(
+      bootstrap.migrateData((client) => executeNamedDataMigration(client, "cemetery-authorization-defaults")),
+    ).resolves.toBe("already recorded");
+    await expect(bootstrap.verify()).resolves.toBeUndefined();
   });
 
   it("converges columns, indexes, triggers and obsolete routine overloads in one transaction", async () => {
