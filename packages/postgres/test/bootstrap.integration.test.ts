@@ -3,6 +3,7 @@ import { PostgresSchemaBootstrap } from "../src/bootstrap.js";
 import { executeNamedDataMigration } from "../src/dataMigrations.js";
 import type { SchemaContractError } from "../src/errors.js";
 import { defineSchemaManifest, loadSchemaManifest } from "../src/schemaManifest.js";
+import { schemaTargetDatabaseName } from "../src/schemaUpgradeRuntime.js";
 import { createTestPool, postgresDescribe } from "./support/database.js";
 
 postgresDescribe("PostgreSQL schema bootstrap", () => {
@@ -301,6 +302,14 @@ postgresDescribe("PostgreSQL schema bootstrap", () => {
 
     await expect(new PostgresSchemaBootstrap(pool).install()).resolves.toBe("upgraded");
     expect(await routinePrivileges()).toEqual(fresh);
+    const installedDatabase = (await pool.query<{ name: string }>("SELECT current_database() AS name")).rows[0]!.name;
+    expect(
+      (
+        await pool.query("SELECT 1 FROM pg_catalog.pg_database WHERE datname = $1", [
+          schemaTargetDatabaseName(installedDatabase),
+        ])
+      ).rowCount,
+    ).toBe(0);
   });
 
   it("converges columns, indexes, triggers and obsolete routine overloads in one transaction", async () => {

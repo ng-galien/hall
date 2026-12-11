@@ -33,6 +33,7 @@ export async function openHallSchemaUpgradeRuntime(
   let daemon: OwnedDaemon | undefined;
   let codeMoniker: CodeMonikerClient | undefined;
   let workspaceRoot: string | undefined;
+  let targetOwned = false;
   const binaryCandidates = hallCodeMonikerBinaryCandidates();
   const runtime = new NodeDaemonRuntime({
     registryDirectory: await mkdtemp(join(tmpdir(), "hall-code-moniker-registry-")),
@@ -67,6 +68,7 @@ export async function openHallSchemaUpgradeRuntime(
     } else {
       assertSchemaTargetDatabaseState(targetDatabase, expectedMarker, targetState);
     }
+    targetOwned = true;
     target = new Pool({ connectionString: targetUrl.toString(), max: 2 });
     await materializeTarget(target, manifest);
     workspaceRoot = await mkdtemp(join(tmpdir(), "hall-schema-upgrade-"));
@@ -92,6 +94,7 @@ export async function openHallSchemaUpgradeRuntime(
           if (daemon) await runtime.stopOwned(daemon, { exitTimeoutMs: 10_000 });
         });
         await cleanupStep(errors, async () => target?.end());
+        await cleanupStep(errors, async () => dropTargetDatabase(maintenance, targetDatabase));
         await cleanupStep(errors, async () => {
           await maintenance.query("SELECT pg_advisory_unlock(hashtextextended($1, 0))", [
             `hall.schema.target.${targetDatabase}`,
@@ -109,6 +112,7 @@ export async function openHallSchemaUpgradeRuntime(
     codeMoniker?.close();
     if (daemon) await runtime.stopOwned(daemon, { exitTimeoutMs: 10_000 }).catch(() => undefined);
     await target?.end().catch(() => undefined);
+    if (targetOwned) await dropTargetDatabase(maintenance, targetDatabase).catch(() => undefined);
     await maintenance
       .query("SELECT pg_advisory_unlock(hashtextextended($1, 0))", [`hall.schema.target.${targetDatabase}`])
       .catch(() => undefined);
@@ -173,6 +177,10 @@ export function assertSchemaTargetDatabaseState(
   if (state.marker !== expectedMarker || state.owner !== state.current_user) {
     throw new Error(`Hall refuses to reuse unowned or unmarked schema target database ${targetDatabase}`);
   }
+}
+
+async function dropTargetDatabase(maintenance: Client, targetDatabase: string): Promise<void> {
+  await maintenance.query(`DROP DATABASE IF EXISTS ${identifier(targetDatabase)} WITH (FORCE)`);
 }
 
 function identifier(value: string): string {
