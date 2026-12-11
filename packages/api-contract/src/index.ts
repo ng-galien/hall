@@ -54,6 +54,7 @@ export {
 } from "@hall/contracts";
 export * from "./ballot.js";
 export * from "./ballotResultPreview.js";
+export * from "./cemetery.js";
 export * from "./councilBusiness.js";
 export { type CouncilBusinessBundleManifest, councilBusinessBundleManifestSchema } from "./councilBusinessBundle.js";
 export * from "./councilDecisionDocument.js";

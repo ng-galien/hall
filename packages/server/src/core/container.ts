@@ -34,6 +34,7 @@ import { createPostgresMinutesClient } from "../infrastructure/postgres/minutesC
 import { createPostgresResourcesClient } from "../infrastructure/postgres/resourcesClient.js";
 import { createPostgresUnitOfWork } from "../infrastructure/postgres/unitOfWork.js";
 import { createLiveEventBus, type LiveEventBus } from "../realtime/liveEvents.js";
+import { type CemeteryRepository, createCemeteryRepository } from "../repositories/cemeteryRepository.js";
 import { createContentTemplateRepository } from "../repositories/contentTemplateRepository.js";
 import type { ContentTemplateRepository, HallSettingsRepository, UnitOfWork } from "../repositories/contracts.js";
 import { createHallSettingsRepository } from "../repositories/hallSettingsRepository.js";
@@ -43,6 +44,7 @@ import { createTodoRepository, type TodoRepository } from "../repositories/todoR
 import type { AuthorizationClient, AuthorizeReading } from "../security/authorization.js";
 import { RequestContextStore } from "../security/requestContext.js";
 import { type AuthService, createAuthService } from "../services/authService.js";
+import { type CemeteryService, createCemeteryService } from "../services/cemeteryService.js";
 import { type ContentTemplateService, createContentTemplateService } from "../services/contentTemplateService.js";
 import { type CouncilBallotService, createCouncilBallotService } from "../services/councilBallotService.js";
 import { createCouncilBusinessBundleExportService } from "../services/councilBusinessBundleExportService.js";
@@ -101,6 +103,8 @@ export interface Cradle {
   mailService: MailService;
   todoRepository: TodoRepository;
   todoService: TodoService;
+  cemeteryRepository: CemeteryRepository;
+  cemeteryService: CemeteryService;
   postgresPool: Pool;
   requestContext: RequestContextStore;
   realtimeEvents: LiveEventBus;
@@ -165,6 +169,8 @@ export function buildContainer(config: ServerConfig, options: ServerCompositionO
     mailService: asFunction(createMailService).singleton(),
     todoRepository: asFunction(createTodoRepository).singleton(),
     todoService: asFunction(createTodoService).singleton(),
+    cemeteryRepository: asFunction(createCemeteryRepository).singleton(),
+    cemeteryService: asFunction(createCemeteryService).singleton(),
     postgresPool: asFunction(({ config }: { config: ServerConfig }) =>
       logIdleConnectionFailures(createPostgresPool({ connectionString: config.database.url })),
     ).singleton(),

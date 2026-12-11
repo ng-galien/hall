@@ -2,6 +2,7 @@ import type { Pool } from "pg";
 import { PostgresAdministration } from "./administration.js";
 import { PostgresAuthorization } from "./authorization.js";
 import { PostgresSchemaBootstrap, type PostgresSchemaUpgradeMode } from "./bootstrap.js";
+import { PostgresCemetery } from "./cemetery.js";
 import { type HallPostgresConfig, parseHallPostgresConfig } from "./config.js";
 import { PostgresCouncil } from "./council.js";
 import { PostgresCouncilDecisions } from "./councilDecisions.js";
@@ -19,6 +20,7 @@ export class PostgresClient {
   readonly administration: PostgresAdministration;
   readonly mail: PostgresMail;
   readonly todo: PostgresTodo;
+  readonly cemetery: PostgresCemetery;
   readonly authorization: PostgresAuthorization;
   readonly council: PostgresCouncil;
   readonly directory: PostgresDirectory;
@@ -36,6 +38,7 @@ export class PostgresClient {
     this.administration = new PostgresAdministration(pool);
     this.mail = new PostgresMail(pool);
     this.todo = new PostgresTodo(pool);
+    this.cemetery = new PostgresCemetery(pool);
     this.authorization = new PostgresAuthorization(pool);
     this.council = new PostgresCouncil(pool);
     this.directory = new PostgresDirectory(pool);

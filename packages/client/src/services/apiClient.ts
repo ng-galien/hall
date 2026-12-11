@@ -133,6 +133,25 @@ export type ApiErrorCode =
   | "todo_changed"
   | "todo_not_found"
   | "todo_state_conflict"
+  | "cemetery_plot_not_found"
+  | "cemetery_plot_changed"
+  | "cemetery_plot_archived"
+  | "cemetery_plot_has_current_concession"
+  | "cemetery_concession_not_found"
+  | "cemetery_concession_changed"
+  | "cemetery_concession_ended"
+  | "cemetery_plot_already_conceded"
+  | "cemetery_concession_not_renewable"
+  | "cemetery_burial_not_found"
+  | "cemetery_burial_changed"
+  | "cemetery_reclaim_not_found"
+  | "cemetery_reclaim_changed"
+  | "cemetery_reclaim_closed"
+  | "cemetery_reclaim_step_out_of_order"
+  | "cemetery_reclaim_conditions_unmet"
+  | "cemetery_reclaim_already_open"
+  | "cemetery_holder_unavailable"
+  | "cemetery_council_decision_not_found"
   | "mail_draft_changed"
   | "mail_review_changed"
   | "mail_submission_blocks_changes"
@@ -288,6 +307,25 @@ const apiErrorCodes = new Set<ApiErrorCode>([
   "todo_changed",
   "todo_not_found",
   "todo_state_conflict",
+  "cemetery_plot_not_found",
+  "cemetery_plot_changed",
+  "cemetery_plot_archived",
+  "cemetery_plot_has_current_concession",
+  "cemetery_concession_not_found",
+  "cemetery_concession_changed",
+  "cemetery_concession_ended",
+  "cemetery_plot_already_conceded",
+  "cemetery_concession_not_renewable",
+  "cemetery_burial_not_found",
+  "cemetery_burial_changed",
+  "cemetery_reclaim_not_found",
+  "cemetery_reclaim_changed",
+  "cemetery_reclaim_closed",
+  "cemetery_reclaim_step_out_of_order",
+  "cemetery_reclaim_conditions_unmet",
+  "cemetery_reclaim_already_open",
+  "cemetery_holder_unavailable",
+  "cemetery_council_decision_not_found",
   "mail_draft_changed",
   "mail_review_changed",
   "mail_submission_blocks_changes",

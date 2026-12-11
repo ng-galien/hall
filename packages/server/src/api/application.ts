@@ -28,6 +28,7 @@ import { createAuditRouter } from "./routes/auditRoutes.js";
 import { createAuthRouter, createUsersRouter } from "./routes/authRoutes.js";
 import { createBallotPreviewsRouter } from "./routes/ballotPreviewsRoutes.js";
 import { createBallotsRouter } from "./routes/ballotsRoutes.js";
+import { createCemeteryRouter } from "./routes/cemeteryRoutes.js";
 import { createContactsRouter } from "./routes/contactsRoutes.js";
 import { createContentTemplatesRouter } from "./routes/contentTemplatesRoutes.js";
 import { createCouncilBusinessRouter } from "./routes/councilBusinessRoutes.js";
@@ -124,6 +125,7 @@ export function createHttpApplication(container: AwilixContainer<Cradle>) {
   app.use("/api/mail", createMailRouter(container.cradle));
   app.use("/api/mail-recipient-groups", createMailGroupsRouter(container.cradle));
   app.use("/api/todos", createTodoRouter(container.cradle));
+  app.use("/api/cemetery", createCemeteryRouter(container.cradle));
   app.use("/api/contacts", createContactsRouter(container.cradle));
   app.use("/api/council-members", createCouncilMembersRouter(container.cradle));
   app.use("/api/council-terms", createCouncilTermsRouter(container.cradle));

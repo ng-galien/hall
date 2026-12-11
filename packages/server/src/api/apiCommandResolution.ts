@@ -65,6 +65,34 @@ export function resolveAuditIntent(request: AuditRequest): AuditIntent | null {
     if (method === "POST" && id && child === "reopen" && !childId) return auditIntent("todo.reopen", id);
     if (method === "POST" && id && child === "delete" && !childId) return auditIntent("todo.delete", id);
   }
+  if (root === "cemetery") {
+    if (id === "plots") {
+      if (method === "POST" && !child) return auditIntent("cemetery.create-plot");
+      if (method === "PUT" && child && !childId) return auditIntent("cemetery.update-plot", child);
+      if (method === "POST" && child && childId === "archive" && !operation)
+        return auditIntent("cemetery.archive-plot", child);
+      if (method === "POST" && child && childId === "concessions" && !operation)
+        return auditIntent("cemetery.grant-concession", child);
+      if (method === "POST" && child && childId === "burials" && !operation)
+        return auditIntent("cemetery.record-burial", child);
+    }
+    if (id === "concessions" && child) {
+      if (method === "PUT" && !childId) return auditIntent("cemetery.update-concession", child);
+      if (method === "POST" && childId === "renew" && !operation)
+        return auditIntent("cemetery.renew-concession", child);
+      if (method === "POST" && childId === "relinquish" && !operation)
+        return auditIntent("cemetery.relinquish-concession", child);
+      if (method === "POST" && childId === "reclaim-after-expiry" && !operation)
+        return auditIntent("cemetery.reclaim-after-expiry", child);
+      if (method === "POST" && childId === "abandonment-reclaim" && !operation)
+        return auditIntent("cemetery.open-abandonment-reclaim", child);
+    }
+    if (id === "burials" && child && method === "PUT" && !childId) return auditIntent("cemetery.update-burial", child);
+    if (id === "reclaims" && child && method === "POST" && !operation) {
+      if (childId === "steps") return auditIntent("cemetery.record-reclaim-step", child);
+      if (childId === "cancel") return auditIntent("cemetery.cancel-reclaim", child);
+    }
+  }
   if (root === "council-meetings") {
     if (method === "POST" && !id) return auditIntent("meeting.provision-initial");
     if (method === "PUT" && id && child === "schedule" && !childId) return auditIntent("meeting.schedule", id);

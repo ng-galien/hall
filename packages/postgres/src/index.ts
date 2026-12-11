@@ -12,6 +12,7 @@ export {
   type PostgresCallContext,
   type PostgresRequest,
 } from "./callContext.js";
+export { PostgresCemetery } from "./cemetery.js";
 export { createPostgresClient, PostgresClient } from "./client.js";
 export { type HallPostgresConfig, parseHallPostgresConfig } from "./config.js";
 export {
