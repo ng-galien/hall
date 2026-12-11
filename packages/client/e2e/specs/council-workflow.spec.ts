@@ -795,7 +795,7 @@ test("conducts a meeting without quorum, adjourns voting items and closes withou
     [...page].sort((a, b) => b.y - a.y).map((run) => ({ ...run, page: index })),
   );
   const order = (text: string) => runs.findIndex((run) => run.text.includes(text));
-  const section = order("Questions ajoutées en séance");
+  const section = runs.findIndex((run) => /Questions? ajoutées? en séance/.test(run.text));
   expect(section).toBeGreaterThan(-1);
   for (const item of convened) {
     const title = order(item.title.slice(0, 20));

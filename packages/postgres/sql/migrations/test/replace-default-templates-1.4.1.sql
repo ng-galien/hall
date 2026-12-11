@@ -426,7 +426,7 @@ Séance n° {{ minutes.meeting.number }} · Ouverture : {{ minutes.meeting.start
 Président de séance : {{ (minutes.meeting.chair.name if minutes.meeting.chair else ''Non renseigné'') | text }} · Secrétaire de séance : {{ (minutes.meeting.secretary.name if minutes.meeting.secretary else ''Non renseigné'') | text }}
 
 {% for observation in minutes.conduct.quorumObservations if observation.agendaItemId == none %}
-Quorum à l’ouverture : {{ {''met'': ''atteint'', ''notMet'': ''non atteint'', ''exempt'': ''seconde convocation, sans condition de quorum''}[observation.facts.verdict] }}, {{ observation.facts.presentCount }} présents sur {{ observation.facts.requiredPresent }} requis.
+Quorum à l’ouverture : {{ {''met'': ''atteint'', ''notMet'': ''non atteint'', ''exempt'': ''seconde convocation, sans condition de quorum''}[observation.facts.verdict] }}, {{ observation.facts.presentCount }} {{ ''présent'' if observation.facts.presentCount == 1 else ''présents'' }} sur {{ observation.facts.requiredPresent }} requis.
 
 {% endfor %}
 {% if minutes.meeting.reconvenedFrom %}
@@ -437,10 +437,10 @@ Seconde convocation après la séance n° {{ minutes.meeting.reconvenedFrom.numb
 Seconde convocation envoyée le {{ reconvocation.sentAt | datetime }} pour le {{ reconvocation.scheduledAt | datetime }}.
 
 {% endfor %}
-{% for status, label in [[''present'', ''Présents''], [''represented'', ''Représentés''], [''excused'', ''Excusés''], [''absent'', ''Absents'']] %}
+{% for status, one, many in [[''present'', ''Présent(e)'', ''Présents''], [''represented'', ''Représenté(e)'', ''Représentés''], [''excused'', ''Excusé(e)'', ''Excusés''], [''absent'', ''Absent(e)'', ''Absents'']] %}
 {% set group = minutes.attendance | selectattr(''status'', ''equalto'', status) | list %}
 {% if group %}
-{{ label }} ({{ group | length }}) : {% for entry in group %}{{ entry.member.name | text }}{% if entry.proxyHolder %} (pouvoir à {{ entry.proxyHolder.name | text }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.
+{{ one if group | length == 1 else many }} ({{ group | length }}) : {% for entry in group %}{{ entry.member.name | text }}{% if entry.proxyHolder %} (pouvoir à {{ entry.proxyHolder.name | text }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.
 
 {% endif %}
 {% endfor %}
@@ -454,11 +454,11 @@ Mouvements en cours de séance :
 
 {% endif %}
 {% if minutes.conduct.auxiliaryAttendances %}
-Assistaient également : {% for entry in minutes.conduct.auxiliaryAttendances %}{{ entry.name | text }}{% if entry.quality %} ({{ entry.quality | text }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.
+{{ ''Assistait'' if minutes.conduct.auxiliaryAttendances | length == 1 else ''Assistaient'' }} également : {% for entry in minutes.conduct.auxiliaryAttendances %}{{ entry.name | text }}{% if entry.quality %} ({{ entry.quality | text }}){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}.
 
 {% endif %}
 {% if minutes.conduct.officerChanges %}
-Passations en séance :
+{{ ''Passation'' if minutes.conduct.officerChanges | length == 1 else ''Passations'' }} en séance :
 
 {% for change in minutes.conduct.officerChanges %}
 - {{ change.observedAt | datetime }}, {{ {''chair'': ''présidence confiée'', ''secretary'': ''secrétariat confié''}[change.office] }} à {{ change.memberName | text }} ({{ {''mayor'': ''reprise par le maire'', ''deputyInNominationOrder'': ''adjoint dans l’ordre des nominations'', ''councilDesignation'': ''désignation par le conseil'', ''councilNomination'': ''nomination par le conseil''}[change.basis] }}).
@@ -473,8 +473,6 @@ Huis clos :
 {% endfor %}
 
 {% endif %}
-
-## Examen des points
 
 {% macro minutes_point(point) %}
 <div class="hall-point">
@@ -501,11 +499,11 @@ Non examiné.
 
 {% endif %}
 {% for observation in point.quorumObservations if observation.facts.verdict != ''met'' %}
-Quorum constaté le {{ observation.observedAt | datetime }} : {{ observation.facts.presentCount }} présents sur {{ observation.facts.denominator }} membres pris en compte, seuil {{ observation.facts.requiredPresent }} : {{ ''non atteint'' if observation.facts.verdict == ''notMet'' else ''seconde convocation, dispense de quorum'' }}.
+Quorum constaté le {{ observation.observedAt | datetime }} : {{ observation.facts.presentCount }} {{ ''présent'' if observation.facts.presentCount == 1 else ''présents'' }} sur {{ observation.facts.denominator }} {{ ''membre pris'' if observation.facts.denominator == 1 else ''membres pris'' }} en compte, seuil {{ observation.facts.requiredPresent }} : {{ ''non atteint'' if observation.facts.verdict == ''notMet'' else ''seconde convocation, dispense de quorum'' }}.
 
 {% endfor %}
 {% if point.recusals %}
-#### Déports déclarés
+#### {{ ''Déport déclaré'' if point.recusals | length == 1 else ''Déports déclarés'' }}
 
 {% for recusal in point.recusals %}
 - {{ recusal.memberName | text }} : {{ ''Intérêt personnel'' if recusal.legalBasis == ''personalInterest'' else ''Représentant désigné, régime L1111-6 II'' }}, déport déclaré le {{ recusal.declaredAt | datetime }}.
@@ -529,26 +527,28 @@ Non arrêté.
 
 </div>
 {% endmacro %}
+{% set convened = minutes.points | rejectattr(''introducedAt'') | list %}
+{% set deliberations = convened | rejectattr(''kind'', ''equalto'', ''openQuestion'') | list %}
+{% set questions = convened | selectattr(''kind'', ''equalto'', ''openQuestion'') | list %}
 {% set added = minutes.points | selectattr(''introducedAt'') | list %}
-{% set closing = (added | last) if added else (minutes.points | last) %}
-{% for point in minutes.points if not point.introducedAt and point.id != closing.id %}
-{{ minutes_point(point) }}
-{% endfor %}
-{% if added | length > 1 %}
-## Questions ajoutées en séance
+{% set closing = (added | last) if added else ((questions | last) if questions else (deliberations | last)) %}
+{% set closingSection = added or questions or deliberations %}
+{% set closingTitle = none if closingSection | length != 1 else (''Question ajoutée en séance'' if added else (''Questions ouvertes'' if questions else ''Délibérations'')) %}
+{% for title, points in [[''Délibérations'', deliberations], [''Questions ouvertes'', questions], [''Questions ajoutées en séance'', added]] if points and not (points | length == 1 and points[0].id == closing.id) %}
+## {{ title }}
 
-{% for point in added if point.id != closing.id %}
+{% for point in points if point.id != closing.id %}
 {{ minutes_point(point) }}
 {% endfor %}
-{% endif %}
+{% endfor %}
 
 {% set qualities = {''mayor'': ''maire'', ''deputyMayor'': ''adjoint au maire'', ''councillor'': ''membre du conseil municipal''} %}
 {% set chair = minutes.signatories.chair %}
 {% set secretary = minutes.signatories.secretary %}
 <div class="hall-closing">
 
-{% if added | length == 1 %}
-## Questions ajoutées en séance
+{% if closingTitle %}
+## {{ closingTitle }}
 
 {% endif %}
 {% if minutes.points %}

@@ -232,10 +232,10 @@ describe("editable Markdown/Jinja default models", () => {
     });
     const html = renderHtml(parse(output));
     const positions = [
-      "<h2>Examen des points</h2>",
+      "<h2>Délibérations</h2>",
       "<h3>1. Sujet précis</h3>",
       "<h3>2. Second point</h3>",
-      "<h2>Questions ajoutées en séance</h2>",
+      "<h2>Question ajoutée en séance</h2>",
       "<h3>3. Question du public</h3>",
       "<p>Question ajoutée en séance le 9 octobre 2026 à 21:30.</p>",
       "Réponse du maire",
@@ -248,6 +248,154 @@ describe("editable Markdown/Jinja default models", () => {
     const convened = renderHtml(parse(renderJinja(jinjaBody("minutes"), context)));
     expect(convened).not.toContain("Questions ajoutées en séance");
     expect(convened).not.toContain("Question ajoutée en séance");
+  });
+
+  // @verifies-requirement HALL-FR-MIN-290
+  // @verifies-requirement HALL-FR-AGI-410
+  it("prints the convened points under « Délibérations » then « Questions ouvertes », in agenda order, without « Examen des points »", () => {
+    const at = "2026-10-09T19:30:00Z";
+    const of = (id: string, number: number, kind: string, introducedAt: string | null = null) => ({
+      ...point,
+      id,
+      number,
+      title: `Point ${number}`,
+      kind,
+      introducedAt,
+      ballot: kind === "openQuestion" ? null : point.ballot,
+    });
+    const html = (points: unknown[]) =>
+      renderHtml(parse(renderJinja(jinjaBody("minutes"), { ...context, minutes: { ...context.minutes, points } })));
+    const titles = (rendered: string) => [...rendered.matchAll(/<h[23]>([^<]+)<\/h[23]>/g)].map((match) => match[1]);
+
+    const mixed = html([
+      of("p1", 1, "minutesApproval"),
+      of("p2", 2, "openQuestion"),
+      of("p3", 3, "councilDecisionProposal"),
+      of("p4", 4, "openQuestion"),
+      of("p5", 5, "councilDecisionProposal"),
+      of("p6", 6, "openQuestion"),
+      of("p7", 7, "openQuestion", at),
+      of("p8", 8, "openQuestion", at),
+    ]);
+    expect(titles(mixed)).toEqual([
+      "Séance, présences et pouvoirs",
+      "Délibérations",
+      "1. Point 1",
+      "3. Point 3",
+      "5. Point 5",
+      "Questions ouvertes",
+      "2. Point 2",
+      "4. Point 4",
+      "6. Point 6",
+      "Questions ajoutées en séance",
+      "7. Point 7",
+      "8. Point 8",
+    ]);
+    expect(mixed.indexOf("<h3>8. Point 8</h3>")).toBeGreaterThan(mixed.indexOf('<div class="hall-closing">'));
+    expect(mixed.match(/class="hall-point"/g)).toHaveLength(8);
+
+    const withoutQuestion = html([of("p1", 1, "minutesApproval"), of("p2", 2, "councilDecisionProposal")]);
+    expect(withoutQuestion).toContain("<h2>Délibérations</h2>");
+    expect(withoutQuestion).not.toContain("Questions ouvertes");
+    const withoutDeliberation = html([of("p1", 1, "openQuestion"), of("p2", 2, "openQuestion")]);
+    expect(withoutDeliberation).toContain("<h2>Questions ouvertes</h2>");
+    expect(withoutDeliberation).not.toContain("Délibérations");
+    const empty = html([]);
+    for (const title of ["Délibérations", "Questions ouvertes", "ajoutée"]) expect(empty).not.toContain(title);
+
+    expect(jinjaBody("minutes")).not.toContain("Examen des points");
+    for (const rendered of [mixed, withoutQuestion, withoutDeliberation, empty])
+      expect(rendered).not.toContain("Examen des points");
+  });
+
+  // @verifies-requirement HALL-FR-MIN-290
+  it("agrees each formula of the minutes in the singular when a single person or element is concerned", () => {
+    const members = ["Une", "Deux", "Trois", "Quatre", "Cinq", "Six", "Sept", "Huit"].map((name, index) => ({
+      id: `m${index}`,
+      name,
+    }));
+    const statuses = ["present", "represented", "excused", "absent"];
+    const recusal = (memberName: string) => ({
+      memberName,
+      legalBasis: "personalInterest",
+      declaredAt: meeting.closedAt,
+    });
+    const change = { observedAt: meeting.closedAt, office: "chair", memberName: "Une", basis: "mayor" };
+    const quorumOf = (count: number) => ({
+      verdict: "notMet",
+      presentCount: count,
+      denominator: count,
+      requiredPresent: 3,
+    });
+    const minutesWith = (count: 1 | 2) =>
+      plainText(
+        renderJinja(jinjaBody("minutes"), {
+          ...context,
+          minutes: {
+            ...context.minutes,
+            attendance: statuses.flatMap((status, index) =>
+              members.slice(index * 2, index * 2 + count).map((entry) => ({
+                member: entry,
+                status,
+                proxyHolder: status === "represented" ? members[0] : null,
+              })),
+            ),
+            conduct: {
+              ...context.minutes.conduct,
+              quorumObservations: [{ agendaItemId: null, facts: { ...quorumOf(count), verdict: "met" } }],
+              auxiliaryAttendances: [
+                { name: "Aux Un", quality: null },
+                { name: "Aux Deux", quality: null },
+              ].slice(0, count),
+              officerChanges: [change, change].slice(0, count),
+            },
+            points: [
+              {
+                ...point,
+                quorumObservations: [{ observedAt: meeting.closedAt, facts: quorumOf(count) }],
+                recusals: [recusal("Une"), recusal("Deux")].slice(0, count),
+              },
+              ...[3, 4]
+                .slice(0, count)
+                .map((number) => ({
+                  ...point,
+                  id: `a${number}`,
+                  number,
+                  kind: "openQuestion",
+                  introducedAt: meeting.closedAt,
+                })),
+            ],
+          },
+        }),
+      );
+    const one = minutesWith(1);
+    for (const fragment of [
+      "Présent(e) (1) : Une.",
+      "Représenté(e) (1) : Trois (pouvoir à Une).",
+      "Excusé(e) (1) : Cinq.",
+      "Absent(e) (1) : Sept.",
+      "atteint, 1 présent sur 3 requis.",
+      "Assistait également : Aux Un.",
+      "Passation en séance :",
+      "1 présent sur 1 membre pris en compte",
+      "Déport déclaré Une",
+      "Question ajoutée en séance 3.",
+    ])
+      expect(one).toContain(fragment);
+    const many = minutesWith(2);
+    for (const fragment of [
+      "Présents (2) : Une, Deux.",
+      "Représentés (2) : Trois (pouvoir à Une), Quatre (pouvoir à Une).",
+      "Excusés (2) : Cinq, Six.",
+      "Absents (2) : Sept, Huit.",
+      "atteint, 2 présents sur 3 requis.",
+      "Assistaient également : Aux Un, Aux Deux.",
+      "Passations en séance :",
+      "2 présents sur 2 membres pris en compte",
+      "Déports déclarés Une",
+      "Questions ajoutées en séance 3.",
+    ])
+      expect(many).toContain(fragment);
   });
 
   // @verifies-requirement HALL-FR-MIN-260
@@ -356,7 +504,9 @@ describe("editable Markdown/Jinja default models", () => {
       },
     });
     const text = plainText(output);
-    expect(text).toContain("Présents (2) : Une, Deux. Représentés (1) : Trois (pouvoir à Une). Excusés (1) : Quatre.");
+    expect(text).toContain(
+      "Présents (2) : Une, Deux. Représenté(e) (1) : Trois (pouvoir à Une). Excusé(e) (1) : Quatre.",
+    );
     expect(text).not.toContain("Absents (");
     expect(output).not.toContain(": Présent(e)");
     expect(text).toContain("Mouvements en cours de séance : 9 octobre 2026 à 21:00, Deux : Absent(e).");
@@ -364,9 +514,9 @@ describe("editable Markdown/Jinja default models", () => {
     expect(text).toContain("Seconde convocation après la séance n° 6 du 2 octobre 2026 à 20:00.");
     expect(text).toContain("Seconde convocation envoyée le 3 octobre 2026 à 10:00 pour le 9 octobre 2026 à 20:00.");
     expect(text).toContain(
-      "Quorum constaté le 9 octobre 2026 à 21:10 : 1 présents sur 5 membres pris en compte, seuil 3 : non atteint.",
+      "Quorum constaté le 9 octobre 2026 à 21:10 : 1 présent sur 5 membres pris en compte, seuil 3 : non atteint.",
     );
-    expect(text).toContain("Déports déclarés Deux : Intérêt personnel, déport déclaré le 9 octobre 2026 à 20:50.");
+    expect(text).toContain("Déport déclaré Deux : Intérêt personnel, déport déclaré le 9 octobre 2026 à 20:50.");
     expect(output).toContain(
       "> **Scrutin secret : Adopté** · Pour : 2 · Contre : 2 · Abstentions : 0 · Blancs : 1 · Nuls : 0 · Non-participations : 0 · Voix prépondérante du président\n",
     );
@@ -377,7 +527,7 @@ describe("editable Markdown/Jinja default models", () => {
 
   // @verifies-requirement HALL-FR-MIN-280
   // @verifies-requirement HALL-FR-AGI-410
-  it("keeps the last printed point, and the title of a single added question, in the closing block of the signatures", () => {
+  it("keeps the last printed point, and the title of its section when it is the only point of it, in the closing block of the signatures", () => {
     const html = (points: unknown[]) =>
       renderHtml(parse(renderJinja(jinjaBody("minutes"), { ...context, minutes: { ...context.minutes, points } })));
     const closing = (rendered: string) => rendered.slice(rendered.indexOf('<div class="hall-closing">'));
@@ -398,16 +548,24 @@ describe("editable Markdown/Jinja default models", () => {
 
     const single = html([point]);
     expect(single.match(/class="hall-point"/g)).toHaveLength(1);
-    expect(closing(single)).toContain("<h3>1. Sujet précis</h3>");
+    expect(closing(single)).toMatch(/<h2>Délibérations<\/h2>[\s\S]*<h3>1. Sujet précis<\/h3>/);
+    expect(single.match(/Délibérations/g)).toHaveLength(1);
 
     const convened = html([point, second]);
+    expect(convened.indexOf("<h2>Délibérations</h2>")).toBeLessThan(convened.indexOf("<h3>1. Sujet précis</h3>"));
     expect(convened.indexOf("<h3>1. Sujet précis</h3>")).toBeLessThan(convened.indexOf('<div class="hall-closing">'));
     expect(closing(convened)).toContain("<h3>2. Second point</h3>");
-    expect(convened).not.toContain("Questions ajoutées en séance");
+    expect(closing(convened)).not.toContain("<h2>");
+    expect(convened).not.toContain("ajoutée");
+
+    const question = html([point, second, { ...added("q3", 3), introducedAt: null }]);
+    expect(closing(question)).toMatch(/<h2>Questions ouvertes<\/h2>[\s\S]*<h3>3. Question 3<\/h3>/);
+    expect(question.match(/Questions ouvertes/g)).toHaveLength(1);
 
     const one = html([point, added("a3", 3), second]);
-    expect(closing(one)).toMatch(/<h2>Questions ajoutées en séance<\/h2>[\s\S]*<h3>3. Question 3<\/h3>/);
-    expect(one.match(/Questions ajoutées en séance/g)).toHaveLength(1);
+    expect(closing(one)).toMatch(/<h2>Question ajoutée en séance<\/h2>[\s\S]*<h3>3. Question 3<\/h3>/);
+    expect(one.match(/Question ajoutée en séance</g)).toHaveLength(1);
+    expect(one).not.toContain("Questions ajoutées en séance");
 
     const many = html([point, added("a3", 3), added("a4", 4)]);
     const section = many.indexOf("<h2>Questions ajoutées en séance</h2>");

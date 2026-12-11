@@ -8797,7 +8797,7 @@
       "acceptanceCriteria": [
         "Une question ouverte peut être ajoutée en fin d’ordre du jour tant que la séance est ouverte, y compris sans quorum ou après examen de tous les points. L’ajout est horodaté, immuable, identifié dans le PV et distinct de la convocation de la révision établie. Il n’introduit aucune délibération ni scrutin.",
         "Cette question est créée depuis la conduite de la séance. Elle ne réutilise pas un projet de délibération ou une question préparée dans l’espace de travail et est rattachée à une affaire existante sélectionnée ou à une nouvelle affaire créée explicitement lors de l’ajout.",
-        "Le procès-verbal imprimé par le modèle par défaut présente d’abord les points de l’ordre du jour convoqué, puis, dans une section « Questions ajoutées en séance », les questions ajoutées pendant la séance, chacune avec son numéro, son titre, la date de son ajout et sa rédaction ; la section n’apparaît que si une question a été ajoutée."
+        "Le procès-verbal imprimé par le modèle par défaut présente d’abord les points de l’ordre du jour convoqué, en sections « Délibérations » puis « Questions ouvertes » (HALL-FR-MIN-290), puis, dans une section « Questions ajoutées en séance », intitulée « Question ajoutée en séance » quand il n’y en a qu’une, les questions ajoutées pendant la séance, chacune avec son numéro, son titre, la date de son ajout et sa rédaction ; la section n’apparaît que si une question a été ajoutée."
       ],
       "clauses": [
         {
@@ -11451,12 +11451,14 @@
         "The default minutes template prints, for each point, its title, its state, its discussion, its quorum observations, its recusals and its ballot; it does not print the text of the subject presented.",
         "The name of the municipality heads the first page of the minutes, above the title; the pages carry no header recalling the municipality.",
         "The footer of each page gives the name of the municipality, the title « Procès-verbal du conseil », the date of the meeting and « Page n / N ».",
-        "The attendance gives one line per status present in the meeting, in this order: « Présents », « Représentés » with the holder of each proxy, « Excusés », « Absents », each with its number of members and the members in council table order. The meeting number, opening, closing and place form one line, the meeting chair and secretary the next; the persons attending the meeting form one line, each with the quality when it is recorded.",
+        "The attendance gives one line per status present in the meeting, in this order: « Présents », « Représentés » with the holder of each proxy, « Excusés », « Absents », each with its number of members and the members in council table order; a status with a single member reads « Présent(e) », « Représenté(e) », « Excusé(e) », « Absent(e) ». The meeting number, opening, closing and place form one line, the meeting chair and secretary the next; the persons attending the meeting form one line, each with the quality when it is recorded.",
         "Before the signatures of the meeting chair and secretary (HALL-FR-MIN-280), the line « Fait à …, le … » leaves the place and the date to be written by hand, with room enough for the handwriting.",
         "Under the title of a point, the minutes print its discussion directly, without an intermediate heading; the result of its ballot forms one line: ballot mode, outcome, for, against, abstentions, blank and invalid for a secret ballot, non-participations.",
         "A point whose content fits on one page is not split across two pages; page breaks fall between the points.",
-        "When a single question was added during the meeting, the title « Questions ajoutées en séance » stays on the page of that question.",
+        "When the last printed point is the only point of its section, the title of that section stays on the page of that point and of the signatures.",
         "The default minutes of a meeting without point, with one point, without added question, or with one or several added questions render without error.",
+        "The points of the convened agenda are printed in two sections, each in agenda order and each point with its agenda number: « Délibérations », the points put to the vote of the council (approval of the previous minutes and decision proposals), then « Questions ouvertes », the convened open questions; the section « Questions ajoutées en séance » follows. A section without point prints no title.",
+        "Each formula of the minutes agrees in the singular when a single person or element is concerned: « 1 présent », « 1 membre pris en compte », « Assistait également », « Passation en séance », « Déport déclaré », « Question ajoutée en séance »; in the plural otherwise.",
         "An installed minutes template whose body is still a previous default receives this default through the explicit replacement of the default templates, with its header and footer while these are still a previous default; a customized template is left unchanged. The Alésia demonstration uses this default."
       ],
       "clauses": [
@@ -11481,7 +11483,7 @@
         {
           "key": "criterion-4",
           "origin": "product",
-          "statement": "The attendance gives one line per status present in the meeting, in this order: « Présents », « Représentés » with the holder of each proxy, « Excusés », « Absents », each with its number of members and the members in council table order. The meeting number, opening, closing and place form one line, the meeting chair and secretary the next; the persons attending the meeting form one line, each with the quality when it is recorded.",
+          "statement": "The attendance gives one line per status present in the meeting, in this order: « Présents », « Représentés » with the holder of each proxy, « Excusés », « Absents », each with its number of members and the members in council table order; a status with a single member reads « Présent(e) », « Représenté(e) », « Excusé(e) », « Absent(e) ». The meeting number, opening, closing and place form one line, the meeting chair and secretary the next; the persons attending the meeting form one line, each with the quality when it is recorded.",
           "sourceIds": []
         },
         {
@@ -11511,13 +11513,37 @@
         {
           "key": "criterion-9",
           "origin": "product",
-          "statement": "When a single question was added during the meeting, the title « Questions ajoutées en séance » stays on the page of that question.",
+          "statement": "When the last printed point is the only point of its section, the title of that section stays on the page of that point and of the signatures.",
           "sourceIds": []
         },
         {
           "key": "criterion-10",
           "origin": "product",
           "statement": "The default minutes of a meeting without point, with one point, without added question, or with one or several added questions render without error.",
+          "sourceIds": []
+        },
+        {
+          "key": "criterion-11",
+          "origin": "product",
+          "statement": "The points of the convened agenda are printed in two sections, each in agenda order and each point with its agenda number: « Délibérations », the points put to the vote of the council (approval of the previous minutes and decision proposals), then « Questions ouvertes », the convened open questions; the section « Questions ajoutées en séance » follows. A section without point prints no title.",
+          "sourceIds": []
+        },
+        {
+          "key": "criterion-12",
+          "origin": "product",
+          "statement": "Each formula of the minutes agrees in the singular when a single person or element is concerned: « 1 présent », « 1 membre pris en compte », « Assistait également », « Passation en séance », « Déport déclaré », « Question ajoutée en séance »; in the plural otherwise.",
+          "sourceIds": []
+        },
+        {
+          "key": "deliberations-and-open-questions",
+          "origin": "product",
+          "statement": "Owner words of 11 December 2026: « Pour hall tu vas me revoir un peu le template du pv du conseil: Distinguer section délibération de questions ouvertes. » Coordinator reading, to be confirmed by the user on a rendering: the approval of the previous minutes is printed with the deliberations because it is voted; the points keep their agenda number; the title is « Questions ouvertes »; the section of the questions added during the meeting does not change.",
+          "sourceIds": []
+        },
+        {
+          "key": "singular-agreement",
+          "origin": "product",
+          "statement": "Owner words of 9 December 2026 on the minutes template: « dedans, il y a assistant, il y a des formules au pluriel. Faudrait voir les mettre au singulier quand il y a une seule personne. Notamment dans séance, présence et pouvoir, la première section. » The default carries the singular forms of the template installed at the municipality on 9 December 2026; the form « (e) » for a single member is a coordinator choice, the facts of the minutes not carrying the gender of the persons.",
           "sourceIds": []
         },
         {

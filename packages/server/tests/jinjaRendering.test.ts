@@ -464,9 +464,13 @@ describe("signature blocks of the default PDF documents", () => {
 
 const letters = "ABCDEFGHIJKLMNO";
 
-/** Minutes of a meeting with one point per letter, each with its discussion ending on « Fin X. » and a public ballot. */
-function councilMinutes(count: number): MinutesDetail {
+/**
+ * Minutes of a meeting with one point per letter, each with its discussion ending on « Fin X. »: the
+ * first ones decision proposals with a public ballot, the last `questions` ones open questions.
+ */
+function councilMinutes(count: number, questions = 0): MinutesDetail {
   const points = [...letters.slice(0, count)];
+  const deliberations = points.slice(0, count - questions);
   const sentence = "Le conseil examine la proposition présentée et ses conditions de réalisation.";
   return {
     ...fixture,
@@ -481,10 +485,10 @@ function councilMinutes(count: number): MinutesDetail {
         id: `point-${letter}`,
         position: index + 1,
         agendaNumber: index + 1,
-        kind: "councilDecisionProposal",
-        title: `Délibération ${letter}`,
+        kind: index < count - questions ? "councilDecisionProposal" : "openQuestion",
+        title: `${index < count - questions ? "Délibération" : "Question"} ${letter}`,
       })),
-      ballots: points.map((letter) => ({
+      ballots: deliberations.map((letter) => ({
         ...fixture.facts.ballots[0]!,
         id: `ballot-${letter}`,
         agendaItemId: `point-${letter}`,
@@ -534,6 +538,39 @@ describe("page breaks of the default minutes", () => {
       expect(closing, `offset ${offset} mm`).toBe(pages.length - 1);
       expect(pages[closing], `offset ${offset} mm`).toMatch(
         /Délibération F .*Fin F\. Scrutin public .*Fait à\s*,\s*le\s*Le secrétaire de séance Jean Dupont membre du conseil municipal Le président de séance Marie Martin maire/,
+      );
+    }
+    expect(pageCounts.size).toBeGreaterThan(1);
+  }, 180_000);
+
+  // @verifies-requirement HALL-FR-MIN-280
+  // @verifies-requirement HALL-FR-MIN-290
+  it("keeps the title « Questions ouvertes » of a single open question with it and the signatures, wherever the page ends", async () => {
+    const minutes = councilMinutes(6, 1);
+    const { renderer } = service(minutes);
+    const template = defaultTemplate("minutes");
+    const pdfRenderer = createDocumentRenderer();
+    const pageCounts = new Set<number>();
+    for (let offset = 0; offset <= 250; offset += 25) {
+      const preview = await renderer.preview(
+        { ...template, stylesheet: `${template.stylesheet} .hall-commune { padding-top: ${offset}mm; }` },
+        { minutesId: minutes.id },
+      );
+      expect(preview.diagnostics).toEqual([]);
+      const pages = await pdfPages(
+        new Uint8Array(
+          await pdfRenderer.pdf({
+            html: preview.printHtml,
+            headerHtml: preview.headerHtml,
+            footerHtml: preview.footerHtml,
+          }),
+        ),
+      );
+      pageCounts.add(pages.length);
+      expect(pageOf(pages, /Délibérations 1\. Délibération A /), `offset ${offset} mm`).toBeGreaterThanOrEqual(0);
+      expect(pages.join(" ").match(/Questions ouvertes/g), `offset ${offset} mm`).toHaveLength(1);
+      expect(pages.at(-1), `offset ${offset} mm`).toMatch(
+        /Questions ouvertes 6\. Question F .*Fin F\..*Fait à\s*,\s*le\s*Le secrétaire de séance Jean Dupont membre du conseil municipal Le président de séance Marie Martin maire/,
       );
     }
     expect(pageCounts.size).toBeGreaterThan(1);

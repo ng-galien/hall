@@ -108,22 +108,29 @@ not split across two pages. The minutes are signed by « Le secrétaire de séan
 written by hand; under each name, the quality is « maire », « adjoint au maire » or « membre du
 conseil municipal », so a mayor who chairs signs as « Le président de séance » with the quality
 « maire ». The opening of the minutes names the « Président de séance » and the « Secrétaire de
-séance ». The default minutes print the discussion of each point, not the text of its subject;
-the points of the convened agenda come first, then the questions added during the meeting, each
-with its number and the date it was added, under « Questions ajoutées en séance », a section
-absent when no question was added. The name of the municipality heads the first page, the
-pages have no header, and the footer gives the municipality, « Procès-verbal du conseil », the
+séance ». The default minutes print the discussion of each point, not the text of its subject.
+The points are printed in three sections, each in agenda order and each point with its agenda
+number: « Délibérations », the convened points of kind `minutesApproval` or
+`councilDecisionProposal`; « Questions ouvertes », the convened points of kind `openQuestion`;
+« Questions ajoutées en séance » (« Question ajoutée en séance » for a single one), the points with
+`introducedAt`, each with the date it was added. A section without point has no title. The name
+of the municipality heads the first page, the pages have no header, and the footer gives the municipality, « Procès-verbal du conseil », the
 date of the meeting and the page number.
 
 The default minutes are compact. The meeting number, opening, closing and place form one line,
 the meeting chair and secretary the next. Attendance is grouped by status with
 `selectattr('status', 'equalto', …)`: one line per status present, « Présents (n) »,
-« Représentés (n) » with the proxy holder, « Excusés (n) », « Absents (n) ». The persons attending
-form one line. Under the title of a point, the discussion follows directly, and the ballot result
-is one quoted line. The macro `minutes_point` wraps each point in `<div class="hall-point">`;
-the last printed point (`closing`: the last added question, or else the last point) is written
-after the other points, in `<div class="hall-closing">` together with the signature block, and
-with the title « Questions ajoutées en séance » when a single question was added. The stylesheet
+« Représentés (n) » with the proxy holder, « Excusés (n) », « Absents (n) », and « Présent(e) (1) »,
+« Représenté(e) (1) », « Excusé(e) (1) », « Absent(e) (1) » for a single member. The persons attending
+form one line. A formula about a single person or element is in the singular: « 1 présent »,
+« 1 membre pris en compte », « Assistait également », « Passation en séance », « Déport déclaré ».
+Under the title of a point, the discussion follows directly, and the ballot result is one quoted
+line. The macro `minutes_point` wraps each point in `<div class="hall-point">`;
+the sections are built from `convened` (`rejectattr('introducedAt')`), `deliberations`,
+`questions` and `added`. The last printed point (`closing`: the last added question, or else the
+last convened open question, or else the last deliberation) is written after the other points, in
+`<div class="hall-closing">` together with the signature block, and with the title of its section
+(`closingTitle`) when it is the only point of that section. The stylesheet
 sets `break-inside: avoid` on `.hall-point` and `.hall-closing`: a point that fits on one page is
 not split, and the last point and the signatures stay on one page. Chromium does not apply
 `break-inside: avoid` to `.hall-signatures` alone reliably, so a custom minutes template keeps the
