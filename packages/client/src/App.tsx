@@ -43,6 +43,12 @@ const WorkspacePage = lazy(() =>
   import("./pages/workspace/WorkspacePage").then((module) => ({ default: module.WorkspacePage })),
 );
 const MapsPage = lazy(() => import("./pages/maps/MapsPage").then((module) => ({ default: module.MapsPage })));
+const CemeteryPage = lazy(() =>
+  import("./pages/cemetery/CemeteryPage").then((module) => ({ default: module.CemeteryPage })),
+);
+const CemeteryPlotPage = lazy(() =>
+  import("./pages/cemetery/CemeteryPlotPage").then((module) => ({ default: module.CemeteryPlotPage })),
+);
 const CouncilDecisionsPage = lazy(() =>
   import("./pages/CouncilDecisionsPage").then((module) => ({ default: module.CouncilDecisionsPage })),
 );
@@ -139,6 +145,8 @@ function AuthenticatedApplication() {
         <Route path="council-decisions/:decisionId" element={<CouncilDecisionDetailPage />} />
         <Route path="maps" element={<MapsPage />} />
         <Route path="maps/:resourceId" element={<MapsPage />} />
+        <Route path="cemetery" element={<CemeteryPage />} />
+        <Route path="cemetery/plots/:plotId" element={<CemeteryPlotPage />} />
         <Route path="council-members" element={<CouncilMembersPage />} />
         <Route path="council-members/:memberId" element={<CouncilMemberPage />} />
         <Route path="users" element={<UsersPage />} />

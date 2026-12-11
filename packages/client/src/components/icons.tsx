@@ -68,6 +68,7 @@ export {
   Files as DossierIcon,
   FileText as TextDocumentIcon,
   FileXls as SpreadsheetDocumentIcon,
+  FlowerTulip as CemeteryIcon,
   Folder as FolderIcon,
   FolderOpen as FolderOpenIcon,
   FolderPlus as FolderAddIcon,

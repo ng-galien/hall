@@ -85,6 +85,7 @@ export const screenFiles = [
   ],
   [/features\/spreadsheet\//, ["tableur"]],
   [/pages\/maps\/|features\/geographic\//, ["cartes", "carte"]],
+  [/pages\/cemetery\/|features\/cemetery\/|styles\/cemetery\.css$/, ["cimetiere"]],
   [/features\/calendar\//, ["calendrier"]],
   [/features\/mail\//, ["courriels", "brouillon"]],
   [/pages\/Contact|features\/contacts\/|features\/references\/Contact/, ["contacts", "contact"]],

@@ -3,6 +3,7 @@ import {
   AccountIcon,
   AdministrationIcon,
   AgendaIcon,
+  CemeteryIcon,
   CommissionsIcon,
   CommitteeIcon,
   CommuneIcon,
@@ -107,6 +108,8 @@ export const navigationBlocks: NavigationItem[][] = [
     leaf("contacts", "/contacts", "navigation.contacts", ContactIcon, "contacts"),
     // @implements-requirement HALL-FR-WSP-310
     leaf("maps", "/maps", "navigation.maps", MapIcon, "resources"),
+    // @implements-requirement HALL-FR-CEM-140
+    leaf("cemetery", "/cemetery", "navigation.cemetery", CemeteryIcon, "cemetery"),
     {
       id: "administration",
       labelKey: "navigation.administration",

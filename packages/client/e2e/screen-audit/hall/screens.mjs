@@ -403,6 +403,7 @@ export const screens = [
     },
   },
   { id: "contacts", title: "Contacts", scenario: "minutes", open: route("/contacts") },
+  { id: "cimetiere", title: "Cimetière", scenario: "minutes", open: route("/cemetery?tab=plots") },
   {
     id: "contact",
     title: "Contact",

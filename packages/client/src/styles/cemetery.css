@@ -1,0 +1,35 @@
+.cemetery-map {
+  width: 100%;
+  height: min(70vh, var(--hall-size-cemetery-map));
+  min-height: var(--hall-size-cemetery-map-min);
+  border: var(--hall-stroke-thin) solid var(--hall-color-border);
+  border-radius: var(--hall-radius-medium);
+  overflow: hidden;
+}
+
+.cemetery-plot .cemetery-map {
+  height: min(50vh, var(--hall-size-cemetery-plot-map));
+}
+
+.cemetery-map[data-drawing] {
+  cursor: crosshair;
+}
+
+.cemetery-plot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hall-space-6);
+}
+
+.cemetery-plot-identity {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hall-space-3);
+}
+
+.cemetery-subtitle {
+  margin-top: var(--hall-space-4);
+  font-size: var(--hall-font-size-caption);
+  font-weight: var(--hall-font-weight-medium);
+  color: var(--hall-color-text-muted);
+}
