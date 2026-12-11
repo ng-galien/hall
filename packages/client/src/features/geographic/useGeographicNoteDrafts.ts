@@ -31,7 +31,10 @@ export function useGeographicNoteDrafts() {
     create: (initial: GeographicNoteInitial) => Promise<CreatedGeographicFeatureNote>,
   ): InlineTextDraft | undefined => {
     const previous = drafts.current.get(key);
-    if (!previous && existingId) return undefined;
+    if (existingId && (!previous || (!previous.initial && !previous.created && !previous.content))) {
+      if (previous) drafts.current.delete(key);
+      return undefined;
+    }
     const draft: Draft = previous ?? {
       content: "",
       savedContent: "",

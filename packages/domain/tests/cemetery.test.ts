@@ -1,8 +1,13 @@
-import type { CemeteryConcession, CemeteryReclaim } from "@hall/contracts";
+import type { CemeteryConcession, CemeteryPlotRecord, CemeteryReclaim } from "@hall/contracts";
 import { describe, expect, it } from "vitest";
-import { cemeteryConcessionOperations } from "../src/cemetery.js";
-import { cemeteryPlanTransform } from "../src/cemeteryPlan.js";
-import { readCemeterySurvey, readCemeterySurveyFile } from "../src/cemeterySurvey.js";
+import {
+  cemeteryBurialDelayNeedsAttestation,
+  cemeteryConcessionOperations,
+  cemeteryPlotOperations,
+  cemeteryReclaimIsOpen,
+} from "../src/cemetery.js";
+import { cemeteryOutlineOnMap, cemeteryPlanTransform } from "../src/cemeteryPlan.js";
+import { cemeterySurveyMentionReading, readCemeterySurvey, readCemeterySurveyFile } from "../src/cemeterySurvey.js";
 
 const concession = (overrides: Partial<CemeteryConcession> = {}): CemeteryConcession => ({
   id: "6f1e1b8e-1d1a-4c6b-9a43-2b8f7a1f0001",
@@ -216,5 +221,188 @@ describe("cemetery plan calibration", () => {
     expect(fitted?.residualsInMetres).toHaveLength(3);
     expect(Math.max(...(fitted?.residualsInMetres ?? [Infinity]))).toBeLessThan(5);
     expect(cemeteryPlanTransform([{ plan: [0, 0], map: [6, 46.7] }])).toBeNull();
+  });
+});
+
+const plot = (overrides: Partial<CemeteryPlotRecord> = {}): CemeteryPlotRecord => ({
+  id: "6f1e1b8e-1d1a-4c6b-9a43-2b8f7a1f0002",
+  reference: "A-1",
+  handwrittenNumber: "",
+  planName: "",
+  mention: "",
+  section: "",
+  kind: null,
+  places: null,
+  recordedState: "commonGround",
+  notes: "",
+  outline: null,
+  archived: false,
+  status: "free",
+  currentConcession: null,
+  burialCount: 1,
+  version: 1,
+  concessions: [],
+  burials: [burial()],
+  reclaims: [],
+  documents: [],
+  canManage: true,
+  ...overrides,
+});
+
+function burial(overrides: Partial<CemeteryPlotRecord["burials"][number]> = {}): CemeteryPlotRecord["burials"][number] {
+  return {
+    id: "6f1e1b8e-1d1a-4c6b-9a43-2b8f7a1f0005",
+    plotId: "6f1e1b8e-1d1a-4c6b-9a43-2b8f7a1f0002",
+    lastName: "Martin",
+    firstName: "Jeanne",
+    birthName: "",
+    bornOn: null,
+    diedOn: null,
+    buriedOn: "2001-05-04",
+    exhumedOn: null,
+    diedForFrance: false,
+    notes: "",
+    version: 1,
+    ...overrides,
+  };
+}
+
+describe("cemetery reclaim steps", () => {
+  // @verifies-requirement HALL-FR-CEM-110
+  it("keeps a reclaim open until it is completed or cancelled", () => {
+    const steps = [
+      "postingPending",
+      "secondReportPending",
+      "councilDecisionPending",
+      "orderPending",
+      "completed",
+      "cancelled",
+    ] as const;
+    expect(steps.map((step) => cemeteryReclaimIsOpen({ ...openReclaim, step }))).toEqual([
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+    ]);
+  });
+});
+
+describe("cemetery plot operations", () => {
+  // @verifies-requirement HALL-FR-CEM-010
+  // @verifies-requirement HALL-FR-CEM-050
+  // @verifies-requirement HALL-FR-CEM-190
+  it("offers the common-ground reclaim of an unconceded plot with burials and no open reclaim", () => {
+    expect(cemeteryPlotOperations(plot())).toEqual({
+      update: true,
+      archive: true,
+      grantConcession: true,
+      recordBurial: true,
+      reclaimCommonGround: true,
+      attachDocument: true,
+    });
+    expect(cemeteryPlotOperations(plot({ burials: [] })).reclaimCommonGround).toBe(false);
+    expect(cemeteryPlotOperations(plot({ recordedState: "free" })).reclaimCommonGround).toBe(false);
+    expect(
+      cemeteryPlotOperations(plot({ reclaims: [{ ...openReclaim, concessionId: null }] })).reclaimCommonGround,
+    ).toBe(false);
+    expect(
+      cemeteryPlotOperations(plot({ reclaims: [{ ...openReclaim, concessionId: null, step: "completed" }] }))
+        .reclaimCommonGround,
+    ).toBe(true);
+  });
+
+  // @verifies-requirement HALL-FR-CEM-050
+  it("offers no second concession on a conceded plot and nothing on an archived plot", () => {
+    expect(cemeteryPlotOperations(plot({ currentConcession: concession() }))).toMatchObject({
+      update: true,
+      archive: false,
+      grantConcession: false,
+      reclaimCommonGround: false,
+    });
+    expect(Object.values(cemeteryPlotOperations(plot({ archived: true })))).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  // @verifies-requirement HALL-FR-CEM-110
+  it("asks for the burial delay attestation when a burial date is unknown", () => {
+    expect(cemeteryBurialDelayNeedsAttestation(plot())).toBe(false);
+    expect(cemeteryBurialDelayNeedsAttestation(plot({ burials: [burial(), burial({ buriedOn: null })] }))).toBe(true);
+  });
+});
+
+describe("cemetery survey refusals", () => {
+  // @verifies-requirement HALL-FR-CEM-150
+  it("reads the places of a mention only between one and fifty", () => {
+    expect(cemeterySurveyMentionReading("Mention imprimée « 0 place ».")).toEqual({
+      recordedState: "unidentified",
+      places: null,
+    });
+    expect(cemeterySurveyMentionReading("Mention imprimée « 60 places ».").places).toBeNull();
+    expect(cemeterySurveyMentionReading("LIBRE, 4 places")).toEqual({ recordedState: "free", places: 4 });
+  });
+
+  // @verifies-requirement HALL-FR-CEM-150
+  it("refuses an empty survey, a file without plots and a landmark without outline", () => {
+    expect(readCemeterySurvey([])).toEqual({ ok: false, issues: [{ path: ["plots"], message: "empty_survey" }] });
+    expect(readCemeterySurveyFile({ plots: [] })).toEqual({
+      ok: false,
+      errors: [{ part: "file", line: null, number: null, reason: "emptySurvey", previousLine: null }],
+    });
+    expect(readCemeterySurveyFile({ landmarks: [] })).toEqual({
+      ok: false,
+      errors: [{ part: "file", line: null, number: null, reason: "notASurvey", previousLine: null }],
+    });
+    expect(readCemeterySurveyFile({ plots: "liste" })).toEqual({
+      ok: false,
+      errors: [{ part: "file", line: null, number: null, reason: "notASurvey", previousLine: null }],
+    });
+    const landmark = readCemeterySurveyFile({
+      plots: [{ number: "1", polygon: square(0, 0) }],
+      landmarks: [{ kind: "building", name: "Église" }],
+    });
+    expect(!landmark.ok && landmark.errors).toEqual([
+      { part: "landmark", line: 1, number: null, reason: "invalidOutline", previousLine: null },
+    ]);
+    const value = readCemeterySurveyFile([{ number: "1", name: 3, polygon: square(0, 0) }]);
+    expect(!value.ok && value.errors).toEqual([
+      { part: "plot", line: 1, number: "1", reason: "invalidValue", previousLine: null },
+    ]);
+  });
+
+  // @verifies-requirement HALL-FR-CEM-150
+  it("keeps an outline already closed by the survey", () => {
+    const closed = [...square(0, 0), [0, 0] as [number, number]];
+    const reading = readCemeterySurveyFile([{ number: "1", polygon: closed }]);
+    expect(reading.ok && reading.survey.plots[0]?.outline.coordinates[0]).toHaveLength(5);
+  });
+});
+
+describe("cemetery plan on the map", () => {
+  // @verifies-requirement HALL-FR-CEM-160
+  it("refuses control points that are all the same plan point and places an outline on the map", () => {
+    expect(
+      cemeteryPlanTransform([
+        { plan: [10, 10], map: [6.0, 46.7] },
+        { plan: [10, 10], map: [6.001, 46.7] },
+      ]),
+    ).toBeNull();
+    const transform = cemeteryPlanTransform([
+      { plan: [0, 0], map: [6.0, 46.7] },
+      { plan: [1000, 0], map: [6.001, 46.7] },
+    ]);
+    if (!transform) throw new Error("no transform");
+    expect(transform.metresPerPlanUnit).toBeGreaterThan(0);
+    const outline = cemeteryOutlineOnMap({ type: "Polygon", coordinates: [square(0, 0)] }, transform);
+    expect(outline.type).toBe("Polygon");
+    expect(outline.coordinates[0]?.[0]?.[0]).toBeCloseTo(6.0, 6);
+    expect(outline.coordinates[0]).toHaveLength(4);
   });
 });

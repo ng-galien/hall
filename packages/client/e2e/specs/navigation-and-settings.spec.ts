@@ -65,7 +65,7 @@ test.describe("navigation and settings", () => {
     expect(await blocks()).toEqual([
       ["navigation-overview"],
       ["navigation-council", "navigation-workspace", "navigation-mail", "navigation-calendar"],
-      ["navigation-contacts", "navigation-maps", "navigation-administration"],
+      ["navigation-contacts", "navigation-maps", "navigation-cemetery", "navigation-administration"],
     ]);
     await expect(sidebar.locator(".nav-section-label")).toHaveCount(0);
     expect((await order()).slice(-2)).toEqual(["navigation-documentation", "navigation-settings"]);
@@ -95,6 +95,7 @@ test.describe("navigation and settings", () => {
         "navigation-calendar",
         "navigation-contacts",
         "navigation-maps",
+        "navigation-cemetery",
         "navigation-administration",
         "navigation-documentation",
         "navigation-settings",
