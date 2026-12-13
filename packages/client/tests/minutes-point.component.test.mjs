@@ -13,13 +13,17 @@ vi.mock("../src/i18n/I18nProvider", () => ({
 }));
 vi.mock("../src/shell/usePhoneLayout", () => ({ usePhoneLayout: () => true }));
 vi.mock("../src/components/editor/MarkdownEditor", () => ({
-  MarkdownEditor: ({ testId, markdown, readOnly, phoneWriting }) =>
-    h("div", {
-      "data-testid": testId,
-      "data-markdown": markdown,
-      "data-read-only": String(Boolean(readOnly)),
-      "data-phone-writing": String(Boolean(phoneWriting)),
-    }),
+  MarkdownEditor: ({ testId, markdown, readOnly, phoneWriting, lead }) =>
+    h(
+      "div",
+      {
+        "data-testid": testId,
+        "data-markdown": markdown,
+        "data-read-only": String(Boolean(readOnly)),
+        "data-phone-writing": String(Boolean(phoneWriting)),
+      },
+      lead,
+    ),
 }));
 vi.mock("../src/components/MarkdownView", () => ({
   MarkdownView: ({ markdown }) => h("div", { "data-view": "markdown" }, markdown),

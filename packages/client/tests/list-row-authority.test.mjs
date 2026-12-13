@@ -174,7 +174,7 @@ test("the interface loads no serif typeface", () => {
 // @verifies-requirement HALL-FR-LAY-060
 test("the large row is the only size of ListRow and only the list row stylesheet draws it", () => {
   const listRow = read("components/ui/list-row.tsx");
-  const sizes = [...listRow.matchAll(/\bsize\??: (?!never)([^;]+);/g)].map((match) => match[1].trim());
+  const sizes = [...listRow.matchAll(/\bsize\??: (?!never)([^;}]+)[;}]/g)].map((match) => match[1].trim());
   assert.deepEqual(sizes, ['"large"']);
   const sizesRow = (selector, body) =>
     /\.list-row\[data-size/.test(selector) ||
