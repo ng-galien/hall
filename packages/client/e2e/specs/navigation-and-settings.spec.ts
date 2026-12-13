@@ -204,6 +204,54 @@ test.describe("navigation and settings", () => {
     await expect(sidebar).not.toHaveAttribute("data-compact", "true");
   });
 
+  // @verifies-requirement HALL-FR-LAY-110
+  test("folded, the panel of Documents opens the root of the documents and their search, above the folders", async ({
+    appPage: page,
+  }) => {
+    const name = `Rail root ${Date.now()}`;
+    const folderName = `Rail folder ${Date.now()}`;
+    const folder = await page.request.post("/api/resources", { data: { kind: "folder", path: "", name: folderName } });
+    const text = await page.request.post("/api/resources", {
+      data: { kind: "text", path: "", name, content: "" },
+    });
+    expect(folder.status()).toBe(201);
+    expect(text.status()).toBe(201);
+    await page.reload();
+    const sidebar = page.locator(".app-sidebar");
+    await page.getByTestId("navigation-toggle").click();
+    await expect(sidebar).toHaveAttribute("data-compact", "true");
+
+    await sidebar.getByTestId("navigation-workspace").click();
+    const panel = page.getByTestId("navigation-rail-panel");
+    const root = panel.getByTestId("navigation-rail-root");
+    await expect(root).toHaveText("Documents");
+    const rootBox = await root.boundingBox();
+    const folderRow = panel.getByTestId("navigation-rail-folder").filter({ hasText: folderName });
+    await expect(folderRow).toBeVisible();
+    expect((await folderRow.boundingBox())!.y).toBeGreaterThan(rootBox!.y);
+    await root.click();
+    await expect(page).toHaveURL(/\/app\/workspace$/);
+    await expect(panel).toHaveCount(0);
+    await page.getByTestId("workspace-search-input").fill(name);
+    await expect(page.getByTestId("workspace-search-result").filter({ hasText: name })).toBeVisible();
+
+    // Keyboard: Enter opens the panel on the root, the arrows go down into the folders.
+    await sidebar.getByTestId("navigation-workspace").focus();
+    await page.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect(root).toBeFocused();
+    await expect(root).toHaveAttribute("aria-current", "page");
+    await page.keyboard.press("ArrowDown");
+    await expect(panel.getByTestId("navigation-rail-folder").first()).toBeFocused();
+    await folderRow.click();
+    await expect(page).toHaveURL(
+      (url) => url.pathname === "/app/workspace" && url.searchParams.get("path") === folderName,
+    );
+    await page.getByTestId("navigation-toggle").click();
+    await expect(sidebar).not.toHaveAttribute("data-compact", "true");
+  });
+
   test("persists the selected interface language after a reload", async ({ appPage: page }) => {
     await page.getByTestId("navigation-settings").click();
     await page.getByTestId("settings-language").click();

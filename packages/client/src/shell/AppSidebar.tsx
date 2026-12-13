@@ -7,6 +7,7 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "../components/ui/dropdown-menu";
 import { HallLogo } from "../components/ui/hall-logo";
@@ -116,6 +117,28 @@ function RailPlace({ item, pathname }: { item: NavigationItem; pathname: string 
   );
 }
 
+/** The root of Documents at the head of its panel in the folded menu, current while no folder is open. */
+function RailRoot({ item, label }: { item: NavigationItem; label: string }) {
+  const { pathname, search } = useLocation();
+  const current = item.to !== undefined && pathname === item.to && !new URLSearchParams(search).has("path");
+  return (
+    <>
+      <DropdownMenuItem asChild>
+        <Link
+          to={item.to ?? "/"}
+          className="nav-rail-place"
+          data-testid="navigation-rail-root"
+          aria-current={current ? "page" : undefined}
+        >
+          <item.Icon weight="regular" />
+          <span className="nav-label">{label}</span>
+        </Link>
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+    </>
+  );
+}
+
 /** The folders at the top of Documents, in the panel of the folded menu. */
 function RailFolders() {
   const folders = useFolderTree().filter((node) => !node.business);
@@ -140,7 +163,8 @@ function RailFolders() {
 /**
  * One icon of the folded menu. An entry without sub-resource shows its label at once beside it and a click goes to its
  * screen. An entry with sub-resources shows the panel that lists them as soon as the pointer or the focus reaches it;
- * the pointer may go from the icon into the panel. A click keeps the panel open until a place is chosen, a click lands
+ * the panel of Documents starts with the root of the documents, then its folders. The pointer may go from the icon into
+ * the panel. A click keeps the panel open until a place is chosen, a click lands
  * elsewhere or Échap is pressed.
  */
 function RailEntry({ item, place, label }: { item: NavigationItem; place: MenuPlace; label: string }) {
@@ -236,11 +260,18 @@ function RailEntry({ item, place, label }: { item: NavigationItem; place: MenuPl
             });
           }}
         >
-          <DropdownMenuLabel>{label}</DropdownMenuLabel>
           {item.folderTree ? (
-            <RailFolders />
+            <>
+              <RailRoot item={item} label={label} />
+              <RailFolders />
+            </>
           ) : (
-            item.children?.map((child) => <RailPlace key={child.id} item={child} pathname={place.pathname} />)
+            <>
+              <DropdownMenuLabel>{label}</DropdownMenuLabel>
+              {item.children?.map((child) => (
+                <RailPlace key={child.id} item={child} pathname={place.pathname} />
+              ))}
+            </>
           )}
         </DropdownMenuContent>
       </DropdownMenu>

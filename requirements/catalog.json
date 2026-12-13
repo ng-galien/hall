@@ -12302,7 +12302,7 @@
         "Les sous-ressources de l’entrée où l’on se trouve s’affichent en retrait sous elle ; une seule entrée est ouverte à la fois et les autres restent sur leur ligne. Conseil municipal et Administration mènent à leur première sous-ressource permise.",
         "L’entrée ou la sous-ressource courante se distingue des autres ; un dossier ouvert de Documents se lit à son icône de dossier ouvert.",
         "Au-dessus de la largeur du téléphone, le menu est un seul et même panneau ancré à gauche, qui pousse le contenu ; il a deux états, déplié avec les libellés complets ou replié en rail d’une icône par entrée de premier niveau. Tant que la personne n’a rien choisi, il est replié sur un écran étroit et déplié sur un écran large ; dès qu’elle clique son bouton de repli, son choix est retenu et respecté à toute largeur.",
-        "Menu replié, le survol ou le focus de l’icône d’un écran fait paraître aussitôt à sa droite son libellé, et un clic va à l’écran. Un clic, ou Entrée ou Espace, sur l’icône d’une entrée à sous-ressources ouvre à sa droite le panneau qui les liste, chacune cliquable, et pour Documents les dossiers de premier niveau ; le panneau reste ouvert tant que la personne n’a pas choisi un endroit, cliqué ailleurs ou appuyé sur Échap, qui rend le focus à l’icône ; les flèches parcourent ses endroits. Le rail ne montre jamais les sous-ressources à plat.",
+        "Menu replié, le survol ou le focus de l’icône d’un écran fait paraître aussitôt à sa droite son libellé, et un clic va à l’écran. Un clic, ou Entrée ou Espace, sur l’icône d’une entrée à sous-ressources ouvre à sa droite le panneau qui les liste, chacune cliquable, et pour Documents la racine des documents, avec leur recherche, puis les dossiers de premier niveau ; le panneau reste ouvert tant que la personne n’a pas choisi un endroit, cliqué ailleurs ou appuyé sur Échap, qui rend le focus à l’icône ; les flèches parcourent ses endroits. Le rail ne montre jamais les sous-ressources à plat.",
         "Le bouton de repli du menu est à droite de la marque « Hall », sur sa ligne ; menu replié, il est en haut du rail, juste sous le « H », au même endroit à chaque écran.",
         "Une entrée ou une sous-ressource que la personne n’a pas le droit d’ouvrir n’apparaît pas ; une entrée dont aucune sous-ressource n’est permise n’apparaît pas.",
         "Au téléphone, la barre du bas ne change pas ; la feuille « Plus » reprend les mêmes entrées et sous-ressources, dans la même forme, sans Accueil, Documents ni Agenda, puis l’espace personnel, l’aide et Paramètres."
@@ -12348,6 +12348,12 @@
           "key": "behaviour-only-catalogue",
           "origin": "product",
           "statement": "Décision du propriétaire du 12 novembre 2026 : le catalogue porte le comportement ; les valeurs et formes d’affichage (dimensions, couleurs, graisses, espacements, seuils de largeur, forme d’un composant, choix d’une icône) sont portées par l’outil de vérification des écrans. Mots du propriétaire : « on ne dit pas dans les exigences, oui, c'est tant de pixels de long ».",
+          "sourceIds": []
+        },
+        {
+          "key": "folded-documents-root",
+          "origin": "product",
+          "statement": "Mots du propriétaire du 13 décembre 2026 : « quand je suis en mode, gouttière, réduit, je peux pas rechercher […] quand je clique sur, bah, les documents, […] ça m'affiche, le menu, quoi, mais en fait, je devrais pouvoir accéder à la racine des documents. C'est pas le cas aujourd'hui ». Menu replié, le panneau d’une entrée qui a son propre écran mène à cet écran : seul Documents en a un que son panneau ne listait pas ; Conseil municipal, Administration et Courriels mènent à une sous-ressource déjà listée.",
           "sourceIds": []
         }
       ]

@@ -7,9 +7,10 @@ import { afterEach, beforeEach, test, vi } from "vitest";
 
 vi.mock("../src/i18n/I18nProvider", () => ({ useI18n: () => ({ t: (key) => key }) }));
 vi.mock("../src/shell/usePhoneLayout", () => ({ useApiRoot: () => ({ available: () => true }) }));
+const tree = vi.hoisted(() => ({ folders: [] }));
 vi.mock("../src/shell/WorkspaceTree", () => ({
   WorkspaceTree: ({ root }) => h("div", { "data-testid": "workspace-tree", "data-root": root ?? "" }),
-  useFolderTree: () => [],
+  useFolderTree: () => tree.folders,
 }));
 
 import { TooltipProvider } from "../src/components/ui/tooltip.tsx";
@@ -22,6 +23,14 @@ let root;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+    },
+  );
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -31,6 +40,7 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   useWorkspaceResourcesStore.setState({ personalWorkspacePath: null });
+  tree.folders = [];
   vi.unstubAllGlobals();
 });
 
@@ -102,4 +112,41 @@ test("a person without a personal folder has no personal entry", async () => {
   await renderAt("/", { path: null });
   assert.equal(row("personal"), null);
   assert.ok(row("workspace"));
+});
+
+// @verifies-requirement HALL-FR-LAY-110
+test("folded, the panel of Documents opens the root of the documents, then lists the folders", async () => {
+  tree.folders = [{ path: "Conseil", name: "Conseil", business: false }];
+  for (const [entry, current] of [
+    ["/", null],
+    ["/workspace", "page"],
+    [`/workspace?${new URLSearchParams({ path: "Conseil" })}`, null],
+  ]) {
+    await renderAt(entry, { compact: true });
+    await act(async () => row("workspace").click());
+    const panel = document.querySelector('[data-testid="navigation-rail-panel"]');
+    assert.ok(panel, entry);
+    const rows = [...panel.querySelectorAll("a")];
+    assert.deepEqual(
+      rows.map((link) => [link.dataset.testid, link.getAttribute("href")]),
+      [
+        ["navigation-rail-root", "/workspace"],
+        ["navigation-rail-folder", `/workspace?${new URLSearchParams({ path: "Conseil" })}`],
+      ],
+      entry,
+    );
+    assert.equal(rows[0].textContent, "navigation.documents", entry);
+    assert.equal(rows[0].getAttribute("aria-current"), current, entry);
+    assert.ok(panel.querySelector('[data-slot="dropdown-menu-separator"]'), entry);
+    assert.equal(panel.querySelector('[data-slot="dropdown-menu-label"]'), null, entry);
+  }
+});
+
+// @verifies-requirement HALL-FR-LAY-110
+test("folded, the panel of an entry whose screen is one of its places keeps its title", async () => {
+  await renderAt("/", { compact: true });
+  await act(async () => row("council").click());
+  const panel = document.querySelector('[data-testid="navigation-rail-panel"]');
+  assert.equal(panel.querySelector('[data-slot="dropdown-menu-label"]').textContent, "navigation.council");
+  assert.equal(panel.querySelector('[data-testid="navigation-rail-root"]'), null);
 });
