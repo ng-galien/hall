@@ -43,6 +43,7 @@ import { createSecurityRepository, type SecurityRepository } from "../repositori
 import { createTodoRepository, type TodoRepository } from "../repositories/todoRepository.js";
 import type { AuthorizationClient, AuthorizeReading } from "../security/authorization.js";
 import { RequestContextStore } from "../security/requestContext.js";
+import { type AgendaService, createAgendaService } from "../services/agendaService.js";
 import { type AuthService, createAuthService } from "../services/authService.js";
 import { type CemeteryService, createCemeteryService } from "../services/cemeteryService.js";
 import { type ContentTemplateService, createContentTemplateService } from "../services/contentTemplateService.js";
@@ -103,6 +104,7 @@ export interface Cradle {
   mailService: MailService;
   todoRepository: TodoRepository;
   todoService: TodoService;
+  agendaService: AgendaService;
   cemeteryRepository: CemeteryRepository;
   cemeteryService: CemeteryService;
   postgresPool: Pool;
@@ -169,6 +171,7 @@ export function buildContainer(config: ServerConfig, options: ServerCompositionO
     mailService: asFunction(createMailService).singleton(),
     todoRepository: asFunction(createTodoRepository).singleton(),
     todoService: asFunction(createTodoService).singleton(),
+    agendaService: asFunction(createAgendaService).singleton(),
     cemeteryRepository: asFunction(createCemeteryRepository).singleton(),
     cemeteryService: asFunction(createCemeteryService).singleton(),
     postgresPool: asFunction(({ config }: { config: ServerConfig }) =>

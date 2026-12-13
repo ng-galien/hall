@@ -192,11 +192,13 @@ export class WorkspaceClient {
       url.origin !== this.base.origin ||
       url.username ||
       url.password ||
-      !/^\/api\/(resources|council-business|templates|settings|mail|mail-recipient-groups|council-meetings|todos)(\/|$)/.test(
+      !/^\/api\/(resources|council-business|templates|settings|mail|mail-recipient-groups|council-meetings|todos|agenda)(\/|$)/.test(
         url.pathname,
       )
     )
-      throw new Error("Only workspace, configuration, mail or todo URLs on the configured Hall instance are allowed");
+      throw new Error(
+        "Only workspace, configuration, mail, todo or agenda URLs on the configured Hall instance are allowed",
+      );
     if (/%2f|%5c|%2e/i.test(url.pathname) || url.hash) throw new Error("Invalid workspace URL");
     return url;
   }

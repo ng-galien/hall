@@ -100,7 +100,16 @@ export const todoActions = {
 } satisfies Partial<Record<contract.ApiActionName, { schema: z.ZodType; fileRequired: boolean }>>;
 export type TodoAction = keyof typeof todoActions;
 export const todoActionSchema = z.enum(Object.keys(todoActions) as [TodoAction, ...TodoAction[]]);
-export const hallActions = { ...workspaceActions, ...configurationActions, ...mailActions, ...todoActions };
+export const appointmentActions = {
+  "resource.create-event": { schema: contract.createEventResourceSchema, fileRequired: false },
+} satisfies Partial<Record<contract.ApiActionName, { schema: z.ZodType; fileRequired: boolean }>>;
+export const hallActions = {
+  ...workspaceActions,
+  ...configurationActions,
+  ...mailActions,
+  ...todoActions,
+  ...appointmentActions,
+};
 
 export type HallAction = keyof typeof hallActions;
 export function describeAction(name: HallAction) {

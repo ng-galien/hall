@@ -52,6 +52,7 @@ export {
   updateMailSchema,
   verifyMailSubmissionSchema,
 } from "@hall/contracts";
+export * from "./agenda.js";
 export * from "./ballot.js";
 export * from "./ballotResultPreview.js";
 export * from "./cemetery.js";

@@ -1,7 +1,10 @@
 // @implements-requirement HALL-FR-CAL-290
+// @implements-requirement HALL-FR-CAL-300
 // @implements-requirement HALL-FR-EML-080
 import type { IncomingMessage, ServerResponse } from "node:http";
 import {
+  agendaAppointmentListFilterFieldsSchema,
+  agendaPeriodFieldsSchema,
   agendaTodoListFilterSchema,
   agendaTodoVersionSchema,
   createAgendaTodoSchema,
@@ -20,6 +23,15 @@ import {
   workspaceActionSchema,
   workspaceActions,
 } from "./actions.js";
+import {
+  appointmentHref,
+  appointmentVersionSchema,
+  createAppointment,
+  createAppointmentSchema,
+  deleteAppointment,
+  updateAppointment,
+  updateAppointmentSchema,
+} from "./agenda.js";
 import { localUploadSchema, uploadSchema, WorkspaceClient } from "./client.js";
 import { hallLearn } from "./learn.js";
 
@@ -315,6 +327,71 @@ export function createWorkspaceMcp(client: WorkspaceAccess, options: WorkspaceMc
     },
     ({ id, expectedVersion }) =>
       report(() => client.execute(`/api/todos/${id.toLowerCase()}`, "todo.delete", { expectedVersion })),
+  );
+  server.registerTool(
+    "hall_read_agenda",
+    {
+      description:
+        "Read the municipal agenda of a period, as Hall's Agenda screen shows it, in the order of time: appointments overlapping the period, scheduled council meetings (date and time, number, reference; read only) and shared tasks due in the period. from and to are YYYY-MM-DD days, both included, in Hall's time zone; at most 366 days.",
+      inputSchema: agendaPeriodFieldsSchema.shape,
+      annotations: { readOnlyHint: true },
+    },
+    ({ from, to }) => report(() => client.read(`/api/agenda?${new URLSearchParams({ from, to })}`)),
+  );
+  server.registerTool(
+    "hall_list_appointments",
+    {
+      description:
+        "List agenda appointments readable by the connected Hall account, in the order of time. Optional filters: from/to (YYYY-MM-DD, both included; an appointment overlapping the range is listed) and participantId (a contact participant).",
+      inputSchema: agendaAppointmentListFilterFieldsSchema.shape,
+      annotations: { readOnlyHint: true },
+    },
+    (filters) =>
+      report(() => {
+        const query = new URLSearchParams();
+        for (const [key, value] of Object.entries(filters)) if (value !== undefined) query.set(key, String(value));
+        return client.read(`/api/agenda/appointments${query.size > 0 ? `?${query}` : ""}`);
+      }),
+  );
+  server.registerTool(
+    "hall_get_appointment",
+    {
+      description:
+        "Read one agenda appointment by id: schedule, location, participants with contact names, notes, version and the Siren actions Hall currently allows on it.",
+      inputSchema: { id: z.uuid() },
+      annotations: { readOnlyHint: true },
+    },
+    ({ id }) => report(() => client.read(appointmentHref(id))),
+  );
+  server.registerTool(
+    "hall_create_appointment",
+    {
+      description:
+        "Create an agenda appointment through the advertised resource.create-event Siren action under the connected account's Hall permissions. schedule is { kind: 'timed', start, end } with ISO offsets or { kind: 'allDay', start, end } with YYYY-MM-DD days and an exclusive end. Without path it is filed at the root of the workspace, or in the affair's folder when councilBusinessId is given.",
+      inputSchema: createAppointmentSchema.shape,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    (input) => report(() => createAppointment(client, input)),
+  );
+  server.registerTool(
+    "hall_update_appointment",
+    {
+      description:
+        "Replace an appointment's schedule, location, participants and notes through its advertised resource.update-content Siren action, and rename it when name changes (resource.relocate in the same folder). Read it first with hall_get_appointment, preserve unchanged fields (omitted location, participants and content are cleared; an omitted name is kept) and pass the current expectedVersion: a stale version is refused without writing. If the content is saved but the new name is refused, the error says so.",
+      inputSchema: updateAppointmentSchema.shape,
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false },
+    },
+    (input) => report(() => updateAppointment(client, input)),
+  );
+  server.registerTool(
+    "hall_delete_appointment",
+    {
+      description:
+        "Permanently delete an agenda appointment through its advertised resource.delete Siren action. Irreversible: confirm with the user and pass the current expectedVersion; the appointment is read again just before deletion and a different version is refused.",
+      inputSchema: appointmentVersionSchema.shape,
+      annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false },
+    },
+    (input) => report(() => deleteAppointment(client, input)),
   );
   return server;
 }

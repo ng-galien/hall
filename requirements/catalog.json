@@ -2790,6 +2790,35 @@
         }
       ]
     },
+    "HALL-FR-CAL-300": {
+      "name": "UNIFIED_AGENDA_MCP_TOOLS",
+      "nature": "functional",
+      "lifecycle": {
+        "state": "accepted",
+        "since": "2026-12-13"
+      },
+      "statement": "Par le connecteur MCP, l’agenda est un : un outil lit une période comme l’écran Agenda la montre (rendez-vous, séances programmées, tâches à échéance) et des outils gèrent un rendez-vous comme une tâche (lister, ouvrir, créer, modifier, supprimer), sous les droits de Hall.",
+      "acceptanceCriteria": [
+        "hall_read_agenda lit une période (du, au, jours inclus dans le fuseau de Hall, 366 jours au plus) et rend dans l’ordre du temps les rendez-vous qui la chevauchent, les séances dont la date y tombe (date et heure, numéro, référence, sans action ni lien de séance) et les tâches dont l’échéance y tombe.",
+        "hall_list_appointments liste les rendez-vous par période et par contact participant ; hall_get_appointment ouvre un rendez-vous avec ses participants, le nom de ses contacts, sa version et les actions que Hall lui annonce.",
+        "hall_create_appointment, hall_update_appointment et hall_delete_appointment passent par les actions Siren annoncées sur le rendez-vous (resource.create-event, resource.update-content, resource.relocate, resource.delete) ; une modification ou une suppression avec une version périmée est refusée sans rien écrire ; un compte sans l’action annoncée reçoit un refus.",
+        "hall_learn décrit l’agenda unifié dans le thème agenda et dit que l’agenda lit seulement la date, l’heure, le numéro et la référence d’une séance."
+      ],
+      "clauses": [
+        {
+          "key": "owner-request",
+          "origin": "product",
+          "statement": "Mots du propriétaire du 13 décembre 2026 : « Oui, bah, c'est il y a les tâches, mais il y a pas les rendez-vous, donc ça, c'est un problème, quoi. Faut m'unifier le truc. Enfin, faut que ça soit unifié, là, donc faut corriger ça. »",
+          "sourceIds": []
+        },
+        {
+          "key": "mcp-no-bypass",
+          "origin": "product",
+          "statement": "Les outils de l’agenda réutilisent la session Hall, les actions Siren et le verrouillage optimiste existants, sans nouvelle action ni permission ; les séances restent en lecture seule.",
+          "sourceIds": []
+        }
+      ]
+    },
     "HALL-FR-DIR-010": {
       "name": "CONTACT_EXISTS_INDEPENDENTLY",
       "nature": "functional",
