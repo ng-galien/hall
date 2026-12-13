@@ -382,8 +382,12 @@ test("on a computer a text and an affaire report open for writing, with the auto
   await page.getByTestId("tag-input-draft").press("Enter");
   const field = page.locator(".tag-input .hall-field");
   const label = await field.locator(".hall-field-label").boundingBox();
-  const tag = await field.locator(".tag-input-row > .hall-button").first().boundingBox();
-  expect(label!.y + label!.height).toBeLessThanOrEqual(tag!.y + 1);
+  // A tag is a button whose transparent border widens its box beyond its painted surface: the surface is compared.
+  const tagSurfaceTop = await field
+    .locator(".tag-input-row > .hall-button")
+    .first()
+    .evaluate((tag) => tag.getBoundingClientRect().top + Number.parseFloat(getComputedStyle(tag).borderTopWidth));
+  expect(label!.y + label!.height).toBeLessThanOrEqual(tagSurfaceTop + 1);
 
   await page.goto(`/app/workspace?path=seed&councilBusiness=${(await business.json()).properties.id}`);
   await expect(page.getByTestId("business-report-editor")).toBeVisible();
