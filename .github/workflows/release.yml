@@ -162,11 +162,14 @@ jobs:
           ## Nouveautés de la version 1.6.0
 
           - Le module Cimetière importe le relevé des emplacements et affiche le plan du cimetière calé sur la carte. Il enregistre les tombes anciennes connues en partie, retrouve une tombe par le nom d’un défunt ou d’un titulaire et suit les échéances des concessions et les reprises.
-          - L’agenda municipal porte des tâches partagées.
+          - L’agenda municipal porte des tâches partagées. Une tâche cochée le jour même reste à sa place, barrée, et se rouvre d’un clic.
+          - Les cartes de l’agenda et des tâches affichent les informations renseignées : lieu, participants, affaire, fin, présidence et secrétariat de séance, responsable, début des notes.
           - La conduite de séance affiche le procès-verbal de la séance précédente pour son approbation.
           - Le procès-verbal et les délibérations reprennent les arrivées et les départs des élus pendant la séance. Le modèle par défaut du procès-verbal est condensé et imprime les délibérations et les questions ouvertes en deux sections.
           - Un point de séance affiche le texte du sujet.
-          - Le connecteur MCP accepte OAuth 2.1 avec PKCE.
+          - L’appel des membres enregistre les intervenants extérieurs, avec une fonction facultative ; le public n’est pas enregistré.
+          - Le connecteur MCP se connecte par OAuth 2.1 avec PKCE, depuis la page de connexion de Hall. Il lit l’agenda d’une période (rendez-vous, séances, tâches) et gère les rendez-vous comme les tâches.
+          - Dans le menu réduit, Documents ouvre la racine des documents.
 
           ## Serveur existant
 

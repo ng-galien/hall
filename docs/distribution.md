@@ -485,7 +485,9 @@ named after the installed database with the `__hall_schema_target` suffix and
 marked by a comment. `hall migrate` creates it, and drops it when the command
 ends, whether the upgrade succeeds or fails. A target left by an upgrade made
 with 1.5.1 or an earlier release carries the same name and marker: the next
-`hall migrate` reuses it and drops it. Hall refuses to use a database of that
+schema upgrade reuses it and drops it. A `hall migrate` that finds the schema
+already current does not open the comparison and leaves such a target in place;
+drop it with `DROP DATABASE`. Hall refuses to use a database of that
 name without the marker or owned by another role, and leaves it in place.
 
 An installed database with a different fingerprint must meet the supported
