@@ -9,6 +9,7 @@ import { SectionHeader } from "../../components/ui/section-header";
 import { TodoCreateSheet } from "../../features/todos/TodoCreateSheet";
 import { TodoListRows } from "../../features/todos/TodoSection";
 import { TodoSheet } from "../../features/todos/TodoSheet";
+import { splitTodosByCompletionDay } from "../../features/todos/todoStatus";
 import { useWorkspaceReread } from "../../hooks/useWorkspaceLiveUpdates";
 import { useI18n } from "../../i18n/I18nProvider";
 import { useTodosStore } from "../../stores/todosStore";
@@ -40,7 +41,8 @@ export function HomeTodos() {
 
   useWorkspaceReread(reload);
 
-  const openTodos = todos.filter((todo) => todo.status === "open");
+  const openCount = todos.filter((todo) => todo.status === "open").length;
+  const listedTodos = splitTodosByCompletionDay(todos).current;
 
   const handleToggle = async (todo: AgendaTodo) => {
     if (todo.status === "open") await complete(todo.id);
@@ -51,7 +53,7 @@ export function HomeTodos() {
     <section className="home-block" data-testid="home-todos">
       <SectionHeader
         title={t("todos.homeTitle")}
-        count={loaded ? openTodos.length : undefined}
+        count={loaded ? openCount : undefined}
         countTestId="home-todos-count"
         commands={
           canCreate ? (
@@ -63,10 +65,10 @@ export function HomeTodos() {
         }
       />
       <RequestErrorBanner error={error} onDismiss={clearError} />
-      {openTodos.length > 0 ? (
+      {listedTodos.length > 0 ? (
         <>
           <TodoListRows
-            todos={openTodos.slice(0, visibleRows)}
+            todos={listedTodos.slice(0, visibleRows)}
             representations={representations}
             onSelect={setSelectedTodoId}
             onToggle={handleToggle}

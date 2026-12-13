@@ -22,6 +22,36 @@ export function todoStatusTone(state: TodoDueState): ListRowStatusTone {
   return "neutral";
 }
 
+/** Order of a list of tasks whatever their state: due date first, undated last, then creation. */
+export function compareTodosInList(
+  left: Pick<AgendaTodo, "id" | "dueDate" | "createdAt">,
+  right: Pick<AgendaTodo, "id" | "dueDate" | "createdAt">,
+): number {
+  if (left.dueDate !== right.dueDate) {
+    if (left.dueDate === null) return 1;
+    if (right.dueDate === null) return -1;
+    return left.dueDate.localeCompare(right.dueDate);
+  }
+  return left.createdAt.localeCompare(right.createdAt) || left.id.localeCompare(right.id);
+}
+
+/**
+ * The tasks of a list split in two: the open ones and those completed on the current day, in place in the list, and
+ * those completed on an earlier day, kept in their own group.
+ */
+export function splitTodosByCompletionDay<
+  T extends Pick<AgendaTodo, "id" | "status" | "dueDate" | "createdAt" | "completedAt">,
+>(todos: readonly T[], today: CalendarDay = calendarDay(new Date())): { current: T[]; earlier: T[] } {
+  const current: T[] = [];
+  const earlier: T[] = [];
+  for (const todo of todos) {
+    const completedToday = todo.completedAt !== null && calendarDay(new Date(todo.completedAt)) === today;
+    if (todo.status === "open" || completedToday) current.push(todo);
+    else earlier.push(todo);
+  }
+  return { current: current.sort(compareTodosInList), earlier };
+}
+
 export function addDays(base: CalendarDay, offset: number): CalendarDay {
   const date = dayDate(base);
   date.setDate(date.getDate() + offset);

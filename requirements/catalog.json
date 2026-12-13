@@ -2751,9 +2751,16 @@
         "Le bouton + Nouveau de l’agenda permet de créer un rendez-vous ou une tâche, et la bascule Rendez-vous / Tâche dans le panneau de création permet de changer d’objet avant enregistrement.",
         "Le panneau latéral de détail permet de modifier, cocher, rouvrir ou supprimer définitivement une tâche (avec confirmation en deux temps) uniquement lorsque les actions Siren correspondantes sont annoncées.",
         "L’accueil expose les tâches à faire (en retard puis prochaines échéances), et les fiches affaire et séance affichent leurs tâches rattachées avec création pré-rattachée.",
-        "Chaque carte de tâche donne son titre et son état, puis seulement les informations renseignées : responsable, affaire (sauf dans la fiche de cette affaire), séance (sauf dans la fiche de cette séance) et début des notes ; une tâche sans ces informations garde une carte d’une ligne."
+        "Chaque carte de tâche donne son titre et son état, puis seulement les informations renseignées : responsable, affaire (sauf dans la fiche de cette affaire), séance (sauf dans la fiche de cette séance) et début des notes ; une tâche sans ces informations garde une carte d’une ligne.",
+        "Dans l’agenda, l’accueil et les fiches affaire et séance, une tâche cochée aujourd’hui reste à sa place dans la liste, cochée et barrée, et un clic sur sa case la rouvre ; les tâches terminées un jour précédent restent dans le groupe replié des tâches terminées ; le compteur ne compte que les tâches ouvertes."
       ],
       "clauses": [
+        {
+          "key": "checked-task-stays",
+          "origin": "product",
+          "statement": "Mots du propriétaire du 13 décembre 2026 : « si je clique sur, le fait que c'est fait, d'accord? Le fait ça disparaît tout de suite, quoi. […] on devrait quand même, garder un peu la trace des trucs […] si voilà, quelqu'un se plante et fait OK, faut revenir dans le calendrier, rouvrir le truc, c'est vraiment pas pratique ça. »",
+          "sourceIds": []
+        },
         {
           "key": "detailed-task-cards",
           "origin": "product",

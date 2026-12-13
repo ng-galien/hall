@@ -152,3 +152,52 @@ test("shared agenda todos work end-to-end across calendar Programme, grid views,
   await page.request.post(`/api/todos/${businessTodo.id}/delete`, { data: { expectedVersion: 1 } });
   await page.request.post(`/api/todos/${meetingTodo.id}/delete`, { data: { expectedVersion: 1 } });
 });
+
+// @verifies-requirement HALL-FR-CAL-280
+test("a task checked today stays in place, checked and struck through, and one more click reopens it", async ({
+  appPage: page,
+}) => {
+  const stamp = Date.now();
+  const ids: string[] = [];
+  for (const [index, dueDate] of [formatLocalDay(1), formatLocalDay(2), formatLocalDay(3)].entries()) {
+    const response = await page.request.post("/api/todos", {
+      data: { title: `Ordered task ${index} ${stamp}`, dueDate },
+    });
+    expect(response.status(), await response.text()).toBe(201);
+    ids.push((await response.json()).properties.id as string);
+  }
+  const rowOrder = async (prefix: string) =>
+    (await page.locator(`[data-testid^="${prefix}-row-"]`).evaluateAll((rows) => rows.map((row) => row.dataset.testid)))
+      .map((testId) => testId?.slice(prefix.length + 5))
+      .filter((id): id is string => Boolean(id && ids.includes(id)));
+
+  await page.reload();
+  await page.getByTestId("navigation-calendar").click();
+  await page.getByTestId("calendar-view-list").click();
+  await expect(page.getByTestId(`calendar-todos-row-${ids[2]}`)).toBeVisible();
+  const openCount = Number(await page.getByTestId("calendar-todos-count").textContent());
+  const completed = page.waitForResponse(
+    (response) => response.url().endsWith(`/api/todos/${ids[1]}/complete`) && response.request().method() === "POST",
+  );
+  await page.getByTestId(`calendar-todos-check-${ids[1]}`).click();
+  expect((await completed).status()).toBe(200);
+  await expect(page.getByTestId(`calendar-todos-check-${ids[1]}`)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId(`calendar-todos-row-${ids[1]}`)).toHaveClass(/todo-row-completed/);
+  await expect(page.getByTestId("calendar-todos-count")).toHaveText(String(openCount - 1));
+  expect(await rowOrder("calendar-todos")).toEqual(ids);
+  await expect(page.getByTestId("calendar-todos-completed-toggle")).toHaveCount(0);
+
+  await page.getByTestId("navigation-overview").click();
+  await expect(page.getByTestId(`home-todo-row-${ids[1]}`)).toHaveClass(/todo-row-completed/);
+  await expect(page.getByTestId("home-todos-count")).toHaveText(String(openCount - 1));
+  await page.getByTestId("home-todos-all").click();
+
+  const reopened = page.waitForResponse(
+    (response) => response.url().endsWith(`/api/todos/${ids[1]}/reopen`) && response.request().method() === "POST",
+  );
+  await page.getByTestId(`calendar-todos-check-${ids[1]}`).click();
+  expect((await reopened).status()).toBe(200);
+  await expect(page.getByTestId(`calendar-todos-check-${ids[1]}`)).toHaveAttribute("aria-pressed", "false");
+  await expect(page.getByTestId("calendar-todos-count")).toHaveText(String(openCount));
+  expect(await rowOrder("calendar-todos")).toEqual(ids);
+});

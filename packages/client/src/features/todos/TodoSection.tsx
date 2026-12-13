@@ -8,7 +8,7 @@ import { ListRow, type ListRowFact, type ListRowStatus, ListRows } from "../../c
 import { useI18n } from "../../i18n/I18nProvider";
 import { markdownExcerpt } from "../../lib/markdownExcerpt";
 import { todoCapabilities } from "../../stores/todosStore";
-import { formatShortTodoDate, todoDueState, todoStatusTone } from "./todoStatus";
+import { formatShortTodoDate, splitTodosByCompletionDay, todoDueState, todoStatusTone } from "./todoStatus";
 import "./todos.css";
 
 export function useTodoStatusPill() {
@@ -164,15 +164,15 @@ export function TodoSection({
   const [open, setOpen] = useState(defaultOpen);
   const [showCompleted, setShowCompleted] = useState(false);
 
-  const openTodos = todos.filter((todo) => todo.status === "open");
-  const completedTodos = todos.filter((todo) => todo.status === "completed");
+  const openCount = todos.filter((todo) => todo.status === "open").length;
+  const { current: listedTodos, earlier: completedTodos } = splitTodosByCompletionDay(todos);
 
   return (
     <CollapsibleSection
       className={className ? `todo-section ${className}` : "todo-section"}
       testId={testId}
       title={title}
-      count={openTodos.length}
+      count={openCount}
       open={open}
       onOpenChange={setOpen}
       actions={
@@ -184,9 +184,9 @@ export function TodoSection({
         ) : undefined
       }
     >
-      {openTodos.length > 0 ? (
+      {listedTodos.length > 0 ? (
         <TodoListRows
-          todos={openTodos}
+          todos={listedTodos}
           representations={representations}
           onSelect={onSelect}
           onToggle={onToggle}

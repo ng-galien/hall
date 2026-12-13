@@ -312,6 +312,71 @@ test("TodoSection hides completed rows behind toggle and disables check buttons 
 });
 
 // @verifies-requirement HALL-FR-CAL-280
+test("a task completed today stays in place, checked and struck through; earlier ones stay in the folded group", async () => {
+  const now = new Date();
+  const yesterday = new Date(now.getTime() - 36 * 60 * 60 * 1000);
+  const first = makeTodo({ id: "a1111111-1111-4111-8111-111111111111", title: "Première", dueDate: "2026-12-01" });
+  const doneToday = makeTodo({
+    id: "a2222222-2222-4222-8222-222222222222",
+    title: "Faite aujourd’hui",
+    dueDate: "2026-12-02",
+    status: "completed",
+    completedAt: now.toISOString(),
+    completedBy: { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", displayName: "Secrétaire" },
+  });
+  const last = makeTodo({ id: "a3333333-3333-4333-8333-333333333333", title: "Dernière", dueDate: "2026-12-03" });
+  const doneBefore = makeTodo({
+    id: "a4444444-4444-4444-8444-444444444444",
+    title: "Faite hier",
+    status: "completed",
+    completedAt: yesterday.toISOString(),
+    completedBy: { id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", displayName: "Secrétaire" },
+  });
+  const toggled = [];
+  const view = mount(
+    createElement(mod.TodoSection, {
+      title: "Tâches",
+      testId: "today-todos",
+      todos: [first, last, doneToday, doneBefore],
+      representations: { [doneToday.id]: makeTodoRepresentation(doneToday, ["todo.reopen"]) },
+      canCreate: false,
+      onSelect: () => undefined,
+      onToggle: (todo) => {
+        toggled.push(todo.id);
+      },
+    }),
+  );
+  await view.render();
+  const rows = [...document.querySelectorAll('[data-testid^="today-todos-row-"]')].map((row) =>
+    row.getAttribute("data-testid"),
+  );
+  assert.deepEqual(rows, [
+    `today-todos-row-${first.id}`,
+    `today-todos-row-${doneToday.id}`,
+    `today-todos-row-${last.id}`,
+  ]);
+  const doneRow = document.querySelector(`[data-testid="today-todos-row-${doneToday.id}"]`);
+  assert.ok(doneRow.classList.contains("todo-row-completed"));
+  const doneCheck = document.querySelector(`[data-testid="today-todos-check-${doneToday.id}"]`);
+  assert.equal(doneCheck.getAttribute("aria-pressed"), "true");
+  assert.equal(doneCheck.disabled, false);
+  await act(async () => {
+    doneCheck.click();
+  });
+  assert.deepEqual(toggled, [doneToday.id]);
+  assert.equal(document.querySelector('[data-testid="today-todos-count"]').textContent, "2");
+  const toggle = document.querySelector('[data-testid="today-todos-completed-toggle"]');
+  assert.match(toggle.textContent, /\(1\)/);
+  assert.equal(document.querySelector(`[data-testid="today-todos-row-${doneBefore.id}"]`), null);
+  await act(async () => {
+    toggle.click();
+  });
+  assert.ok(document.querySelector(`[data-testid="today-todos-row-${doneBefore.id}"]`));
+  assert.equal(document.querySelectorAll(`[data-testid="today-todos-row-${doneToday.id}"]`).length, 1);
+  await view.unmount();
+});
+
+// @verifies-requirement HALL-FR-CAL-280
 test("a task row shows its assignee, business, meeting and notes, and nothing for what is missing", async () => {
   const rich = makeTodo({
     id: "44444444-4444-4444-8444-444444444444",
