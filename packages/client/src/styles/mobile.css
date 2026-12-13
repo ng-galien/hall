@@ -6,6 +6,8 @@
   /* While a text or a spreadsheet is being written, pulling the page down does not reload it. */
   .app-main:has([data-editing="true"]) { overscroll-behavior-y: contain; }
   .page-content, .workbench { padding: var(--hall-space-4); }
+  /* The writing screen of a point of the minutes starts right under the header, with its writing bar. */
+  .page-content.minutes-editorial-page[data-writing="true"] { padding: 0; }
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   .page-actions, .workbench-header, .workbench-header-side { flex-wrap: wrap; }
   .collection-toolbar { flex-wrap: wrap; }
