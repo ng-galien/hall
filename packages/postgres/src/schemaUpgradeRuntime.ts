@@ -70,6 +70,7 @@ export async function openHallSchemaUpgradeRuntime(
     }
     targetOwned = true;
     target = new Pool({ connectionString: targetUrl.toString(), max: 2 });
+    target.on("error", ignoreForcedTermination);
     await materializeTarget(target, manifest);
     workspaceRoot = await mkdtemp(join(tmpdir(), "hall-schema-upgrade-"));
     daemon = await runtime.launch({ workspaceRoots: [workspaceRoot] });
@@ -177,6 +178,11 @@ export function assertSchemaTargetDatabaseState(
   if (state.marker !== expectedMarker || state.owner !== state.current_user) {
     throw new Error(`Hall refuses to reuse unowned or unmarked schema target database ${targetDatabase}`);
   }
+}
+
+/** The forced drop of the comparison database ends its connections; an idle one reports it as an error. */
+function ignoreForcedTermination(error: Error & { code?: string }): void {
+  if (error.code !== "57P01") throw error;
 }
 
 async function dropTargetDatabase(maintenance: Client, targetDatabase: string): Promise<void> {

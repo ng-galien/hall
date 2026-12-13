@@ -4,9 +4,11 @@ import { dirname, join } from "node:path";
 
 const require = createRequire(import.meta.url);
 
-/** Keeps the install source independent of the working directory introduced by RPM 6. */
+/**
+ * Keeps the install source independent of the working directory introduced by RPM 6. The package exports only its
+ * entry point: the template sits beside it, in resources/.
+ */
 export async function prepareRpmTemplate() {
-  // The package exports only its entry point: the template sits beside it, in resources/.
   const template = join(dirname(require.resolve("electron-installer-redhat")), "..", "resources", "spec.ejs");
   const source = await readFile(template, "utf8");
   const relativeSource = " usr/* %{buildroot}/usr/";
