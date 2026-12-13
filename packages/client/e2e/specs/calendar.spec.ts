@@ -747,6 +747,124 @@ test("calendar lists the coming appointments by day and reaches a period through
   await page.request.delete(`/api/resources/${id}`);
 });
 
+// @verifies-requirement HALL-FR-CAL-220
+// @verifies-requirement HALL-FR-CAL-280
+test("calendar and task cards show the facts they carry and nothing for what is missing", async ({ appPage: page }) => {
+  test.setTimeout(120_000);
+  await page.clock.setFixedTime(new Date("2026-09-12T12:00:00Z"));
+  const stamp = Date.now();
+  const business = (await (await page.request.get("/api/council-business/workspace-items")).json()).entities[0]
+    .properties as { id: string; title: string; folderPath: string | null };
+  const contact = (await (await page.request.get("/api/contacts")).json()).entities[0].properties as {
+    id: string;
+    firstName: string;
+    lastName: string;
+  };
+  const meeting = (await (await page.request.get("/api/council-meetings")).json()).entities[0].properties as {
+    id: string;
+    number: number;
+  };
+  const scheduled = await page.request.put(`/api/council-meetings/${meeting.id}/schedule`, {
+    data: { scheduledAt: "2026-09-16T16:00:00.000Z", location: "Salle des fêtes" },
+  });
+  expect(scheduled.ok(), await scheduled.text()).toBeTruthy();
+  const createEvent = async (name: string, path: string, document: Record<string, unknown>) => {
+    const response = await page.request.post("/api/resources", { data: { kind: "event", path, name, document } });
+    expect(response.status(), await response.text()).toBe(201);
+    return (await response.json()).properties.id as string;
+  };
+  const rich = await createEvent(
+    `Rich appointment ${stamp}`,
+    business.folderPath ? `${business.folderPath}/${business.title}` : business.title,
+    {
+      content: "## Agenda\n\n**Budget** review with the _treasurer_",
+      location: "Mairie, bureau du maire",
+      schedule: { kind: "timed", start: "2026-09-15T08:00:00.000Z", end: "2026-09-15T09:30:00.000Z" },
+      participants: [
+        { kind: "contact", contactId: contact.id },
+        { kind: "guest", name: "Guest Martin" },
+      ],
+    },
+  );
+  const poor = await createEvent(`Poor appointment ${stamp}`, "", {
+    content: "",
+    location: "",
+    schedule: { kind: "timed", start: "2026-09-15T12:00:00.000Z", end: "2026-09-15T13:00:00.000Z" },
+    participants: [],
+  });
+  const createTodo = async (data: Record<string, unknown>) => {
+    const response = await page.request.post("/api/todos", { data });
+    expect(response.status(), await response.text()).toBe(201);
+    return (await response.json()).properties.id as string;
+  };
+  const richTodo = await createTodo({
+    title: `Rich task ${stamp}`,
+    dueDate: "2026-09-20",
+    assigneeContactId: contact.id,
+    councilBusinessId: business.id,
+    councilMeetingId: meeting.id,
+    notesMarkdown: "- Call the **prefecture** first",
+  });
+  const poorTodo = await createTodo({ title: `Poor task ${stamp}` });
+
+  await page.reload();
+  await page.getByTestId("navigation-calendar").click();
+  await page.getByTestId("calendar-view-list").click();
+  const richCard = page.getByTestId(`calendar-list-item-${rich}`);
+  await expect(richCard).toContainText(/\d+ h 00 – \d+ h 30/);
+  await expect(page.getByTestId(`calendar-list-location-${rich}`)).toHaveText("Mairie, bureau du maire");
+  await expect(page.getByTestId(`calendar-list-participants-${rich}`)).toContainText(
+    `${contact.firstName} ${contact.lastName}`,
+  );
+  await expect(page.getByTestId(`calendar-list-participants-${rich}`)).toContainText("Guest Martin");
+  await expect(page.getByTestId(`calendar-list-business-${rich}`)).toHaveText(business.title);
+  await expect(page.getByTestId(`calendar-list-notes-${rich}`)).toHaveText("Agenda Budget review with the treasurer");
+  const poorCard = page.getByTestId(`calendar-list-item-${poor}`);
+  await expect(poorCard).toContainText(/\d+ h 00 – \d+ h 00/);
+  await expect(poorCard.locator(".list-row-facts, .list-row-fact")).toHaveCount(0);
+  await expect(page.getByTestId(`calendar-list-location-meeting-${meeting.id}`)).toHaveText("Salle des fêtes");
+  await expect(page.getByTestId(`calendar-list-chair-meeting-${meeting.id}`)).toHaveCount(0);
+  await expect(page.getByTestId(`calendar-todos-assignee-${richTodo}`)).toContainText(contact.lastName);
+  await expect(page.getByTestId(`calendar-todos-business-${richTodo}`)).toHaveText(business.title);
+  await expect(page.getByTestId(`calendar-todos-meeting-${richTodo}`)).toContainText(String(meeting.number));
+  await expect(page.getByTestId(`calendar-todos-notes-${richTodo}`)).toHaveText("Call the prefecture first");
+  await expect(
+    page.getByTestId(`calendar-todos-row-${poorTodo}`).locator(".list-row-facts, .list-row-fact"),
+  ).toHaveCount(0);
+
+  const members = (await (await page.request.get("/api/council-members")).json()).entities
+    .map((entry: { properties: { id: string; contactId: string; active: boolean } }) => entry.properties)
+    .filter((member: { active: boolean }) => member.active);
+  const officers = await page.request.put(`/api/council-meetings/${meeting.id}/officers`, {
+    data: { chairMemberId: members[0].id, secretaryMemberId: members[1].id },
+  });
+  expect(officers.ok(), await officers.text()).toBeTruthy();
+  const chairContact = (await (await page.request.get(`/api/contacts/${members[0].contactId}`)).json()).properties;
+  await page.reload();
+  await page.getByTestId("navigation-calendar").click();
+  await page.getByTestId("calendar-view-list").click();
+  await expect(page.getByTestId(`calendar-list-chair-meeting-${meeting.id}`)).toHaveText(
+    `Chair: ${chairContact.firstName} ${chairContact.lastName}`,
+  );
+  await expect(page.getByTestId(`calendar-list-secretary-meeting-${meeting.id}`)).toContainText("Secretary: ");
+
+  for (const width of [320, 375, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(richCard).toBeVisible();
+    const layout = await page.getByTestId("calendar-programme").evaluate((programme) => ({
+      overflow: programme.scrollWidth - programme.clientWidth,
+      split: [...programme.querySelectorAll(".list-row-facts-item")].filter((item) => {
+        const icon = item.querySelector(".list-row-facts-icon")?.getBoundingClientRect();
+        const text = item.querySelector(".list-row-facts-text")?.getBoundingClientRect();
+        return !icon || !text || Math.abs(icon.top + icon.height / 2 - (text.top + text.height / 2)) > 4;
+      }).length,
+    }));
+    expect(layout, `width ${width}`).toEqual({ overflow: 0, split: 0 });
+  }
+  await page.request.delete(`/api/resources/${rich}`);
+  await page.request.delete(`/api/resources/${poor}`);
+});
+
 test.describe("calendar on a touch phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 

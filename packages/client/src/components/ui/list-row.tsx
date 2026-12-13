@@ -19,14 +19,11 @@ type ListRowOpen =
   | { onOpen: () => void; to?: never; state?: never }
   | { to?: never; onOpen?: never; state?: never };
 
-/** Large row of a short list, such as the members of the council: larger initials and name, more lines of facts. */
-type ListRowSize =
-  | { size?: never; lines?: never }
-  | {
-      size: "large";
-      /** Lines of facts under the second line; each wraps over two lines at most and ends with an ellipsis. */
-      lines: ReactNode[];
-    };
+/** Large row of a short list, such as the members of the council: larger initials and name. */
+type ListRowSize = { size?: "large" };
+
+/** A fact written with its icon, such as a place or a person; the icon never leaves the start of its text. */
+export type ListRowFact = { key: string; icon: ReactNode; label: ReactNode; testId?: string };
 
 export type ListRowProps = Omit<ComponentPropsWithoutRef<"li">, "title" | "children"> &
   ListRowOpen &
@@ -40,6 +37,10 @@ export type ListRowProps = Omit<ComponentPropsWithoutRef<"li">, "title" | "child
     /** Second line: type, date, place or any short fact. */
     detail?: ReactNode;
     status?: ListRowStatus;
+    /** Facts under the second line, each with its icon, side by side and passing to the next line between two facts. */
+    facts?: readonly ListRowFact[];
+    /** Lines of facts under the second line; each wraps over two lines at most and ends with an ellipsis. */
+    lines?: ReactNode[];
     /** Additional facts shown from 1000 pixels wide and hidden on a phone. */
     wide?: ReactNode;
     /** One button for a Siren action available to the user; the caller omits it otherwise. */
@@ -76,6 +77,7 @@ export function ListRow({
   title,
   detail,
   status,
+  facts,
   wide,
   size,
   lines,
@@ -122,6 +124,18 @@ export function ListRow({
           <span className="list-row-detail">
             {detail ? <span className="list-row-detail-text">{detail}</span> : null}
             {phone ? statusTag : null}
+          </span>
+        ) : null}
+        {facts && facts.length > 0 ? (
+          <span className="list-row-facts">
+            {facts.map((fact) => (
+              <span key={fact.key} className="list-row-facts-item" data-testid={fact.testId}>
+                <span className="list-row-facts-icon" aria-hidden="true">
+                  {fact.icon}
+                </span>
+                <span className="list-row-facts-text">{fact.label}</span>
+              </span>
+            ))}
           </span>
         ) : null}
         {Children.map(lines, (line) => (line ? <span className="list-row-fact">{line}</span> : null))}

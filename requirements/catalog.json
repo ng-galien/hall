@@ -2591,11 +2591,17 @@
       "statement": "L’agenda présente aussi en liste les rendez-vous et les séances à venir, groupés par jour.",
       "acceptanceCriteria": [
         "La vue « Liste » se choisit à côté des vues mois, semaine et jour et montre, à partir d’aujourd’hui ou de la date choisie, les rendez-vous et les séances planifiées groupés par jour dans l’ordre du temps.",
-        "Chaque ligne donne l’heure ou « Toute la journée », le titre et le lieu ; un rendez-vous de plusieurs jours apparaît sous chacun de ses jours.",
+        "Chaque carte donne l’horaire (début et fin d’un rendez-vous, « Toute la journée », la fin au dernier jour d’un rendez-vous de plusieurs jours, l’heure d’une séance) et le titre, puis seulement les informations renseignées : lieu, participants, affaire du rendez-vous, présidence et secrétariat de la séance, début des notes ; une information absente n’occupe aucune ligne et n’est jamais écrite « non renseignée ». Un rendez-vous de plusieurs jours apparaît sous chacun de ses jours.",
         "Toucher une ligne ouvre le rendez-vous ou la séance comme depuis le calendrier.",
         "Sans rendez-vous ni séance à venir, la liste l’écrit."
       ],
       "clauses": [
+        {
+          "key": "detailed-cards",
+          "origin": "product",
+          "statement": "Mots du propriétaire du 13 décembre 2026 : « il faudrait que en fait, la carte, elle soit plus détaillée […] Quand il y a par exemple, qui le fait, où ça, enfin, tu ne remplis pas quand c'est non renseigné, hein, mais quand il y a des données en plus, faut essayer de les afficher dans ces cartes. » ; « C'est la même chose pour les to do, hein. »",
+          "sourceIds": []
+        },
         {
           "key": "upcoming-list",
           "origin": "product",
@@ -2744,9 +2750,16 @@
         "Dans l’agenda, l’onglet Programme remplace Liste, affiche la section Tâches et la section Rendez-vous et séances, et propose sur grand écran une bascule Empilé / Côte à côte ; les tâches datées apparaissent dans les vues Jour, Semaine et Mois.",
         "Le bouton + Nouveau de l’agenda permet de créer un rendez-vous ou une tâche, et la bascule Rendez-vous / Tâche dans le panneau de création permet de changer d’objet avant enregistrement.",
         "Le panneau latéral de détail permet de modifier, cocher, rouvrir ou supprimer définitivement une tâche (avec confirmation en deux temps) uniquement lorsque les actions Siren correspondantes sont annoncées.",
-        "L’accueil expose les tâches à faire (en retard puis prochaines échéances), et les fiches affaire et séance affichent leurs tâches rattachées avec création pré-rattachée."
+        "L’accueil expose les tâches à faire (en retard puis prochaines échéances), et les fiches affaire et séance affichent leurs tâches rattachées avec création pré-rattachée.",
+        "Chaque carte de tâche donne son titre et son état, puis seulement les informations renseignées : responsable, affaire (sauf dans la fiche de cette affaire), séance (sauf dans la fiche de cette séance) et début des notes ; une tâche sans ces informations garde une carte d’une ligne."
       ],
       "clauses": [
+        {
+          "key": "detailed-task-cards",
+          "origin": "product",
+          "statement": "Mots du propriétaire du 13 décembre 2026, à propos des cartes de l’agenda : « quand il y a des données en plus, faut essayer de les afficher dans ces cartes. » ; « C'est la même chose pour les to do, hein. »",
+          "sourceIds": []
+        },
         {
           "key": "programme-layout",
           "origin": "product",

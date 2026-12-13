@@ -1,11 +1,12 @@
 import type { AgendaTodo, SirenEntity } from "@hall/api-contract";
 import { useState } from "react";
-import { AddIcon, CheckIcon } from "../../components/icons";
+import { AddIcon, CheckIcon, CouncilBusinessIcon, CouncilIcon, MemberIcon } from "../../components/icons";
 import { Button } from "../../components/ui/button";
 import { CollapsibleSection } from "../../components/ui/collapsible-section";
 import { type CalendarDay, calendarDay } from "../../components/ui/date-picker";
-import { ListRow, type ListRowStatus, ListRows } from "../../components/ui/list-row";
+import { ListRow, type ListRowFact, type ListRowStatus, ListRows } from "../../components/ui/list-row";
 import { useI18n } from "../../i18n/I18nProvider";
+import { markdownExcerpt } from "../../lib/markdownExcerpt";
 import { todoCapabilities } from "../../stores/todosStore";
 import { formatShortTodoDate, todoDueState, todoStatusTone } from "./todoStatus";
 import "./todos.css";
@@ -67,13 +68,29 @@ export function TodoListRows({
         const capabilities = todoCapabilities(representations[todo.id]);
         const canToggle = todo.status === "open" ? capabilities.complete : capabilities.reopen;
         const pending = pendingIds.has(todo.id);
-        const facts = [
-          !hideBusiness && todo.councilBusiness ? todo.councilBusiness.title : null,
-          !hideMeeting && todo.councilMeeting
-            ? t("calendar.meetingLabel", { number: String(todo.councilMeeting.number) })
-            : null,
-          todo.assignee ? todo.assignee.name : null,
-        ].filter(Boolean);
+        const facts: ListRowFact[] = [];
+        if (todo.assignee)
+          facts.push({
+            key: "assignee",
+            icon: <MemberIcon />,
+            label: todo.assignee.name,
+            testId: `${testIdPrefix}-assignee-${todo.id}`,
+          });
+        if (!hideBusiness && todo.councilBusiness)
+          facts.push({
+            key: "business",
+            icon: <CouncilBusinessIcon />,
+            label: todo.councilBusiness.title,
+            testId: `${testIdPrefix}-business-${todo.id}`,
+          });
+        if (!hideMeeting && todo.councilMeeting)
+          facts.push({
+            key: "meeting",
+            icon: <CouncilIcon />,
+            label: t("calendar.meetingLabel", { number: String(todo.councilMeeting.number) }),
+            testId: `${testIdPrefix}-meeting-${todo.id}`,
+          });
+        const notes = markdownExcerpt(todo.notesMarkdown);
         return (
           <ListRow
             key={todo.id}
@@ -96,7 +113,16 @@ export function TodoListRows({
               onClick: () => void toggleRow(todo),
             }}
             title={todo.title}
-            detail={facts.length > 0 ? facts.join(" · ") : undefined}
+            facts={facts}
+            lines={
+              notes
+                ? [
+                    <span key="notes" data-testid={`${testIdPrefix}-notes-${todo.id}`}>
+                      {notes}
+                    </span>,
+                  ]
+                : undefined
+            }
             status={statusPill(todo)}
           />
         );

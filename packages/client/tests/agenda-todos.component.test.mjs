@@ -151,6 +151,8 @@ beforeAll(async () => {
     writeFileSync(
       entry,
       `export * from ${JSON.stringify(join(clientRoot, "src/features/todos/todoStatus.ts"))};\n` +
+        `export { CalendarList } from ${JSON.stringify(join(clientRoot, "src/features/calendar/CalendarList.tsx"))};\n` +
+        `export { markdownExcerpt } from ${JSON.stringify(join(clientRoot, "src/lib/markdownExcerpt.ts"))};\n` +
         `export { TodoSection } from ${JSON.stringify(join(clientRoot, "src/features/todos/TodoSection.tsx"))};\n` +
         `export { TodoCreateSheet } from ${JSON.stringify(join(clientRoot, "src/features/todos/TodoCreateSheet.tsx"))};\n` +
         `export { TodoSheet } from ${JSON.stringify(join(clientRoot, "src/features/todos/TodoSheet.tsx"))};\n` +
@@ -306,6 +308,128 @@ test("TodoSection hides completed rows behind toggle and disables check buttons 
   assert.equal(toggleCompleted.getAttribute("aria-pressed"), "true");
   assert.ok(document.querySelector(`[data-testid="programme-todos-row-${completed.id}"]`));
 
+  await view.unmount();
+});
+
+// @verifies-requirement HALL-FR-CAL-280
+test("a task row shows its assignee, business, meeting and notes, and nothing for what is missing", async () => {
+  const rich = makeTodo({
+    id: "44444444-4444-4444-8444-444444444444",
+    title: "Préparer la salle",
+    assigneeContactId: "55555555-5555-4555-8555-555555555555",
+    assignee: { id: "55555555-5555-4555-8555-555555555555", name: "Marie Martin" },
+    councilBusinessId: "66666666-6666-4666-8666-666666666666",
+    councilBusiness: {
+      id: "66666666-6666-4666-8666-666666666666",
+      title: "Réfection du lavoir",
+      path: "Affaires",
+      slug: "refection-du-lavoir",
+    },
+    councilMeetingId: "77777777-7777-4777-8777-777777777777",
+    councilMeeting: { id: "77777777-7777-4777-8777-777777777777", number: 12, scheduledAt: null },
+    notesMarkdown: "# Matériel\n\n- **Chaises** et _tables_",
+  });
+  const poor = makeTodo({ id: "88888888-8888-4888-8888-888888888888", title: "Relancer le préfet", dueDate: null });
+  const section = (hideBusiness) =>
+    createElement(mod.TodoSection, {
+      title: "Tâches",
+      testId: "facts-todos",
+      todos: [rich, poor],
+      representations: {},
+      canCreate: false,
+      onSelect: () => undefined,
+      onToggle: () => undefined,
+      hideBusiness,
+    });
+  const view = mount(section(false));
+  await view.render();
+  const text = (id) => document.querySelector(`[data-testid="${id}"]`)?.textContent;
+  assert.equal(text(`facts-todos-assignee-${rich.id}`), "Marie Martin");
+  assert.equal(text(`facts-todos-business-${rich.id}`), "Réfection du lavoir");
+  assert.match(text(`facts-todos-meeting-${rich.id}`), /12/);
+  assert.equal(text(`facts-todos-notes-${rich.id}`), "Matériel Chaises et tables");
+  const poorRow = document.querySelector(`[data-testid="facts-todos-row-${poor.id}"]`);
+  assert.equal(poorRow.querySelectorAll(".list-row-facts, .list-row-fact, .list-row-detail-text").length, 0);
+  await view.render(section(true));
+  assert.equal(document.querySelector(`[data-testid="facts-todos-business-${rich.id}"]`), null);
+  assert.ok(document.querySelector(`[data-testid="facts-todos-assignee-${rich.id}"]`));
+  await view.unmount();
+});
+
+// @verifies-requirement HALL-FR-CAL-220
+test("an appointment card shows its hours, place, people, business and notes; a bare one keeps its hours and title", async () => {
+  assert.equal(mod.markdownExcerpt(""), "");
+  assert.equal(
+    mod.markdownExcerpt("## Ordre\n\n1. [Budget](https://example.org) **voté**\n\n---"),
+    "Ordre Budget voté",
+  );
+  const local = (day, hour) => new Date(`${day}T${hour}:00`).toISOString();
+  const occurrences = [
+    {
+      id: "rich",
+      title: "Réunion de chantier",
+      start: local("2026-09-15", "10:00"),
+      end: local("2026-09-15", "11:30"),
+      allDay: false,
+      location: "Lavoir",
+      resourceId: "rich",
+      participants: { names: ["Marie Martin", "Paul Invité"], unnamed: 2 },
+      councilBusiness: "Réfection du lavoir",
+      notes: "Apporter les plans",
+    },
+    {
+      id: "bare",
+      title: "Permanence",
+      start: local("2026-09-15", "14:00"),
+      end: local("2026-09-15", "15:00"),
+      allDay: false,
+      resourceId: "bare",
+      participants: { names: [], unnamed: 0 },
+    },
+    {
+      id: "trip",
+      title: "Congrès",
+      start: local("2026-09-16", "16:00"),
+      end: local("2026-09-18", "10:00"),
+      allDay: false,
+      resourceId: "trip",
+      participants: { names: [], unnamed: 3 },
+    },
+    {
+      id: "meeting-1",
+      title: "Conseil",
+      start: local("2026-09-17", "18:00"),
+      allDay: false,
+      meetingReference: "1",
+      location: "Salle des fêtes",
+      chair: "Marie Martin",
+      meetingPhase: "inProgress",
+    },
+  ];
+  const view = mount(createElement(mod.CalendarList, { occurrences, from: "2026-09-14", onOpen: () => undefined }));
+  await view.render();
+  const text = (id) => document.querySelector(`[data-testid="${id}"]`)?.textContent;
+  const card = (day, id) =>
+    document.querySelector(`[data-testid="calendar-list-day-${day}"] [data-testid="calendar-list-item-${id}"]`);
+  assert.match(card("2026-09-15", "rich").textContent, /10 h 00 – 11 h 30/);
+  assert.equal(text("calendar-list-location-rich"), "Lavoir");
+  assert.equal(text("calendar-list-participants-rich"), "Marie Martin, Paul Invité +2");
+  assert.equal(text("calendar-list-business-rich"), "Réfection du lavoir");
+  assert.equal(text("calendar-list-notes-rich"), "Apporter les plans");
+  assert.match(card("2026-09-15", "bare").textContent, /14 h 00 – 15 h 00/);
+  assert.equal(
+    card("2026-09-15", "bare").querySelectorAll(".list-row-facts, .list-row-fact, .list-row-detail").length,
+    0,
+  );
+  assert.match(card("2026-09-16", "trip").textContent, /16 h 00 – 18 .+, 10 h 00/);
+  assert.doesNotMatch(card("2026-09-17", "trip").textContent, /h 00/);
+  assert.match(card("2026-09-18", "trip").textContent, /10 h 00/);
+  assert.match(text("calendar-list-participants-trip"), /3/);
+  assert.match(card("2026-09-17", "meeting-1").textContent, /18 h 00/);
+  assert.equal(text("calendar-list-location-meeting-1"), "Salle des fêtes");
+  assert.match(text("calendar-list-chair-meeting-1"), /Marie Martin/);
+  assert.equal(document.querySelector('[data-testid="calendar-list-secretary-meeting-1"]'), null);
+  assert.ok(card("2026-09-17", "meeting-1").querySelector(".list-row-status"));
   await view.unmount();
 });
 

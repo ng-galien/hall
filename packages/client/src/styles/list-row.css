@@ -181,6 +181,18 @@
   }
 
   /* @implements-requirement HALL-FR-LAY-060 */
+  /* Facts written with their icon stand side by side and pass to the next line between two facts, never between an
+     icon and its text; a fact longer than the line ends with an ellipsis. A row that carries facts keeps its head and
+     its state at the top, beside its first lines. */
+  .list-row-facts { display: flex; min-width: 0; flex-wrap: wrap; column-gap: var(--hall-space-3); row-gap: var(--hall-space-0-5); color: var(--hall-color-text-muted); font-size: var(--hall-font-size-body); line-height: var(--hall-line-height-body-small); }
+  .list-row-facts-item { display: inline-flex; min-width: 0; max-width: 100%; align-items: center; gap: var(--hall-space-1); white-space: nowrap; }
+  .list-row-facts-icon { display: inline-grid; flex: none; place-items: center; font-size: var(--hall-font-size-icon); }
+  .list-row-facts-text { overflow: hidden; min-width: 0; text-overflow: ellipsis; }
+  .list-row-main:has(> .list-row-text > :is(.list-row-facts, .list-row-fact)) { align-items: flex-start; }
+  .list-row:not([data-size="large"]) > .list-row-line:has(> .list-row-main > .list-row-text > :is(.list-row-facts, .list-row-fact)) { align-items: flex-start; }
+  .list-row:not([data-size="large"]) .list-row-main:has(> .list-row-text > :is(.list-row-facts, .list-row-fact)) > .list-row-status { align-self: flex-start; }
+
+  /* @implements-requirement HALL-FR-LAY-060 */
   /* A row with additional facts measures its own width: the facts show on a wide row only. */
   .list-row:has(> .list-row-line > .list-row-main > .list-row-wide) { container-type: inline-size; }
   @container (max-width: 760px) {
@@ -206,13 +218,14 @@
      step above it. */
   @media (pointer: fine) {
     .list-row-main { padding-block: var(--hall-space-1-5); }
-    .list-row-main:has(> .list-row-text > :is(.list-row-detail, .list-row-overline, .list-row-fact)) { min-height: var(--hall-size-list-row-pointer-double); }
+    .list-row-main:has(> .list-row-text > :is(.list-row-detail, .list-row-overline, .list-row-fact, .list-row-facts)) { min-height: var(--hall-size-list-row-pointer-double); }
     .list-row-list,
     .list-row { --list-row-head-width: var(--hall-size-control); }
     .list-row-head .type-icon { width: var(--hall-size-glyph-compact); height: var(--hall-size-glyph-compact); font-size: var(--hall-font-size-icon-large); }
     .list-row-title { font-size: var(--hall-font-size-body); line-height: var(--hall-line-height-body-small); }
     .list-row-detail,
     .list-row-wide,
+    .list-row-facts,
     .list-row-fact { font-size: var(--hall-font-size-caption); line-height: var(--hall-line-height-caption); }
     /* A state keeps the size of the states written outside the rows. */
     /* The tag keeps its 20-pixel line and takes no more room than the line of the facts it stands on. */

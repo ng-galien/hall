@@ -22,9 +22,14 @@ import {
 } from "../../components/ui/dropdown-menu";
 import { useWorkspaceReread } from "../../hooks/useWorkspaceLiveUpdates";
 import { useI18n } from "../../i18n/I18nProvider";
+import { markdownExcerpt } from "../../lib/markdownExcerpt";
 import { CouncilMeetingPage } from "../../pages/council-meetings/CouncilMeetingPage";
+import { businessFolderPath } from "../../pages/workspace/paths";
 import { usePhoneLayout } from "../../shell/usePhoneLayout";
+import { useContactsStore } from "../../stores/contactsStore";
+import { useCouncilBusinessStore } from "../../stores/councilBusinessStore";
 import { useCouncilMeetingsStore } from "../../stores/councilMeetingsStore";
+import { useCouncilMembersStore } from "../../stores/councilMembersStore";
 import { useTodosStore } from "../../stores/todosStore";
 import { useWorkspaceResourcesStore } from "../../stores/workspaceResourcesStore";
 import { formatMeetingLabel } from "../council-meetings/meetingPresentation";
@@ -108,6 +113,9 @@ export function CalendarPage() {
   const contextMenuListeners = useRef(new WeakMap<HTMLElement, EventListener>());
   const resources = useWorkspaceResourcesStore();
   const meetings = useCouncilMeetingsStore((state) => state.meetings);
+  const contacts = useContactsStore((state) => state.contacts);
+  const members = useCouncilMembersStore((state) => state.members);
+  const businesses = useCouncilBusinessStore((state) => state.businesses);
   const todos = useTodosStore((state) => state.todos);
   const todoRepresentations = useTodosStore((state) => state.representations);
   const canCreateTodo = useTodosStore((state) => state.canCreate);
@@ -190,16 +198,35 @@ export function CalendarPage() {
     () => api()?.next(),
   );
   const eventResources = Object.values(resources.details).filter((entry) => entry.kind === "event");
+  const contactName = (contactId: string) => {
+    const contact = contacts.find((entry) => entry.id === contactId);
+    return contact ? `${contact.firstName} ${contact.lastName}` : null;
+  };
+  const memberName = (memberId: string | null) => {
+    const member = memberId ? members.find((entry) => entry.id === memberId) : undefined;
+    return member ? `${member.contact.firstName} ${member.contact.lastName}` : undefined;
+  };
   const occurrences: CalendarOccurrence[] = [
-    ...eventResources.map((entry) => ({
-      id: entry.id,
-      title: entry.name,
-      start: entry.document.schedule.start,
-      end: entry.document.schedule.end,
-      allDay: entry.document.schedule.kind === "allDay",
-      location: entry.document.location,
-      resourceId: entry.id,
-    })),
+    ...eventResources.map((entry) => {
+      const names = entry.document.participants.map((participant) =>
+        participant.kind === "guest" ? participant.name : contactName(participant.contactId),
+      );
+      return {
+        id: entry.id,
+        title: entry.name,
+        start: entry.document.schedule.start,
+        end: entry.document.schedule.end,
+        allDay: entry.document.schedule.kind === "allDay",
+        location: entry.document.location.trim() || undefined,
+        resourceId: entry.id,
+        participants: {
+          names: names.filter((name): name is string => name !== null),
+          unnamed: names.filter((name) => name === null).length,
+        },
+        councilBusiness: businesses.find((business) => businessFolderPath(business) === entry.path)?.title,
+        notes: markdownExcerpt(entry.document.content) || undefined,
+      };
+    }),
     ...meetings
       .filter((entry) => entry.scheduledAt)
       .map((entry) => ({
@@ -208,6 +235,10 @@ export function CalendarPage() {
         start: entry.scheduledAt!,
         allDay: false,
         meetingReference: entry.reference,
+        location: entry.location ?? undefined,
+        chair: memberName(entry.chairMemberId),
+        secretary: memberName(entry.secretaryMemberId),
+        meetingPhase: entry.phase === "inProgress" || entry.phase === "closed" ? entry.phase : undefined,
       })),
   ];
   const todoEvents = todos

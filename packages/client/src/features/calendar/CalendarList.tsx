@@ -1,6 +1,13 @@
-import { CalendarIcon, CouncilIcon } from "../../components/icons";
+import {
+  CalendarIcon,
+  CouncilBusinessIcon,
+  CouncilIcon,
+  LocationIcon,
+  MemberIcon,
+  MembersIcon,
+} from "../../components/icons";
 import { type CalendarDay, calendarDay, dayDate } from "../../components/ui/date-picker";
-import { ListRow, ListRowIcon, ListRows } from "../../components/ui/list-row";
+import { ListRow, type ListRowFact, ListRowIcon, type ListRowStatus, ListRows } from "../../components/ui/list-row";
 import { useI18n } from "../../i18n/I18nProvider";
 import { writtenTime } from "./EventScheduleFields";
 import { localDateTime } from "./eventDates";
@@ -15,15 +22,32 @@ export interface CalendarOccurrence {
   location?: string;
   resourceId?: string;
   meetingReference?: string;
+  /** Names of the participants the account can read, then the number of those it cannot. */
+  participants?: { names: string[]; unnamed: number };
+  councilBusiness?: string;
+  /** Beginning of the notes, as plain text. */
+  notes?: string;
+  chair?: string;
+  secretary?: string;
+  meetingPhase?: "inProgress" | "closed";
 }
 
-function occurrenceDays(occurrence: CalendarOccurrence): CalendarDay[] {
-  const first = occurrence.allDay ? occurrence.start.slice(0, 10) : calendarDay(new Date(occurrence.start));
-  if (!occurrence.end) return [first];
+function firstDay(occurrence: CalendarOccurrence): CalendarDay {
+  return occurrence.allDay ? occurrence.start.slice(0, 10) : calendarDay(new Date(occurrence.start));
+}
+
+function lastDay(occurrence: CalendarOccurrence): CalendarDay {
+  if (!occurrence.end) return firstDay(occurrence);
   const endDate = occurrence.allDay ? dayDate(occurrence.end.slice(0, 10)) : new Date(occurrence.end);
   if (occurrence.allDay) endDate.setDate(endDate.getDate() - 1);
   else endDate.setMilliseconds(endDate.getMilliseconds() - 1);
   const last = calendarDay(endDate);
+  return last < firstDay(occurrence) ? firstDay(occurrence) : last;
+}
+
+function occurrenceDays(occurrence: CalendarOccurrence): CalendarDay[] {
+  const first = firstDay(occurrence);
+  const last = lastDay(occurrence);
   const days: CalendarDay[] = [];
   for (let day = dayDate(first); calendarDay(day) <= last && days.length < 62; day.setDate(day.getDate() + 1))
     days.push(calendarDay(day));
@@ -49,7 +73,7 @@ export function CalendarList({
   from: CalendarDay;
   onOpen(occurrence: CalendarOccurrence): void;
 }) {
-  const { t, locale } = useI18n();
+  const { t, plural, locale } = useI18n();
   const languageTag = locale === "fr" ? "fr-FR" : "en-GB";
   const today = calendarDay(new Date());
   const groups = new Map<CalendarDay, CalendarOccurrence[]>();
@@ -57,7 +81,79 @@ export function CalendarList({
     for (const day of occurrenceDays(occurrence))
       if (day >= from) groups.set(day, [...(groups.get(day) ?? []), occurrence]);
   const days = [...groups.keys()].sort();
-  const timeOf = (occurrence: CalendarOccurrence) => writtenTime(localDateTime(occurrence.start).slice(11, 16));
+  const timeOf = (value: string) => writtenTime(localDateTime(value).slice(11, 16));
+  const shortDay = (day: CalendarDay) => {
+    const date = dayDate(day);
+    return new Intl.DateTimeFormat(languageTag, {
+      day: "numeric",
+      month: "short",
+      ...(date.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }),
+    }).format(date);
+  };
+  const scheduleOn = (occurrence: CalendarOccurrence, day: CalendarDay) => {
+    const first = firstDay(occurrence);
+    const last = lastDay(occurrence);
+    if (occurrence.allDay)
+      return first !== last && day === first
+        ? `${t("calendar.allDay")} – ${t("calendar.untilDay", { date: shortDay(last) })}`
+        : t("calendar.allDay");
+    if (!occurrence.end) return day === first ? timeOf(occurrence.start) : t("calendar.allDay");
+    if (first === last) return `${timeOf(occurrence.start)} – ${timeOf(occurrence.end)}`;
+    if (day === first) return `${timeOf(occurrence.start)} – ${shortDay(last)}, ${timeOf(occurrence.end)}`;
+    if (day === last) return t("calendar.until", { time: timeOf(occurrence.end) });
+    return t("calendar.allDay");
+  };
+  const factsOf = (occurrence: CalendarOccurrence): ListRowFact[] => {
+    const facts: ListRowFact[] = [];
+    const testId = (name: string) => `calendar-list-${name}-${occurrence.id}`;
+    if (occurrence.location)
+      facts.push({ key: "location", icon: <LocationIcon />, label: occurrence.location, testId: testId("location") });
+    const participants = occurrence.participants;
+    if (participants && participants.names.length > 0)
+      facts.push({
+        key: "participants",
+        icon: <MembersIcon />,
+        label: [participants.names.join(", "), participants.unnamed > 0 ? `+${participants.unnamed}` : null]
+          .filter(Boolean)
+          .join(" "),
+        testId: testId("participants"),
+      });
+    else if (participants && participants.unnamed > 0)
+      facts.push({
+        key: "participants",
+        icon: <MembersIcon />,
+        label: plural(participants.unnamed, "calendar.participantsCount.one", "calendar.participantsCount.other"),
+        testId: testId("participants"),
+      });
+    if (occurrence.chair)
+      facts.push({
+        key: "chair",
+        icon: <MemberIcon />,
+        label: t("calendar.chair", { name: occurrence.chair }),
+        testId: testId("chair"),
+      });
+    if (occurrence.secretary)
+      facts.push({
+        key: "secretary",
+        icon: <MemberIcon />,
+        label: t("calendar.secretary", { name: occurrence.secretary }),
+        testId: testId("secretary"),
+      });
+    if (occurrence.councilBusiness)
+      facts.push({
+        key: "business",
+        icon: <CouncilBusinessIcon />,
+        label: occurrence.councilBusiness,
+        testId: testId("business"),
+      });
+    return facts;
+  };
+  const statusOf = (occurrence: CalendarOccurrence): ListRowStatus | undefined =>
+    occurrence.meetingPhase === "inProgress"
+      ? { tone: "action", label: t("meetingStatus.inProgress") }
+      : occurrence.meetingPhase === "closed"
+        ? { tone: "neutral", label: t("meetingStatus.closed") }
+        : undefined;
   const dayTitle = (day: CalendarDay) => {
     const date = dayDate(day);
     return new Intl.DateTimeFormat(languageTag, {
@@ -86,10 +182,6 @@ export function CalendarList({
             </h3>
             <ListRows>
               {entries.map((occurrence) => {
-                const startDay = occurrence.allDay
-                  ? occurrence.start.slice(0, 10)
-                  : calendarDay(new Date(occurrence.start));
-                const time = occurrence.allDay || startDay !== day ? t("calendar.allDay") : timeOf(occurrence);
                 return (
                   <ListRow
                     key={`${occurrence.id}-${day}`}
@@ -101,9 +193,19 @@ export function CalendarList({
                         {occurrence.meetingReference ? <CouncilIcon /> : <CalendarIcon />}
                       </ListRowIcon>
                     }
-                    overline={time}
+                    overline={scheduleOn(occurrence, day)}
                     title={occurrence.title}
-                    detail={occurrence.location || undefined}
+                    facts={factsOf(occurrence)}
+                    lines={
+                      occurrence.notes
+                        ? [
+                            <span key="notes" data-testid={`calendar-list-notes-${occurrence.id}`}>
+                              {occurrence.notes}
+                            </span>,
+                          ]
+                        : undefined
+                    }
+                    status={statusOf(occurrence)}
                   />
                 );
               })}
