@@ -220,8 +220,9 @@ const unityComponents = {
     icon: ".list-row-head svg, .list-row-head-button svg",
     variants: ["data-size", "data-prominent"],
     kinds: [[":scope > .list-row-line :is(.list-row-detail, .list-row-overline, .list-row-fact)", "deux lignes"]],
-    /* A large or prominent row takes the height of what it shows. */
-    contentHeight: "[data-size=large], [data-prominent=true]",
+    /* A large or prominent row, and a row of two lines, take the height of what they show. */
+    contentHeight:
+      "[data-size=large], [data-prominent=true], :has(> .list-row-line :is(.list-row-detail, .list-row-overline, .list-row-fact))",
   },
   /* The first line is compared by its own box, not by the text it happens to show first. */
   bandeau: { selector: ".screen-header-line", part: "", text: ":scope", icon: "none", variants: [] },
