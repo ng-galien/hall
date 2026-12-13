@@ -375,6 +375,45 @@ postgresDescribe("PostgreSQL schema bootstrap", () => {
     ).toEqual([{ stale_grant: false }]);
   });
 
+  it("rewrites a constraint whose literal differs only by a carriage return and keeps identical objects", async () => {
+    await reset();
+    const bootstrap = new PostgresSchemaBootstrap(pool);
+    await bootstrap.install();
+    const mailObjects = async () =>
+      (
+        await pool.query<{ name: string; oid: string; definition: string }>(
+          `SELECT conname AS name, oid::text AS oid, pg_catalog.pg_get_constraintdef(oid, true) AS definition
+           FROM pg_catalog.pg_constraint
+           WHERE conrelid = 'hall.mail_message'::regclass
+             AND conname IN ('mail_message_subject_check', 'mail_message_updated_by_check')
+           UNION ALL
+           SELECT 'mail_one_unresolved_submission', 'hall.mail_one_unresolved_submission'::regclass::oid::text,
+             pg_catalog.pg_get_indexdef('hall.mail_one_unresolved_submission'::regclass)
+           ORDER BY name`,
+        )
+      ).rows;
+    const target = await mailObjects();
+    await pool.query(`
+      ALTER TABLE hall.mail_message
+        DROP CONSTRAINT mail_message_subject_check,
+        ADD CONSTRAINT mail_message_subject_check CHECK (subject !~ E'[\\r\\n]');
+      UPDATE hall_meta.schema_contract SET manifest_sha256 = repeat('a', 64);
+    `);
+    const drifted = await mailObjects();
+    expect(drifted[0]!.definition).toBe("CHECK (subject !~ '[\r\n]'::text)");
+    expect(target[0]!.definition).toBe("CHECK (subject !~ '[\n]'::text)");
+
+    await expect(bootstrap.install()).resolves.toBe("upgraded");
+    await expect(bootstrap.verify()).resolves.toBeUndefined();
+
+    const upgraded = await mailObjects();
+    expect(upgraded.map(({ name, definition }) => ({ name, definition }))).toEqual(
+      target.map(({ name, definition }) => ({ name, definition })),
+    );
+    expect(upgraded[0]!.oid).not.toBe(drifted[0]!.oid);
+    expect([upgraded[1]!.oid, upgraded[2]!.oid]).toEqual([drifted[1]!.oid, drifted[2]!.oid]);
+  });
+
   // @verifies-requirement HALL-TR-SCH-060
   it("appends the options columns of the stable entities to an installed schema without them", async () => {
     await reset();

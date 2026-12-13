@@ -15,6 +15,74 @@ const emptyCatalog = (): PostgresCatalogModel => ({
   viewDependencies: [],
 });
 
+const mailCatalog = (): PostgresCatalogModel => {
+  const catalog = emptyCatalog();
+  catalog.tables.push({ tableOid: "60", schemaName: "hall", tableName: "mail_message" });
+  catalog.columns.push({
+    tableOid: "60",
+    schemaName: "hall",
+    tableName: "mail_message",
+    columnNumber: 1,
+    columnName: "subject",
+    dataType: "text",
+    notNull: true,
+    defaultExpression: "''::text",
+    identityKind: "",
+    generatedKind: "",
+  });
+  catalog.constraints.push({
+    tableOid: "60",
+    constraintOid: "61",
+    constraintName: "mail_message_subject_check",
+    definition: "CHECK ((subject !~ '[\n]'::text))",
+    sourceColumns: ["subject"],
+    sourceColumnsNullable: [false],
+    referencedColumns: [],
+    validated: true,
+  });
+  catalog.indexes.push({
+    oid: "62",
+    schemaName: "hall",
+    objectName: "mail_message_subject_idx",
+    definition:
+      "CREATE INDEX mail_message_subject_idx ON hall.mail_message USING btree (subject) WHERE (subject <> ' '::text)",
+    identityArguments: "",
+  });
+  catalog.triggers.push({
+    oid: "63",
+    schemaName: "hall",
+    objectName: "mail_message_touch",
+    relationName: "mail_message",
+    definition:
+      "CREATE TRIGGER mail_message_touch BEFORE UPDATE ON hall.mail_message FOR EACH ROW EXECUTE FUNCTION hall.touch()",
+    identityArguments: "",
+  });
+  catalog.views.push({
+    oid: "64",
+    schemaName: "hall",
+    objectName: "mail_subject",
+    definition: " SELECT mail_message.subject\n   FROM hall.mail_message;",
+    identityArguments: "",
+  });
+  catalog.routines.push({
+    oid: "65",
+    schemaName: "hall",
+    objectName: "touch",
+    definition:
+      "CREATE OR REPLACE FUNCTION hall.touch()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n  RETURN NEW;\nEND;\n$function$\n",
+    identityArguments: "",
+    routineKind: "function",
+  });
+  catalog.types.push({
+    oid: "66",
+    schemaName: "hall",
+    objectName: "mail_state",
+    definition: "CREATE TYPE hall.mail_state AS ENUM ('draft', 'sent')",
+    identityArguments: "",
+  });
+  return catalog;
+};
+
 describe("Hall PostgreSQL schema upgrade planning", () => {
   it("adds and renames columns while preserving the table", () => {
     const installed = emptyCatalog();
@@ -214,5 +282,50 @@ describe("Hall PostgreSQL schema upgrade planning", () => {
     const target = emptyCatalog();
 
     expect(() => planHallSchemaUpgrade(installed, target)).toThrow(HallSchemaUpgradePlanningError);
+  });
+  it("plans nothing for identical definitions of every compared object", () => {
+    expect(planHallSchemaUpgrade(mailCatalog(), mailCatalog()).statements).toEqual([]);
+  });
+
+  it("rewrites a constraint whose literal differs only by a carriage return", () => {
+    const installed = mailCatalog();
+    installed.constraints[0] = { ...installed.constraints[0]!, definition: "CHECK ((subject !~ '[\r\n]'::text))" };
+
+    expect(planHallSchemaUpgrade(installed, mailCatalog()).statements).toEqual([
+      {
+        kind: "drop-constraint",
+        identity: "hall.mail_message.mail_message_subject_check",
+        sql: 'ALTER TABLE "hall"."mail_message" DROP CONSTRAINT "mail_message_subject_check";',
+      },
+      {
+        kind: "create-constraint",
+        identity: "hall.mail_message.mail_message_subject_check",
+        sql: 'ALTER TABLE "hall"."mail_message" ADD CONSTRAINT "mail_message_subject_check" CHECK ((subject !~ \'[\n]\'::text));',
+      },
+    ]);
+  });
+
+  it("rewrites an index, a default and a routine whose literal differs only by whitespace", () => {
+    const installed = mailCatalog();
+    installed.indexes[0] = {
+      ...installed.indexes[0]!,
+      definition:
+        "CREATE INDEX mail_message_subject_idx ON hall.mail_message USING btree (subject) WHERE (subject <> '  '::text)",
+    };
+    installed.columns[0] = { ...installed.columns[0]!, defaultExpression: "' '::text" };
+    installed.routines[0] = {
+      ...installed.routines[0]!,
+      definition:
+        "CREATE OR REPLACE FUNCTION hall.touch()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\r\n  RETURN NEW;\nEND;\n$function$\n",
+    };
+
+    expect(
+      planHallSchemaUpgrade(installed, mailCatalog()).statements.map(({ kind, identity }) => ({ kind, identity })),
+    ).toEqual([
+      { kind: "drop-index", identity: "hall.mail_message_subject_idx" },
+      { kind: "alter-column", identity: "hall.mail_message.subject" },
+      { kind: "create-routine", identity: "hall.touch()" },
+      { kind: "create-index", identity: "hall.mail_message_subject_idx" },
+    ]);
   });
 });

@@ -197,7 +197,7 @@ function appendDefinitionDrops(
   const targetByIdentity = definitionMap(target);
   for (const [identity, definition] of definitionMap(installed)) {
     const desired = targetByIdentity.get(identity);
-    if (!desired || normalized(desired.definition) !== normalized(definition.definition)) {
+    if (!desired || desired.definition !== definition.definition) {
       append(statements, kind, identity, render(definition));
     }
   }
@@ -242,7 +242,7 @@ function appendDefinitionCreates(
   const installedByIdentity = definitionMap(installed);
   for (const [identity, definition] of definitionMap(target)) {
     const actual = installedByIdentity.get(identity);
-    if (!actual || normalized(actual.definition) !== normalized(definition.definition)) {
+    if (!actual || actual.definition !== definition.definition) {
       append(statements, kind, identity, render(definition));
     }
   }
@@ -271,7 +271,7 @@ function appendViewCreates(
   for (const view of target.views) {
     const identity = definitionIdentity(view);
     const actual = installedByIdentity.get(identity);
-    if (!actual || normalized(actual.definition) !== normalized(view.definition)) {
+    if (!actual || actual.definition !== view.definition) {
       const command = actual ? "CREATE OR REPLACE VIEW" : "CREATE VIEW";
       append(
         statements,
@@ -290,7 +290,7 @@ function appendConstraintDrops(
 ): void {
   for (const [identity, actual] of installed) {
     const desired = target.get(identity);
-    if (!desired || normalized(desired.constraint.definition) !== normalized(actual.constraint.definition)) {
+    if (!desired || desired.constraint.definition !== actual.constraint.definition) {
       append(
         statements,
         "drop-constraint",
@@ -308,7 +308,7 @@ function appendConstraintCreates(
 ): void {
   for (const [identity, desired] of target) {
     const actual = installed.get(identity);
-    if (!actual || normalized(desired.constraint.definition) !== normalized(actual.constraint.definition)) {
+    if (!actual || desired.constraint.definition !== actual.constraint.definition) {
       append(
         statements,
         "create-constraint",
@@ -331,7 +331,7 @@ function appendTypes(
       append(statements, "create-type", identity, desired.definition);
       continue;
     }
-    if (normalized(actual.definition) === normalized(desired.definition)) continue;
+    if (actual.definition === desired.definition) continue;
     const actualValues = enumValues(actual.definition);
     const desiredValues = enumValues(desired.definition);
     if (!isOrderedSubset(actualValues, desiredValues)) {
@@ -440,13 +440,13 @@ function appendColumnAlterations(
       [`column:${identity}`],
     );
   }
-  if (normalized(actual.dataType) !== normalized(desired.dataType)) {
+  if (actual.dataType !== desired.dataType) {
     throw new HallSchemaUpgradePlanningError(
       `Hall refuses to convert the data type of ${identity} without an explicit data-preserving migration rule`,
       [`column:${identity}`],
     );
   }
-  if (normalized(actual.defaultExpression ?? "") !== normalized(desired.defaultExpression ?? "")) {
+  if ((actual.defaultExpression ?? null) !== (desired.defaultExpression ?? null)) {
     append(
       statements,
       "alter-column",
@@ -581,10 +581,6 @@ function identifier(value: string): string {
 
 function literal(value: string): string {
   return `'${value.replaceAll("'", "''")}'`;
-}
-
-function normalized(value: string): string {
-  return value.trim().replace(/\s+/g, " ");
 }
 
 function withoutTerminator(value: string): string {
