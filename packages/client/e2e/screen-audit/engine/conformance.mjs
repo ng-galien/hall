@@ -122,7 +122,7 @@ export const conformanceRules = {
   "component-unity": {
     title: "Unité visuelle : un composant partagé dessiné de plusieurs façons dans une même variante",
     expected:
-      "Un composant garde le même texte, la même icône, la même hauteur, les mêmes marges et écarts sur tous les écrans et à toutes les largeurs, sauf entre ses variantes nommées.",
+      "Un composant garde le même texte, la même icône, la même hauteur, les mêmes marges et écarts sur tous les écrans et à toutes les largeurs, sauf entre ses variantes nommées ; un composant dont le contenu tient sur plusieurs lignes prend la hauteur de son contenu.",
   },
   "button-icon-unity": {
     title: "Boutons de même forme sur un écran, les uns avec une icône, les autres sans",
@@ -995,7 +995,10 @@ export function measureConformance(options) {
  * variants the design declares. Returns `[{ component, variant, signature, selector }]`; `components` maps a component
  * name to `{ selector, part, variants }`, where `part` is the selector of the drawn line inside the element (or empty)
  * and `variants` lists the attributes that name a declared variant (`data-size`, `data-variant`, `data-compact`…), read
- * on the element or its nearest ancestor that carries them.
+ * on the element or its nearest ancestor that carries them. The height is compared only for a box whose content holds
+ * on one line and that `contentHeight` does not name. The lines of a box are those of its texts, fields and images in
+ * the flow: a label that wraps, the two lines of a row or tags passed under each other give the box the height of its
+ * content.
  */
 export function readComponentUnity(options) {
   const { components, phone, touch } = options;
@@ -1010,6 +1013,39 @@ export function readComponentUnity(options) {
   const keyOf = (element) => {
     const key = element.closest("[data-testid]")?.getAttribute("data-testid");
     return key ? `[${key.replace(/[0-9a-f]{8}-[0-9a-f-]{27,}|\d{6,}/gi, "*")}]` : element.tagName.toLowerCase();
+  };
+  const linesOf = (box) => {
+    const placed = (node) => {
+      for (let parent = node; parent && parent !== box; parent = parent.parentElement)
+        if (["absolute", "fixed"].includes(getComputedStyle(parent).position)) return false;
+      return true;
+    };
+    const rects = [];
+    const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        const parent = node.parentElement;
+        if (!node.textContent.trim() || getComputedStyle(parent).visibility === "hidden" || !placed(parent)) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        rects.push(...range.getClientRects());
+      } else if (
+        node.matches("input, select, textarea, img, svg") &&
+        getComputedStyle(node).visibility !== "hidden" &&
+        placed(node)
+      )
+        rects.push(node.getBoundingClientRect());
+    }
+    const lines = [];
+    for (const rect of rects) {
+      if (rect.width < 1 || rect.height < 1) continue;
+      const line = lines.find((entry) => rect.top < entry.bottom - 2 && rect.bottom > entry.top + 2);
+      if (line) {
+        line.top = Math.min(line.top, rect.top);
+        line.bottom = Math.max(line.bottom, rect.bottom);
+      } else lines.push({ top: rect.top, bottom: rect.bottom });
+    }
+    return lines.length;
   };
   const result = [];
   for (const [component, definition] of Object.entries(components)) {
@@ -1031,11 +1067,12 @@ export function readComponentUnity(options) {
         );
       const textStyle = text ? getComputedStyle(text) : style;
       const icon = definition.icon === "none" ? null : line.querySelector(definition.icon ?? "svg");
-      const ownHeight = !(definition.contentHeight && element.matches(definition.contentHeight));
+      const ownHeight = !(definition.contentHeight && element.matches(definition.contentHeight)) && linesOf(line) < 2;
+      const height = ownHeight ? `hauteur ${round(line.getBoundingClientRect().height)} px` : "";
       const parts = [
         `texte ${round(textStyle.fontSize)} px ${textStyle.fontWeight}`,
         ...(icon ? [`icône ${round(icon.getBoundingClientRect().width)} px`] : []),
-        ...(ownHeight ? [`hauteur ${round(line.getBoundingClientRect().height)} px`] : []),
+        ...(height ? [height] : []),
         `marges ${round(style.paddingTop)} ${round(style.paddingRight)} ${round(style.paddingBottom)} ${round(style.paddingLeft)} px`,
         `écart ${style.display.includes("flex") || style.display.includes("grid") ? round(style.columnGap) : 0} px`,
       ];
@@ -1071,7 +1108,8 @@ export function readComponentUnity(options) {
       const signature = parts.join(" · ");
       if (seen.has(`${variant}|${signature}`)) continue;
       seen.add(`${variant}|${signature}`);
-      result.push({ component, variant, signature, selector: keyOf(element) });
+      const base = parts.filter((part) => part !== height).join(" · ");
+      result.push({ component, variant, signature, base, height, selector: keyOf(element) });
     }
   }
   return result;
@@ -1079,12 +1117,18 @@ export function readComponentUnity(options) {
 
 /**
  * Groups the drawn measures of `readComponentUnity` by component and declared variant; a component drawn with more
- * than one signature in one variant is a finding `{ rule, screen, selector, detail, cases }`.
+ * than one signature in one variant is a finding `{ rule, screen, selector, detail, cases }`. A measure without height
+ * (its content takes several lines) is compared on everything but its height.
  */
 export function unityFindings(entries, intervalLabel) {
   const byVariant = new Map();
+  const heightsByVariant = new Map();
   for (const entry of entries) {
     const key = `${entry.component} | ${entry.variant}`;
+    const heights = heightsByVariant.get(key) ?? new Map();
+    const base = entry.base ?? entry.signature;
+    heights.set(base, new Set([...(heights.get(base) ?? []), ...(entry.height ? [entry.height] : [])]));
+    heightsByVariant.set(key, heights);
     const signatures = byVariant.get(key) ?? new Map();
     const cases = signatures.get(entry.signature) ?? { count: 0, examples: new Set() };
     cases.count += 1;
@@ -1095,7 +1139,8 @@ export function unityFindings(entries, intervalLabel) {
   }
   const findings = [];
   for (const [key, signatures] of byVariant) {
-    if (signatures.size < 2) continue;
+    const heights = [...heightsByVariant.get(key).values()];
+    if (heights.length < 2 && heights.every((drawn) => drawn.size < 2)) continue;
     const ordered = [...signatures.entries()].sort((a, b) => b[1].count - a[1].count);
     findings.push({
       key: `* | component-unity | ${key}`,

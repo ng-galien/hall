@@ -309,7 +309,7 @@ const cases = [
 ];
 
 const failures = [];
-const browser = await chromium.launch();
+const browser = await chromium.launch({ args: ["--mute-audio"] });
 try {
   const page = await browser.newPage({ viewport: { width: 400, height: 700 } });
   const run = async (body, options) => {
@@ -373,6 +373,29 @@ try {
     `${unityOk ? "ok    " : "ÉCHEC "} component-unity : ${onFaultyMenu} sur la page fautive, ${onCorrectMenu} sur la page correcte`,
   );
   if (!unityOk) failures.push({ rule: "component-unity", onFaultyMenu, onCorrectMenu });
+
+  /* Visual unity and content: a button whose label passes on two lines takes its height; on one line it keeps 32 px. */
+  const button = (box) =>
+    `<button data-slot="button" data-variant="secondary" data-size="default" style="display:inline-flex;align-items:center;padding:0 12px;border:0;${box}">`;
+  const labels = async (second) => {
+    await page.setContent(
+      `<!doctype html><html lang="fr"><head>${style}</head><body>${button("height:32px")}Imprimer</button><div style="width:120px">${button(second)}Enregistrer une procuration</button></div></body></html>`,
+    );
+    const entries = await page.evaluate(readComponentUnity, {
+      components: { bouton: { selector: "[data-slot=button]", part: "", variants: ["data-variant", "data-size"] } },
+    });
+    return unityFindings(
+      entries.map((entry) => ({ ...entry, screen: "essai", width: 900, menu: "déplié" })),
+      () => "",
+    ).length;
+  };
+  const onFaultyHeight = await labels("height:24px;white-space:nowrap");
+  const onCorrectHeight = await labels("min-height:32px;white-space:normal");
+  const heightOk = onFaultyHeight > 0 && onCorrectHeight === 0;
+  console.log(
+    `${heightOk ? "ok    " : "ÉCHEC "} component-unity (hauteur du contenu) : ${onFaultyHeight} sur la page fautive, ${onCorrectHeight} sur la page correcte`,
+  );
+  if (!heightOk) failures.push({ rule: "component-unity content height", onFaultyHeight, onCorrectHeight });
 
   /* Design reference: the secondary button and the menu row against the values of a design table. */
   const reference = async (body) => {

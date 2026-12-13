@@ -227,7 +227,16 @@ const unityComponents = {
   bandeau: { selector: ".screen-header-line", part: "", text: ":scope", icon: "none", variants: [] },
   /* A title takes the height of its lines. */
   "grand titre": { selector: "h1.screen-header-title", part: "", variants: [], contentHeight: "*" },
-  bouton: { selector: "[data-slot=button]", part: "", variants: ["data-variant", "data-size"] },
+  bouton: {
+    selector: "[data-slot=button]",
+    part: "",
+    variants: ["data-variant", "data-size"],
+    /* The floating « + Nouveau » of a phone is the creation button of the design, a component of its own. */
+    kinds: [[".create-fab", "bouton de création"]],
+    /* The large cards of meeting mode take the height of what they show. */
+    contentHeight:
+      "[data-testid^=live-agenda-item-], [data-testid^=live-document-], [data-testid=live-opening], [data-testid=live-agenda-toggle]",
+  },
   champ: {
     selector: "[data-slot=field]:not(:has(textarea)) .hall-field",
     part: "",
