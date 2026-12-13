@@ -147,11 +147,21 @@
   }
   .hall-field > .hall-field-composite:focus-within { box-shadow: inset 0 calc(-1 * var(--hall-stroke-thick)) 0 var(--hall-color-brand); }
   .hall-field > .hall-field-composite:has(> .hall-input[readonly]) { box-shadow: none; }
-  /* The parts of the control (such as the tags) hold in the 52-pixel height of the field; under a finger their box
-     reaches 44 pixels while their surface stays painted on the height of the line. */
-  .hall-field > .hall-field-composite > .hall-button { position: relative; min-height: 0; height: var(--hall-line-height-body-large); padding: 0 var(--hall-space-1-5); }
+  /* The parts of the control (such as the tags) are buttons of the size and margins of the others, 32 pixels and 44
+     under a finger, held in the 52-pixel height of the field: their surface stays painted on the height of the line. */
+  .hall-field > .hall-field-composite > .hall-button {
+    --hall-composite-part: var(--hall-size-control);
+    position: relative;
+    box-sizing: border-box;
+    min-height: 0;
+    height: var(--hall-composite-part);
+    margin-block: calc((var(--hall-composite-part) - var(--hall-line-height-body-large)) / -2);
+    padding: 0 var(--hall-space-3);
+    border-block: calc((var(--hall-composite-part) - var(--hall-line-height-body-large)) / 2) solid transparent;
+    background-clip: padding-box;
+  }
   @media (pointer: coarse) {
-    .hall-field > .hall-field-composite > .hall-button { box-sizing: border-box; height: var(--hall-size-touch-control); margin-block: calc((var(--hall-size-touch-control) - var(--hall-line-height-body-large)) / -2); border-block: calc((var(--hall-size-touch-control) - var(--hall-line-height-body-large)) / 2) solid transparent; background-clip: padding-box; }
+    .hall-field > .hall-field-composite > .hall-button { --hall-composite-part: var(--hall-size-touch-control); }
   }
   .hall-field > .hall-field-composite > .hall-input,
   .hall-field > .hall-field-composite > .hall-input:is(:hover, :focus, :focus-visible) { min-height: 0; padding: 0; box-shadow: none; background: transparent; }

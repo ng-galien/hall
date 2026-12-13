@@ -299,8 +299,9 @@ export function MinutesPhonePoint({
 }
 
 /**
- * The writing screen of one point on a phone: its number and its title, the commands of the point, the meeting notes
- * when they are shown, then its text over the whole height with the common writing bar of the phone.
+ * The writing screen of one point on a phone: the common writing bar of the phone fixed under the header, then the
+ * number and the title of the point, its commands, the meeting notes when they are shown, and its text over the whole
+ * height.
  */
 // @implements-requirement HALL-FR-MIN-250
 export function MinutesPointWriting({
@@ -327,13 +328,8 @@ export function MinutesPointWriting({
   const { t } = useI18n();
   const [showSourceNotes, setShowSourceNotes] = useState(false);
   const title = usePointTitle(item);
-  return (
-    <section
-      className="phone-minutes-writing"
-      data-editing="true"
-      data-testid="minutes-point-writing"
-      aria-labelledby={`minutes-section-title-${item.id}`}
-    >
+  const lead = (
+    <>
       <div className="phone-minutes-writing-heading">
         <div className="phone-minutes-writing-title">
           <PointTitle item={item} level="h2" />
@@ -375,6 +371,15 @@ export function MinutesPointWriting({
         </div>
       </div>
       {showSourceNotes ? <SourceNotes item={item} /> : null}
+    </>
+  );
+  return (
+    <section
+      className="phone-minutes-writing"
+      data-editing="true"
+      data-testid="minutes-point-writing"
+      aria-labelledby={`minutes-section-title-${item.id}`}
+    >
       <div className="phone-minutes-writing-text">
         <MarkdownEditor
           key={item.id}
@@ -385,6 +390,7 @@ export function MinutesPointWriting({
           onBlur={onBlur}
           readOnly={generating}
           phoneWriting
+          lead={lead}
         />
       </div>
     </section>

@@ -123,7 +123,7 @@ test.describe("minutes on a phone", () => {
     await expect(page.getByTestId("minutes-point-writing-previous")).toBeDisabled();
     const area = page.getByTestId(`minutes-section-${first.id}`).getByTestId("editor-writing-area");
     await expect(area).toBeEditable();
-    // The text takes the height of the screen under the title and the commands of the point.
+    // The writing bar, the title and the commands of the point, then the text take the height of the screen.
     const editorBox = (await page.getByTestId(`minutes-section-${first.id}`).boundingBox())!;
     expect(editorBox.height).toBeGreaterThan(844 * 0.5);
     await page.screenshot({ path: test.info().outputPath("phone-point-writing.png") });
@@ -132,9 +132,7 @@ test.describe("minutes on a phone", () => {
     const notes = page.getByTestId(`minutes-source-notes-${first.id}`);
     await expect(notes).toBeVisible();
     const notesBox = (await notes.boundingBox())!;
-    expect(notesBox.y + notesBox.height).toBeLessThanOrEqual(
-      (await page.getByTestId(`minutes-section-${first.id}`).boundingBox())!.y + 1,
-    );
+    expect(notesBox.y + notesBox.height).toBeLessThanOrEqual((await area.boundingBox())!.y + 1);
     await page.screenshot({ path: test.info().outputPath("phone-point-writing-notes.png") });
     await page.getByTestId("minutes-point-writing-notes").click();
     await expect(notes).toHaveCount(0);

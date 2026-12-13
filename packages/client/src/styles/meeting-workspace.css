@@ -857,8 +857,8 @@
     .phone-minutes-document .minutes-header-document-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
     /* A point brought back after its writing screen starts under the header. */
     .minutes-phone-point { scroll-margin-top: var(--hall-size-header); }
-    /* The writing screen of a point fills the screen under the header: its title and commands, the notes when shown,
-       then the text with the writing bar of the phone. */
+    /* The writing screen of a point fills the screen under the header: the writing bar of the phone, the title and
+       commands of the point, the notes when shown, then the text. */
     .minutes-editorial-page[data-writing="true"] { display: flex; min-height: 100%; flex-direction: column; padding: 0; }
     .phone-minutes-writing { display: flex; flex: 1; flex-direction: column; }
     .phone-minutes-writing-heading {
@@ -872,7 +872,7 @@
     .phone-minutes-writing-title > .minutes-point-title { overflow-wrap: anywhere; }
     .phone-minutes-writing-commands { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hall-space-1) var(--hall-space-2); }
     .phone-minutes-writing-tools { display: flex; align-items: center; gap: var(--hall-space-1); margin-left: auto; }
-    .phone-minutes-writing > .minutes-source { padding: var(--hall-space-3) var(--hall-space-4); border-bottom: var(--hall-stroke-thin) solid var(--hall-color-border); }
+    .phone-minutes-writing .markdown-editor > .minutes-source { padding: var(--hall-space-3) var(--hall-space-4); border-bottom: var(--hall-stroke-thin) solid var(--hall-color-border); }
   }
 }
 

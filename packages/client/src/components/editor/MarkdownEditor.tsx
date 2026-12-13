@@ -97,6 +97,8 @@ export interface MarkdownEditorProps {
    * the header, without frame, and does not offer the full-screen editor. Every editor on a phone has the same writing bar.
    */
   phoneWriting?: boolean;
+  /** Shown under the writing tools and above the text, such as the title and the commands of a point being written. */
+  lead?: ReactNode;
 }
 
 const compactFormattingMenuHoldDelay = 1000;
@@ -1011,6 +1013,7 @@ export function MarkdownEditor({
   variant = "compact",
   autoFocus = true,
   phoneWriting: phoneWritingScreen = false,
+  lead,
 }: MarkdownEditorProps) {
   const { t } = useI18n();
   const [enriched, setEnriched] = useState(false);
@@ -1182,6 +1185,7 @@ export function MarkdownEditor({
             )}
           </div>
         )}
+        {lead}
         <div className="markdown-editor-canvas" ref={inlineCanvas} {...inlineDropZone.handlers}>
           <EditorContent editor={inline} className="markdown-editor-content" />
           {inline ? <TableControls editor={inline} canvasRef={inlineCanvas} /> : null}

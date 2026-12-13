@@ -836,7 +836,8 @@
   /* The commands keep the right end of the title line, centred on it; passed under the title, they keep the right end. */
   .section-header-commands { display: flex; max-width: 100%; min-height: var(--hall-size-control); flex: 0 0 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--hall-space-2); margin-left: auto; }
   /* Commands that no longer fit on one line share each of their lines: none stands alone at the end of a line. */
-  .section-header-commands > * { flex-grow: 1; }
+  .section-header-commands > *,
+  .section-header-commands > .hall-button { flex-grow: 1; }
   /* The count of a section stands one space after its title. */
   .section-header-title > .section-header-count { margin-left: var(--hall-space-1-5); }
   /* A list right under a section header starts at its rule and leaves the space under the section to the screen. */
