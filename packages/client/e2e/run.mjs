@@ -15,7 +15,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { verifyBuild } from "../../../scripts/testing/build.mjs";
-import { testDatabaseLockDirectory } from "./test-database-lock.mjs";
+import { processRuns, releaseOrphanLock, testDatabaseLockDirectory } from "./test-database-lock.mjs";
 
 const require = createRequire(import.meta.url);
 const projectDirectory = resolve(import.meta.dirname, "../../..");
@@ -363,6 +363,11 @@ function takeLock() {
       return;
     } catch (error) {
       if (error?.code !== "EEXIST") throw error;
+      const orphan = releaseOrphanLock(lockDirectory);
+      if (orphan) {
+        console.log(`Verrou de la base de test repris : son propriétaire ne tourne plus (${orphan}).`);
+        continue;
+      }
       if (!announced) {
         const owner = existsSync(join(lockDirectory, "owner"))
           ? readFileSync(join(lockDirectory, "owner"), "utf8").trim()
@@ -380,6 +385,29 @@ function giveLock() {
 }
 process.once("exit", giveLock);
 takeLock();
+
+/*
+ * Each run writes its Playwright results under test-results/e2e/<pid> and playwright-report/e2e/<pid>. A run removes
+ * the directories of the finished runs (their process no longer runs) at its start, and its own at its end when it
+ * succeeds: a failed run keeps its directories until the next run, and a run still in progress keeps them.
+ */
+const runOutputRoots = [
+  resolve(clientDirectory, "test-results/e2e"),
+  resolve(clientDirectory, "playwright-report/e2e"),
+];
+function removeFinishedRunOutputs() {
+  for (const root of runOutputRoots) {
+    if (!existsSync(root)) continue;
+    for (const entry of readdirSync(root)) {
+      if (!/^\d+$/.test(entry) || Number(entry) === process.pid || processRuns(Number(entry))) continue;
+      rmSync(join(root, entry), { recursive: true, force: true });
+    }
+  }
+}
+function removeOwnRunOutputs() {
+  for (const root of runOutputRoots) rmSync(join(root, String(process.pid)), { recursive: true, force: true });
+}
+removeFinishedRunOutputs();
 
 const onInterrupt = (signal) => {
   interrupted = true;
@@ -503,5 +531,6 @@ try {
     !process.env.HALL_E2E_CLIENT_BUILD
   )
     rmSync(builtClientDirectory, { recursive: true, force: true });
+  if (process.exitCode === 0) removeOwnRunOutputs();
   giveLock();
 }

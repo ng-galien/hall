@@ -330,6 +330,10 @@
     border-top: var(--hall-stroke-thin) solid var(--hall-color-border);
   }
   .minutes-header-document-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--hall-space-2); }
+  /* The title and the commands of the document share the line; passed one under the other, each takes the whole line,
+     the commands kept at its right end. */
+  .minutes-header-document > * { flex: 1 1 auto; }
+  .minutes-header-document > .minutes-header-document-actions { justify-content: flex-end; }
   .record-context-link { display: inline-flex; align-items: center; gap: var(--hall-space-1-5); font-size: var(--hall-font-size-body); font-weight: var(--hall-font-weight-semibold); }
   .record-context-link:hover { text-decoration: underline; text-underline-offset: var(--hall-space-1); }
 
@@ -863,7 +867,9 @@
       padding: var(--hall-space-3) var(--hall-space-4);
       border-bottom: var(--hall-stroke-thin) solid var(--hall-color-border);
     }
-    .phone-minutes-writing-heading > .minutes-point-title { overflow-wrap: anywhere; }
+    /* The save state of the point stands at the end of its title, its commands on the line under them. */
+    .phone-minutes-writing-title { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: var(--hall-space-2); }
+    .phone-minutes-writing-title > .minutes-point-title { overflow-wrap: anywhere; }
     .phone-minutes-writing-commands { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--hall-space-1) var(--hall-space-2); }
     .phone-minutes-writing-tools { display: flex; align-items: center; gap: var(--hall-space-1); margin-left: auto; }
     .phone-minutes-writing > .minutes-source { padding: var(--hall-space-3) var(--hall-space-4); border-bottom: var(--hall-stroke-thin) solid var(--hall-color-border); }

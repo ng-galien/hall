@@ -246,6 +246,6 @@
   }
   /* A row of a bottom sheet, which only a phone layout opens, is a finger-sized target with its title at the size of
      the phone, with or without a touch screen. */
-  .hall-sheet-body-list .list-row-main { min-height: var(--hall-size-finger); }
+  .hall-sheet-body-list .list-row-main { min-height: max(var(--hall-size-finger), var(--list-row-height)); }
   .hall-sheet-body-list .list-row-title { font-size: var(--hall-font-size-title); }
 }

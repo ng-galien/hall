@@ -335,9 +335,11 @@ export function MinutesPointWriting({
       aria-labelledby={`minutes-section-title-${item.id}`}
     >
       <div className="phone-minutes-writing-heading">
-        <PointTitle item={item} level="h2" />
-        <div className="phone-minutes-writing-commands">
+        <div className="phone-minutes-writing-title">
+          <PointTitle item={item} level="h2" />
           <SaveStatus item={item} status={saveStatus} />
+        </div>
+        <div className="phone-minutes-writing-commands">
           <span className="phone-minutes-writing-tools">
             <SourceNotesToggle
               shown={showSourceNotes}

@@ -269,20 +269,10 @@ export function BusinessFolderCreateButton({ root, onCreated }: { root: string; 
   if (!canCreate) return null;
   return (
     <>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            variant="plain"
-            size="icon"
-            data-testid="business-documents-create-folder"
-            aria-label={t("workspace.createFolder")}
-            onClick={() => setOpen(true)}
-          >
-            <FolderAddIcon />
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent>{t("workspace.createFolder")}</TooltipContent>
-      </Tooltip>
+      <Button variant="secondary" data-testid="business-documents-create-folder" onClick={() => setOpen(true)}>
+        <FolderAddIcon aria-hidden="true" />
+        {t("workspace.createFolder")}
+      </Button>
       {open ? (
         <NameDialog
           title={t("workspace.createFolder")}
