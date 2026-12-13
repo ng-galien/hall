@@ -997,8 +997,8 @@ export function measureConformance(options) {
  * and `variants` lists the attributes that name a declared variant (`data-size`, `data-variant`, `data-compact`…), read
  * on the element or its nearest ancestor that carries them. The height is compared only for a box whose content holds
  * on one line and that `contentHeight` does not name. The lines of a box are those of its texts, fields and images in
- * the flow: a label that wraps, the two lines of a row or tags passed under each other give the box the height of its
- * content.
+ * the flow, two of them on one line when their middles are closer than half the smaller: a label that wraps, the two
+ * lines of a row or tags passed under each other give the box the height of its content.
  */
 export function readComponentUnity(options) {
   const { components, phone, touch } = options;
@@ -1039,11 +1039,9 @@ export function readComponentUnity(options) {
     const lines = [];
     for (const rect of rects) {
       if (rect.width < 1 || rect.height < 1) continue;
-      const line = lines.find((entry) => rect.top < entry.bottom - 2 && rect.bottom > entry.top + 2);
-      if (line) {
-        line.top = Math.min(line.top, rect.top);
-        line.bottom = Math.max(line.bottom, rect.bottom);
-      } else lines.push({ top: rect.top, bottom: rect.bottom });
+      const center = rect.top + rect.height / 2;
+      const same = (entry) => Math.abs(entry.center - center) < Math.min(entry.height, rect.height) / 2;
+      if (!lines.some(same)) lines.push({ center, height: rect.height });
     }
     return lines.length;
   };
