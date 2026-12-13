@@ -497,15 +497,16 @@ export const fr: Messages = {
   "officers.basis.deputyInNominationOrder": "Premier adjoint présent dans l’ordre des nominations",
   "officers.basis.councilDesignation": "Désignation par le conseil",
   "officers.basis.councilNomination": "Nomination par le conseil",
-  "auxiliary.title": "Autres personnes présentes",
+  "auxiliary.title": "Intervenants extérieurs",
   "auxiliary.description":
-    "Les personnes qui ne sont pas membres du conseil assistent sans participer aux délibérations. Elles ne comptent pas dans le quorum, ne votent pas, ne portent pas de pouvoir et ne se déportent pas. La liste se corrige jusqu’à la clôture de la séance.",
-  "auxiliary.empty": "Aucune personne déclarée.",
+    "Agents de la commune, auxiliaires du secrétariat, maîtres d’œuvre, techniciens ou autres intervenants venus pour un point. Le public n’est pas inscrit. Les intervenants assistent sans participer aux délibérations : ils ne comptent pas dans le quorum, ne votent pas, ne portent pas de pouvoir et ne se déportent pas. Le procès-verbal les nomme sous « Assistaient également », avec leur fonction quand elle est renseignée. La liste se corrige jusqu’à la clôture de la séance.",
+  "auxiliary.empty": "Aucun intervenant extérieur.",
   "auxiliary.contact": "Contact",
-  "auxiliary.addPerson": "Ajouter une personne",
+  "auxiliary.addPerson": "Ajouter un intervenant",
+  "auxiliary.addTitle": "Ajouter un intervenant extérieur",
   "auxiliary.existingContact": "Contact existant",
   "auxiliary.newContact": "Nouveau contact",
-  "auxiliary.quality": "Qualité (facultatif)",
+  "auxiliary.quality": "Fonction (facultative)",
   "auxiliary.remove": "Retirer",
   "closedSession.summaryItems":
     "Huis clos pour des points désignés, {approvals} voix sur {count} membres présents ou représentés",
@@ -559,7 +560,7 @@ export const fr: Messages = {
   "error.meeting_officer_change_invalid":
     "Ce membre ne peut pas reprendre cette fonction : l’ordre de remplacement ou la présence physique n’est pas respecté.",
   "error.auxiliary_attendance_invalid":
-    "Cette personne ne peut pas être déclarée comme assistant : un membre du conseil siège comme membre.",
+    "Cette personne ne peut pas être inscrite comme intervenant extérieur : un membre du conseil siège comme membre.",
   "error.attendance_outside_membership":
     "Une présence de membre est déclarée pour une personne hors du registre des mandats de la séance.",
   "error.proxy_consecutive_limit":

@@ -134,6 +134,10 @@ const retiredHelpLabels = [
   [/Terminer la modification/, "the end of writing a text is « Terminé »"],
   [/\*\*Tags\*\*/, "the tags of a document are « Étiquettes »"],
   [/Outlook/, "the mail is sent through the mailbox of the commune, whatever its provider"],
+  [
+    /Autres personnes présentes|Ajouter une personne/,
+    "the roll-call list is « Intervenants extérieurs », filled with « Ajouter un intervenant »",
+  ],
 ];
 
 // @verifies-requirement HALL-TR-LAY-030

@@ -492,15 +492,16 @@ export const en = {
   "officers.basis.deputyInNominationOrder": "First present deputy in the order of nominations",
   "officers.basis.councilDesignation": "Designated by the council",
   "officers.basis.councilNomination": "Nominated by the council",
-  "auxiliary.title": "Other persons present",
+  "auxiliary.title": "External contributors",
   "auxiliary.description":
-    "Persons who are not council members attend without taking part in the deliberations. They do not count in the quorum, do not vote, hold no proxy and do not recuse. The list can be corrected until the meeting closes.",
-  "auxiliary.empty": "No attending person is declared.",
+    "Municipal staff, secretariat assistants, project managers, technicians or other contributors who come for an item. Members of the public are not entered. Contributors attend without taking part in the deliberations: they do not count in the quorum, do not vote, hold no proxy and do not recuse. The minutes name them under “Assistaient également”, with their role when it is filled in. The list can be corrected until the meeting closes.",
+  "auxiliary.empty": "No external contributor.",
   "auxiliary.contact": "Contact",
-  "auxiliary.addPerson": "Add a person",
+  "auxiliary.addPerson": "Add a contributor",
+  "auxiliary.addTitle": "Add an external contributor",
   "auxiliary.existingContact": "Existing contact",
   "auxiliary.newContact": "New contact",
-  "auxiliary.quality": "Capacity (optional)",
+  "auxiliary.quality": "Role (optional)",
   "auxiliary.remove": "Remove",
   "closedSession.summaryItems":
     "Closed session for designated items, {approvals} votes of {count} members present or represented",
@@ -553,7 +554,7 @@ export const en = {
   "error.meeting_officer_change_invalid":
     "This member cannot take over this office: the order of replacement or physical presence is not respected.",
   "error.auxiliary_attendance_invalid":
-    "This person cannot be declared as attending: a council member attends as a member.",
+    "This person cannot be entered as an external contributor: a council member attends as a member.",
   "error.attendance_outside_membership":
     "A member attendance is declared for a person outside the membership roster of the meeting.",
   "error.proxy_consecutive_limit":

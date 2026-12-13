@@ -10670,14 +10670,15 @@
         "state": "accepted",
         "since": "2026-10-26"
       },
-      "statement": "À l’appel, le secrétariat saisit les autres personnes présentes qui ne sont pas membres du conseil, par un contact existant ou par un nom qui crée le contact, avec une qualité libre facultative ; elles n’entrent ni dans le quorum, ni dans les votes, ni dans les pouvoirs, ni dans les déports.",
+      "statement": "À l’appel, le secrétariat saisit les intervenants extérieurs, personnes non membres du conseil venues pour la séance ou pour un point (auxiliaires, agents, invités), jamais le public, par un contact existant ou par un nom qui crée le contact, avec une fonction libre facultative ; ils n’entrent ni dans le quorum, ni dans les votes, ni dans les pouvoirs, ni dans les déports.",
       "acceptanceCriteria": [
         "Le conseil peut adjoindre à ses secrétaires des auxiliaires pris en dehors de ses membres, qui assistent aux séances sans participer aux délibérations.",
         "Les séances sont publiques ; le public n’est ni nommé ni compté par Hall.",
-        "À l’ouverture comme en ajustement des présences, le bouton « Ajouter une personne » de l’écran d’appel ouvre une modale. L’utilisateur ajoute une personne présente en choisissant un contact existant non archivé ou en saisissant un prénom et un nom, qui créent le contact ; la qualité est un texte libre facultatif ; une personne figure une fois par séance ; un membre du conseil est refusé avec un message qui le nomme.",
-        "Jusqu’à la clôture de la séance, la qualité se modifie et la personne se retire ; après la clôture, la liste est immuable.",
+        "Décision de l’utilisateur du 13 décembre 2026 : la liste ne reçoit que les intervenants extérieurs, jamais le public ; la fonction reste facultative. Mots de l’utilisateur : « le public, on n’enregistre pas. Voilà. On enregistre que les personnes qui sont des intervenants extérieurs. »",
+        "À l’ouverture comme en ajustement des présences, le bouton « Ajouter un intervenant » de l’écran d’appel ouvre une modale. L’utilisateur ajoute un intervenant extérieur en choisissant un contact existant non archivé ou en saisissant un prénom et un nom, qui créent le contact ; la fonction est un texte libre facultatif ; une personne figure une fois par séance ; un membre du conseil est refusé avec un message qui le nomme.",
+        "Jusqu’à la clôture de la séance, la fonction se modifie et l’intervenant se retire ; après la clôture, la liste est immuable.",
         "La saisie ne crée aucune présence de membre : elle ne change ni le quorum, ni les participants admissibles d’un scrutin, ni les porteurs de pouvoir, ni les déports.",
-        "La séance affiche les autres personnes présentes ; le procès-verbal les reprend sous « Assistaient également » avec leur qualité quand elle est renseignée."
+        "La séance affiche les intervenants extérieurs ; le procès-verbal les reprend sous « Assistaient également » avec leur fonction quand elle est renseignée."
       ],
       "clauses": [
         {
@@ -10701,15 +10702,21 @@
           "interpretation": "direct"
         },
         {
+          "key": "externalContributorsOnly",
+          "origin": "product",
+          "statement": "Décision de l’utilisateur du 13 décembre 2026 : la liste ne reçoit que les intervenants extérieurs, jamais le public ; la fonction reste facultative. Mots de l’utilisateur : « le public, on n’enregistre pas. Voilà. On enregistre que les personnes qui sont des intervenants extérieurs. »",
+          "sourceIds": []
+        },
+        {
           "key": "entry",
           "origin": "product",
-          "statement": "À l’ouverture comme en ajustement des présences, le bouton « Ajouter une personne » de l’écran d’appel ouvre une modale. L’utilisateur ajoute une personne présente en choisissant un contact existant non archivé ou en saisissant un prénom et un nom, qui créent le contact ; la qualité est un texte libre facultatif ; une personne figure une fois par séance ; un membre du conseil est refusé avec un message qui le nomme.",
+          "statement": "À l’ouverture comme en ajustement des présences, le bouton « Ajouter un intervenant » de l’écran d’appel ouvre une modale. L’utilisateur ajoute un intervenant extérieur en choisissant un contact existant non archivé ou en saisissant un prénom et un nom, qui créent le contact ; la fonction est un texte libre facultatif ; une personne figure une fois par séance ; un membre du conseil est refusé avec un message qui le nomme.",
           "sourceIds": []
         },
         {
           "key": "correction",
           "origin": "product",
-          "statement": "Jusqu’à la clôture de la séance, la qualité se modifie et la personne se retire ; après la clôture, la liste est immuable.",
+          "statement": "Jusqu’à la clôture de la séance, la fonction se modifie et l’intervenant se retire ; après la clôture, la liste est immuable.",
           "sourceIds": []
         },
         {
@@ -10721,7 +10728,7 @@
         {
           "key": "display",
           "origin": "product",
-          "statement": "La séance affiche les autres personnes présentes ; le procès-verbal les reprend sous « Assistaient également » avec leur qualité quand elle est renseignée.",
+          "statement": "La séance affiche les intervenants extérieurs ; le procès-verbal les reprend sous « Assistaient également » avec leur fonction quand elle est renseignée.",
           "sourceIds": []
         }
       ]

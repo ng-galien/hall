@@ -17,7 +17,7 @@ import type { ApiErrorCode } from "../../services/apiClient";
 import { useContactsStore } from "../../stores/contactsStore";
 
 // @implements-requirement HALL-FR-ATT-140
-/** Other persons present, entered at roll call and corrected until closure. */
+/** External contributors, entered at roll call and corrected until closure; the public is never entered. */
 export function MeetingAttendingPersons({
   entries,
   members,
@@ -130,7 +130,7 @@ export function MeetingAttendingPersons({
       ) : null}
       <Modal
         open={open}
-        title={t("auxiliary.addPerson")}
+        title={t("auxiliary.addTitle")}
         testId="live-auxiliaries-dialog"
         returnFocusRef={addButton}
         onClose={() => {
