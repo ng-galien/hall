@@ -20,6 +20,9 @@ export interface ServerConfig {
   officialSourceMaximumBytes?: number;
   /** The exact origin people use to reach Hall; account emails build their links from it. */
   publicOrigin?: string;
+  /** The Cloudflare Access team origin and application audience whose signed identity opens /mcp. */
+  cloudflareAccessIssuer?: string;
+  cloudflareAccessAudience?: string;
   emailTransport?: "disabled" | "outlook";
   emailTransportTimeoutMs?: number;
 }
@@ -61,6 +64,8 @@ export function configFromEnvironment(): ServerConfig {
     environment,
     publicOrigin:
       process.env.HALL_PUBLIC_ORIGIN ?? (environment === "development" ? "http://localhost:5174" : undefined),
+    cloudflareAccessIssuer: process.env.HALL_CLOUDFLARE_ACCESS_ISSUER || undefined,
+    cloudflareAccessAudience: process.env.HALL_CLOUDFLARE_ACCESS_AUDIENCE || undefined,
     emailTransport: process.env.HALL_EMAIL_TRANSPORT === "outlook" ? "outlook" : "disabled",
     emailTransportTimeoutMs: 60_000,
     version: process.env.HALL_RELEASE_ID ?? process.env.npm_package_version,
@@ -114,6 +119,15 @@ export function validateServerConfig(config: ServerConfig): void {
     }
     if (!parsed || !["http:", "https:"].includes(parsed.protocol) || parsed.origin !== config.publicOrigin) {
       throw new Error(`HALL_PUBLIC_ORIGIN must be an exact HTTP(S) origin: ${config.publicOrigin}`);
+    }
+  }
+  if (Boolean(config.cloudflareAccessIssuer) !== Boolean(config.cloudflareAccessAudience)) {
+    throw new Error("HALL_CLOUDFLARE_ACCESS_ISSUER and HALL_CLOUDFLARE_ACCESS_AUDIENCE must be configured together");
+  }
+  if (config.cloudflareAccessIssuer) {
+    const parsed = URL.canParse(config.cloudflareAccessIssuer) ? new URL(config.cloudflareAccessIssuer) : null;
+    if (parsed?.protocol !== "https:" || parsed.origin !== config.cloudflareAccessIssuer) {
+      throw new Error(`HALL_CLOUDFLARE_ACCESS_ISSUER must be an exact HTTPS origin: ${config.cloudflareAccessIssuer}`);
     }
   }
   if (!isLoopbackHost(config.host) && !config.behindTlsProxy) {

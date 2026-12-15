@@ -9,6 +9,7 @@ import { type AuthorizationClient, loadRequestAuthorization, principalForUser } 
 import type { RequestContextStore } from "../security/requestContext.js";
 import type { AuthService } from "../services/authService.js";
 import { principalForSession, SESSION_COOKIE_NAME } from "../services/authService.js";
+import { CLOUDFLARE_ACCESS_HEADER, type CloudflareAccessService } from "../services/cloudflareAccessService.js";
 import type { OAuthService } from "../services/oauthService.js";
 import { resolveAuditIntent } from "./apiCommandResolution.js";
 import { sendProblem } from "./problemDetails.js";
@@ -83,6 +84,7 @@ export function loadAuthentication(
   requestContext: RequestContextStore,
   config: ServerConfig,
   oauthService?: OAuthService,
+  cloudflareAccessService?: CloudflareAccessService,
 ) {
   return async (request: Request, _response: Response, next: NextFunction): Promise<void> => {
     if (config.devAutoLogin) {
@@ -110,12 +112,48 @@ export function loadAuthentication(
     }
     const bearer = bearerToken(request);
     if (bearer && oauthService) {
-      const user = await oauthService.authenticateAccessToken(bearer);
+      const user =
+        (await cloudflareAccessService?.authenticateRequestToken(bearer)) ??
+        (await oauthService.authenticateAccessToken(bearer));
       if (user) {
         request.principal = principalForUser(user);
         requestContext.setPrincipal(request.principal);
       }
     }
+    next();
+  };
+}
+
+/**
+ * Authenticates /mcp. A signed Cloudflare Access identity, once configured, decides alone: the session cookie and
+ * the Hall token of the same request are ignored. Without that identity the Hall session or token applies.
+ */
+// @implements-requirement HALL-FR-USR-120
+export function loadMcpAuthentication(
+  cloudflareAccessService: CloudflareAccessService,
+  requestContext: RequestContextStore,
+  hallAuthentication: ReturnType<typeof loadAuthentication>,
+) {
+  return async (request: Request, response: Response, next: NextFunction): Promise<void> => {
+    const assertion = request.header(CLOUDFLARE_ACCESS_HEADER);
+    if (!assertion || !cloudflareAccessService.configured) {
+      await hallAuthentication(request, response, next);
+      return;
+    }
+    const account = await cloudflareAccessService.authenticateAssertion(assertion);
+    if (account.kind === "invalid") {
+      sendProblem(request, response, 401, "authentication_required");
+      return;
+    }
+    if (account.kind === "unknown_account") {
+      sendProblem(request, response, 403, "permission_denied");
+      return;
+    }
+    request.principal = principalForUser(account.user);
+    requestContext.setPrincipal(request.principal);
+    const { token, revoke } = cloudflareAccessService.issueRequestToken(account.user.id);
+    response.once("close", revoke);
+    response.locals.mcpRequestToken = token;
     next();
   };
 }

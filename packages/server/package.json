@@ -1,6 +1,6 @@
 {
   "name": "@hall/server",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "private": true,
   "license": "EUPL-1.2",
   "type": "module",
@@ -36,6 +36,7 @@
     "exceljs": "^4.4.0",
     "express": "^5.2.1",
     "file-type": "^22.0.2",
+    "jose": "^6.2.3",
     "mammoth": "^1.12.2",
     "multer": "^2.4.0",
     "nodemailer": "^10.0.13",

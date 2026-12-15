@@ -156,6 +156,17 @@ jobs:
           Le paquet serveur `ng-galien-hall-1.5.1.tgz` est fourni séparément. Pour passer de Hall 1.5.0 à 1.5.1, suivez la [procédure de mise à jour](https://github.com/ng-galien/hall/blob/v1.5.1/docs/distribution.md#update-interruption-and-code-rollback). La commande `hall migrate` applique le changement de schéma. `hall migrate-data` exécute une migration de données nommée lorsque celle-ci est requise.
           NOTICE
           fi
+          if [ "$TAG" = "v1.6.1" ]; then
+            cat >> "$RUNNER_TEMP/notes.md" <<'NOTICE'
+
+          ## Nouveautés de la version 1.6.1
+
+          - Un client MCP se connecte à l’adresse publique `/mcp` derrière Cloudflare Access, sans installation. Il agit avec les droits du compte Hall qui a la même adresse e-mail. Deux réglages activent cette connexion ; sans eux, Hall se comporte comme en 1.6.0.
+          - `hall install-browser` conserve les navigateurs déjà installés.
+
+          Le paquet serveur `ng-galien-hall-1.6.1.tgz` est fourni séparément. Une mise à jour depuis la 1.6.0 ne demande aucune migration. Les réglages sont décrits dans la [documentation de distribution](https://github.com/ng-galien/hall/blob/v1.6.1/docs/distribution.md#configuration-and-startup).
+          NOTICE
+          fi
           if [ "$TAG" = "v1.6.0" ]; then
             cat >> "$RUNNER_TEMP/notes.md" <<'NOTICE'
 

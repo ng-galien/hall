@@ -46,6 +46,7 @@ import { RequestContextStore } from "../security/requestContext.js";
 import { type AgendaService, createAgendaService } from "../services/agendaService.js";
 import { type AuthService, createAuthService } from "../services/authService.js";
 import { type CemeteryService, createCemeteryService } from "../services/cemeteryService.js";
+import { type CloudflareAccessService, createCloudflareAccessService } from "../services/cloudflareAccessService.js";
 import { type ContentTemplateService, createContentTemplateService } from "../services/contentTemplateService.js";
 import { type CouncilBallotService, createCouncilBallotService } from "../services/councilBallotService.js";
 import { createCouncilBusinessBundleExportService } from "../services/councilBusinessBundleExportService.js";
@@ -147,6 +148,7 @@ export interface Cradle {
   referenceEntityResolver: ReferenceEntityResolver;
   authService: AuthService;
   oauthService: OAuthService;
+  cloudflareAccessService: CloudflareAccessService;
   hallSettingsService: HallSettingsService;
   geographicMapRenderer: GeographicMapRenderer;
   templateRenderingService: TemplateRenderingService;
@@ -204,6 +206,7 @@ export function buildContainer(config: ServerConfig, options: ServerCompositionO
     referenceEntityResolver: asFunction(createReferenceEntityResolver).singleton(),
     authService: asFunction(createAuthService).singleton(),
     oauthService: asFunction(createOAuthService).singleton(),
+    cloudflareAccessService: asFunction(createCloudflareAccessService).singleton(),
     hallSettingsService: asFunction(createHallSettingsService).singleton(),
     geographicMapRenderer: asFunction(createGeographicMapRenderer).singleton(),
     templateRenderingService: asFunction(createTemplateRenderingService).singleton(),

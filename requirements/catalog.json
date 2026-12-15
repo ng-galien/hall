@@ -13449,6 +13449,53 @@
         }
       ]
     },
+    "HALL-FR-USR-120": {
+      "name": "MCP_IDENTITY_ASSERTED_BY_CLOUDFLARE_ACCESS",
+      "nature": "functional",
+      "lifecycle": {
+        "state": "accepted",
+        "since": "2026-12-15"
+      },
+      "statement": "Any standard MCP client connects to /mcp through Cloudflare Access and acts with the rights of the person's own Hall account.",
+      "acceptanceCriteria": [
+        "Once the Cloudflare Access issuer and application audience are configured, a request to /mcp that carries the identity signed by Cloudflare acts with the rights of the active Hall account that has the same email address, without a Hall password.",
+        "An identity whose signature, issuer, audience or expiry is not valid is refused, whatever session or Hall token accompanies it; an address without an active Hall account is refused; an account whose password must be changed is refused.",
+        "The web pages and the API do not accept the Cloudflare identity: they keep requiring a Hall session or a Hall token.",
+        "Without these two settings, /mcp accepts the Hall session and the Hall token only, as before."
+      ],
+      "clauses": [
+        {
+          "key": "criterion-1",
+          "origin": "product",
+          "statement": "Once the Cloudflare Access issuer and application audience are configured, a request to /mcp that carries the identity signed by Cloudflare acts with the rights of the active Hall account that has the same email address, without a Hall password.",
+          "sourceIds": []
+        },
+        {
+          "key": "criterion-2",
+          "origin": "product",
+          "statement": "An identity whose signature, issuer, audience or expiry is not valid is refused, whatever session or Hall token accompanies it; an address without an active Hall account is refused; an account whose password must be changed is refused.",
+          "sourceIds": []
+        },
+        {
+          "key": "criterion-3",
+          "origin": "product",
+          "statement": "The web pages and the API do not accept the Cloudflare identity: they keep requiring a Hall session or a Hall token.",
+          "sourceIds": []
+        },
+        {
+          "key": "criterion-4",
+          "origin": "product",
+          "statement": "Without these two settings, /mcp accepts the Hall session and the Hall token only, as before.",
+          "sourceIds": []
+        },
+        {
+          "key": "owner-request",
+          "origin": "product",
+          "statement": "Owner decisions of 15 December 2026: no path is opened without Cloudflare, no connector is installed on each computer, and the connection serves every MCP client: « il y a pas que Claude dans le truc […] Il y a aussi Gemini, il y a aussi d'autres choses. […] Je veux que le MCP il fonctionne. »",
+          "sourceIds": []
+        }
+      ]
+    },
     "HALL-FR-EML-010": {
       "name": "SHARED_OUTBOUND_MAILBOX",
       "nature": "functional",

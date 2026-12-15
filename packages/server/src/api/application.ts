@@ -14,6 +14,7 @@ import {
   enforceSameOrigin,
   loadAuthentication,
   loadAuthorization,
+  loadMcpAuthentication,
   persistFailedAudit,
   prepareAudit,
   requestContextMiddleware,
@@ -55,7 +56,8 @@ export const API_JSON_BODY_LIMIT_BYTES = 12 * 1024 * 1024;
 
 export function createHttpApplication(container: AwilixContainer<Cradle>) {
   const app = express();
-  const { authService, config, oauthService, requestContext, securityRepository } = container.cradle;
+  const { authService, cloudflareAccessService, config, oauthService, requestContext, securityRepository } =
+    container.cradle;
 
   app.disable("x-powered-by");
   app.use(enforceRequestHost(config));
@@ -78,7 +80,11 @@ export function createHttpApplication(container: AwilixContainer<Cradle>) {
   app.all(
     "/mcp",
     requestContextMiddleware(requestContext),
-    loadAuthentication(authService, requestContext, config, oauthService),
+    loadMcpAuthentication(
+      cloudflareAccessService,
+      requestContext,
+      loadAuthentication(authService, requestContext, config, oauthService),
+    ),
     requirePasswordReplacement,
     requireMcpAuthentication(config),
     enforceSameOrigin(config),
@@ -86,14 +92,16 @@ export function createHttpApplication(container: AwilixContainer<Cradle>) {
     async (request, response) => {
       const address = request.socket.localAddress ?? "127.0.0.1";
       const hostname = address.includes(":") ? `[${address}]` : address;
-      const bearer = bearerToken(request);
+      const requestToken: unknown = response.locals.mcpRequestToken;
+      const asserted = typeof requestToken === "string";
+      const bearer = asserted ? requestToken : bearerToken(request);
       await handleWorkspaceMcp(
         request,
         response,
         request.body,
         new WorkspaceClient(
           `http://${hostname}:${request.socket.localPort}`,
-          cookieValue(request, SESSION_COOKIE_NAME) ?? undefined,
+          asserted ? undefined : (cookieValue(request, SESSION_COOKIE_NAME) ?? undefined),
           { allowInternalHttp: true, ...(bearer ? { accessToken: bearer } : {}) },
         ),
       );
@@ -102,7 +110,7 @@ export function createHttpApplication(container: AwilixContainer<Cradle>) {
   app.use(
     "/api",
     requestContextMiddleware(requestContext),
-    loadAuthentication(authService, requestContext, config, oauthService),
+    loadAuthentication(authService, requestContext, config, oauthService, cloudflareAccessService),
     loadAuthorization(container.cradle.authorizationClient),
     sirenResponses,
     auditApiRequest,

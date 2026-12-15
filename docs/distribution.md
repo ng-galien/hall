@@ -270,6 +270,18 @@ to Hall. One value of the environment file gives the address of that link:
   account (`public_origin_not_configured`). Hall refuses to start when the value is
   not an exact origin.
 
+When Cloudflare Access protects the public address, two values let an MCP client
+connect to `/mcp` with the identity Cloudflare has verified. Set both or neither:
+
+- `HALL_CLOUDFLARE_ACCESS_ISSUER`: the exact HTTPS origin of the Access team, for
+  example `https://team.cloudflareaccess.com`;
+- `HALL_CLOUDFLARE_ACCESS_AUDIENCE`: the audience tag of the Access application.
+
+Hall then checks the `Cf-Access-Jwt-Assertion` header on `/mcp` only, against the
+signing keys published by the issuer, and acts as the active account with the same
+email address. The Hall server needs outgoing HTTPS access to the issuer. Web pages
+and the API keep requiring a Hall session or a Hall token.
+
 Provision the dedicated empty database separately. Do not pass an unrelated
 database to Hall. Run:
 
