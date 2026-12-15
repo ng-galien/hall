@@ -262,7 +262,10 @@ async function main() {
     const playwright = JSON.parse(await readFile(playwrightManifest, "utf8"));
     const cli = resolve(dirname(playwrightManifest), playwright.bin.playwright);
     await new Promise((accept, reject) => {
-      const child = spawn(process.execPath, [cli, "install", "chromium", "--only-shell"], { stdio: "inherit" });
+      const child = spawn(process.execPath, [cli, "install", "chromium", "--only-shell"], {
+        stdio: "inherit",
+        env: { ...process.env, PLAYWRIGHT_SKIP_BROWSER_GC: "1" },
+      });
       child.once("error", reject);
       child.once("exit", (code) =>
         code === 0 ? accept() : reject(new Error(`Chromium installation failed (${code})`)),

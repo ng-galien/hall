@@ -200,6 +200,8 @@ For the complete municipal restore, account setup and operating procedure, use
 - Chromium and its operating-system libraries for PDF generation. Install the
   browser explicitly with `hall install-browser` under the service account.
   This downloads a browser; it is not part of npm installation.
+  It keeps the browsers already installed, so the running release still generates
+  its PDFs while the next one is prepared.
 
 Schema changes also require a compatible Code Moniker executable. The npm
 dependency supplies platform binaries for macOS arm64/x64, Linux x64 and Windows
