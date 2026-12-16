@@ -163,6 +163,7 @@ jobs:
 
           - Un client MCP se connecte à l’adresse publique `/mcp` derrière Cloudflare Access, sans installation. Il agit avec les droits du compte Hall qui a la même adresse e-mail. Deux réglages activent cette connexion ; sans eux, Hall se comporte comme en 1.6.0.
           - `hall install-browser` conserve les navigateurs déjà installés.
+          - Dans l’agenda, le bouton « Nouveau » s’affiche une fois les droits chargés et propose alors le rendez-vous et la tâche.
 
           Le paquet serveur `ng-galien-hall-1.6.1.tgz` est fourni séparément. Une mise à jour depuis la 1.6.0 ne demande aucune migration. Les réglages sont décrits dans la [documentation de distribution](https://github.com/ng-galien/hall/blob/v1.6.1/docs/distribution.md#configuration-and-startup).
           NOTICE

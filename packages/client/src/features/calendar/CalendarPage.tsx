@@ -124,6 +124,7 @@ export function CalendarPage() {
   const todoError = useTodosStore((state) => state.error);
   const clearTodoError = useTodosStore((state) => state.clearError);
   const [loading, setLoading] = useState(true);
+  const [creationRightsKnown, setCreationRightsKnown] = useState(false);
   const [error, setError] = useState(false);
   const [saving, setSaving] = useState(false);
   const [title, setTitle] = useState("");
@@ -168,6 +169,7 @@ export function CalendarPage() {
         useCouncilMeetingsStore.getState().load(),
         useTodosStore.getState().load(),
       ]);
+      if (active) setCreationRightsKnown(true);
       const opened = await openCatalogAppointments();
       if (active) {
         setError(
@@ -361,7 +363,7 @@ export function CalendarPage() {
   };
   return (
     <div className="hall-calendar" data-testid="calendar-page" data-view={view}>
-      <CreateButton testId="calendar-new" options={createOptions} />
+      {creationRightsKnown && <CreateButton testId="calendar-new" options={createOptions} />}
       <CalendarHeader
         phone={phone}
         view={view}

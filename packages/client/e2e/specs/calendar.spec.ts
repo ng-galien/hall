@@ -433,6 +433,18 @@ test("calendar selects ranges and moves and resizes timed appointments", async (
   await page.request.delete(`/api/resources/${id}`);
 });
 
+// @verifies-requirement HALL-FR-LAY-120
+test("calendar offers both creation types when the appointments load after the tasks", async ({ appPage: page }) => {
+  await page.route(/\/api\/resources(\?|$)/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await route.continue();
+  });
+  await page.goto("/app/calendar");
+  await page.getByTestId("calendar-new").click();
+  await expect(page.getByTestId("calendar-new-event")).toBeVisible();
+  await expect(page.getByTestId("calendar-new-todo")).toBeVisible();
+});
+
 // @verifies-requirement HALL-FR-CAL-140
 test("calendar adjusts the end after the hour is chosen with the keyboard", async ({ appPage: page }) => {
   await page.clock.setFixedTime(new Date("2026-09-12T12:00:00Z"));
